@@ -11,6 +11,11 @@ T _one<T>(String name) => fixtureOne<T>(name);
 BuiltList<T> _list<T>(String name) => fixtureList<T>(name);
 
 void main() {
+  _search();
+  _cards();
+}
+
+void _search() {
   test('test_search_response_fixture_deserializes_with_matches', () {
     final r = _one<SearchResponse>('search_response.json');
     expect(r.results, isNotEmpty);
@@ -23,6 +28,18 @@ void main() {
     expect(r.pendingFeatures.single.requestId, 'req-ev-1');
   });
 
+  test('test_reels_fixture_has_video_or_photos_on_every_reel', () {
+    final r = _one<ReelsResponse>('reels_response.json');
+    final photoOnly = r.results.first;
+    expect(photoOnly.videoUrl, isNull);
+    expect(photoOnly.photos.length, 3);
+    final withVideo = r.results[1];
+    expect(withVideo.videoUrl, endsWith('.webm'));
+    expect(withVideo.photos, isNotEmpty);
+  });
+}
+
+void _cards() {
   test('test_hotel_detail_fixtures_deserialize_units_and_conflict', () {
     final d = _one<HotelDetail>('hotel_detail.json');
     expect(d.units.where((u) => u.facadeSide != null), isNotEmpty);

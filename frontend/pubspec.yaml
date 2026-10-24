@@ -24,6 +24,7 @@ dependencies:
   url_launcher: ^6.3.3
   vector_map_tiles: ^8.0.0
   vector_map_tiles_pmtiles: ^1.5.0
+  video_player: ^2.9.5
 
 dev_dependencies:
   flutter_test:

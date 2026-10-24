@@ -75,6 +75,25 @@ class SearchService:
             "degraded": degraded,
         }
 
+    async def reels(
+        self,
+        query: str,
+        limit: int,
+        create_missing: bool,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> Json:
+        """Тот же поиск, но каждый результат несёт медиа: видео или до 10 фото для слайдшоу."""
+        response = await self.search(query, limit, create_missing, date_from, date_to)
+        media = await self.hotels.reel_media([r["hotel"]["id"] for r in response["results"]])
+        no_media: Json = {"video_url": None, "photos": []}
+        results = [{**r, **media.get(r["hotel"]["id"], no_media)} for r in response["results"]]
+        # Сначала отели с видео/фото: рилс без медиа — штриховка, лента из них мертва.
+        # Stable sort сохраняет порядок релевантности внутри групп.
+        results.sort(key=lambda r: not (r["video_url"] or r["photos"]))
+        response["results"] = results
+        return response
+
     async def _results(self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry]) -> list[Json]:
         if not ranked:
             return []

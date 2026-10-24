@@ -83,6 +83,7 @@ Class | Method | HTTP request | Description
 [*HotelsApi*](doc/HotelsApi.md) | [**listObservations**](doc/HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 [*SearchApi*](doc/SearchApi.md) | [**listLocations**](doc/SearchApi.md#listlocations) | **GET** /api/v1/locations | Районы и кварталы региона (enum для Query Understanding)
 [*SearchApi*](doc/SearchApi.md) | [**search**](doc/SearchApi.md#search) | **POST** /api/v1/search | Поиск свободным текстом
+[*SearchApi*](doc/SearchApi.md) | [**searchReels**](doc/SearchApi.md#searchreels) | **POST** /api/v1/search/reels | Выдача для ленты (рилсов)
 [*SystemApi*](doc/SystemApi.md) | [**getHealth**](doc/SystemApi.md#gethealth) | **GET** /health | Состояние сервиса и зависимостей
 [*SystemApi*](doc/SystemApi.md) | [**getStatus**](doc/SystemApi.md#getstatus) | **GET** /api/v1/status | Состояние источников и MCP-серверов для индикатора деградации в UI
 
@@ -129,6 +130,8 @@ Class | Method | HTTP request | Description
  - [Observation](doc/Observation.md)
  - [ParsedQuery](doc/ParsedQuery.md)
  - [PendingFeature](doc/PendingFeature.md)
+ - [Reel](doc/Reel.md)
+ - [ReelsResponse](doc/ReelsResponse.md)
  - [SearchRequest](doc/SearchRequest.md)
  - [SearchResponse](doc/SearchResponse.md)
  - [SearchResult](doc/SearchResult.md)

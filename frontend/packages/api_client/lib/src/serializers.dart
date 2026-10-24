@@ -54,6 +54,8 @@ import 'package:odin_api/src/model/new_feature_request.dart';
 import 'package:odin_api/src/model/observation.dart';
 import 'package:odin_api/src/model/parsed_query.dart';
 import 'package:odin_api/src/model/pending_feature.dart';
+import 'package:odin_api/src/model/reel.dart';
+import 'package:odin_api/src/model/reels_response.dart';
 import 'package:odin_api/src/model/search_request.dart';
 import 'package:odin_api/src/model/search_response.dart';
 import 'package:odin_api/src/model/search_result.dart';
@@ -105,6 +107,8 @@ part 'serializers.g.dart';
   Observation,
   ParsedQuery,
   PendingFeature,
+  Reel,
+  ReelsResponse,
   SearchRequest,
   SearchResponse,
   SearchResult,

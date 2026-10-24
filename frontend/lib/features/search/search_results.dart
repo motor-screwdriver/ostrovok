@@ -8,6 +8,7 @@ import 'package:odin_app/features/search/pending_banner.dart';
 import 'package:odin_app/features/search/result_card.dart';
 import 'package:odin_app/features/search/results_header.dart';
 import 'package:odin_app/features/search/search_providers.dart';
+import 'package:odin_app/features/search/view_switch.dart';
 import 'package:odin_app/widgets/states.dart';
 
 export 'package:odin_app/features/search/compare_tray.dart';
@@ -114,7 +115,7 @@ class _ListState extends ConsumerState<_List> {
       padding: EdgeInsets.fromLTRB(16, widget.sheet ? 0 : 16, 16, 88),
       children: [
         if (widget.sheet) const SheetHandle(),
-        ResultsHeader(response: r),
+        _header(r),
         const SizedBox(height: 12),
         if (r.degraded.isNotEmpty) ...[
           DegradedRow(r.degraded.toList()),
@@ -128,6 +129,18 @@ class _ListState extends ConsumerState<_List> {
       ],
     );
   }
+
+  /// «Нашли N отелей» с разобранными условиями и переключателем «Список/Лента».
+  Widget _header(SearchResponse r) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: ResultsHeader(response: r)),
+      if (r.results.isNotEmpty && queryUnderstood(r.parsed)) ...[
+        const SizedBox(width: 12),
+        ViewSwitch(reels: false, query: ref.watch(queryProvider)),
+      ],
+    ],
+  );
 
   /// Карточки; если ни одно условие не распознано — «Не поняли запрос» вместо «найденных» отелей.
   List<Widget> _results(SearchResponse r, {required bool hasPending}) {

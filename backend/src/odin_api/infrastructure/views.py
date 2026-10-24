@@ -97,17 +97,15 @@ def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], 
     }
 
 
+def media_view(m: Any) -> Json:
+    return {"url": m.url, "thumb_url": m.thumb_url, "source": m.source,
+            "license": m.license, "author": m.author, "title": m.title}  # fmt: skip
+
+
 async def media_and_sources(conn: AsyncConnection, hotel_id: str) -> tuple[list[Json], list[Json]]:
     (hid,) = uuids([hotel_id])
     media = [
-        {
-            "url": m.url,
-            "thumb_url": m.thumb_url,
-            "source": m.source,
-            "license": m.license,
-            "author": m.author,
-            "title": m.title,
-        }
+        media_view(m)
         for m in (
             await conn.execute(select(hotel_media).where(hotel_media.c.hotel_id == hid).order_by(hotel_media.c.url))
         ).all()

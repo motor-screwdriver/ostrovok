@@ -81,6 +81,7 @@ class FakeApi implements HttpClientAdapter {
 Map<String, Object> defaultRoutes() => {
   'GET /api/v1/status': Reply.fixture('status_ok.json'),
   'POST /api/v1/search': Reply.fixture('search_response.json'),
+  'POST /api/v1/search/reels': Reply.fixture('reels_response.json'),
   'GET /api/v1/hotels/:id': Reply.fixture('hotel_detail.json'),
   'GET /api/v1/compare': Reply.fixture('compare_response.json'),
   'GET /api/v1/catalog/features': Reply.fixture('features.json'),
