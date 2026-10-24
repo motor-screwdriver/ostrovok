@@ -41,8 +41,19 @@ async def build_app(
     engine = make_engine(common.database_url, pool_size=max(5, s.concurrency + 2))
     ctx = Ctx(
         uow=make_uow(engine, s.max_attempts),
+        rephrase_questions=s.rephrase_questions,
+        adaptive_collection=s.adaptive_collection,
+        enrichment_turns=s.enrichment_turns,
         mcp=McpHttpClient(common.mcp_url),
-        llm=llm or build_llm(common.llm_mode, common.anthropic_api_key, common.cassette_dir, common.models),
+        llm=llm
+        or build_llm(
+            common.llm_mode,
+            common.llm_api_key,
+            common.cassette_dir,
+            common.models,
+            provider=common.llm_provider,
+            options=common.llm_options,
+        ),
         clock=clock,
         trust=load_trust(s.catalog_dir),
         tools=load_tools(s.contracts_dir),

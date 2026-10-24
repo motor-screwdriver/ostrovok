@@ -27,7 +27,14 @@ async def handle_fan_out(ctx: Ctx, job: Job) -> dict[str, Any]:
         spec = await repo.get_spec(code)
         if spec is None:
             raise DeadLetter(f"нет признака {code}")
-        units = await repo.unit_ids(unit_level(spec.level))
+        target_unit_id = job.payload.get("unit_id")
+        if target_unit_id:
+            unit = await repo.get_unit(str(target_unit_id))
+            if unit is None or unit.level != unit_level(spec.level):
+                raise DeadLetter("Юнит не найден или его уровень не подходит признаку")
+            units = [unit.id]
+        else:
+            units = await repo.unit_ids(unit_level(spec.level))
         created = 0
         for unit_id in units:
             created += await enqueue_collect(repo, unit_id, spec)

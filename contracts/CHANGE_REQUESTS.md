@@ -43,3 +43,10 @@ Backend отдаёт `FeatureProgress.status=computing`, пока `done+failed <
 - `pattern: '\S'` для `SearchRequest.query`, `NewFeatureRequest.text`, `HotelierAnswer.text`; `pattern` для `compare.ids` — ПРИНЯТО.
 - `Scalar` без `type` — ОТКЛОНЕНО: `oneOf` из трёх типов в OpenAPI 3.0 ломает генерацию Dart-клиента; backend сам валидирует тип значения по `value_schema` признака.
 - Циклический импорт `odin_common.db.tables` ↔ `service_tables` — ИСПРАВЛЕНО: общая `metadata` и помощники вынесены в `odin_common.db.base`.
+
+## Lead: адаптивный сбор через MCP (2026-10-24)
+
+ПРИНЯТО: `text.fetch_hotel_text` и `text.extract` получают необязательный `path` на том же сайте отеля.
+`fetch_hotel_text.result.links` содержит необязательный список относительных ссылок.
+Прежние аргументы/обязательные поля не изменяются. Схема решения LLM остаётся внутренней для agents,
+публичный LLMPort и контракты очереди не меняются. Значения по-прежнему берутся из MCP-ответов.

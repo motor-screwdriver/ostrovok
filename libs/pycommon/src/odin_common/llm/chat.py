@@ -1,0 +1,146 @@
+"""Общий HTTP-путь OpenAI-compatible провайдеров с кэшем и локальной валидацией."""
+
+import asyncio
+import math
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+import httpx
+
+from odin_common.clock import Clock, SystemClock
+from odin_common.llm.runtime import OpenRouterOptions, Runtime, request_key, retry_seconds
+from odin_common.llm.types import LLM_CALLS, LLM_LATENCY, LLM_TOKENS, LLMRequest, LLMResult, LLMUnavailable, Tier
+from odin_common.llm.validation import parse_json, validate_data
+
+
+def tokens(value: Any) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise ValueError("неверный счётчик токенов")
+    return value
+
+
+def completion(body: Any, req: LLMRequest, model: str, provider: str) -> LLMResult:
+    try:
+        if body.get("error"):
+            raise ValueError("provider error")
+        choice = body["choices"][0]
+        message = choice["message"]
+        if choice["finish_reason"] != "stop" or message.get("refusal"):
+            raise ValueError("incomplete or refused")
+        data = parse_json(message["content"], req.schema)
+        usage = body.get("usage") or {}
+        return LLMResult(
+            data,
+            body.get("model", model) if model == "openrouter/free" else model,
+            tokens(usage.get("prompt_tokens", 0)),
+            tokens(usage.get("completion_tokens", 0)),
+            meta={"provider": provider},
+        )
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise LLMUnavailable(f"{provider}: некорректный или незавершённый ответ") from exc
+
+
+class ChatCompletionsLLM:
+    provider = "compatible"
+    endpoint = ""
+    model_error = "недопустимая модель"
+    default_options = OpenRouterOptions()
+
+    def model_allowed(self, model: str) -> bool:
+        return False
+
+    def __init__(  # noqa: PLR0913 — transport/clock/sleep позволяют тестировать без сети и ожидания
+        self,
+        api_key: str,
+        models: dict[Tier, str],
+        *,
+        options: OpenRouterOptions | None = None,
+        clock: Clock | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        if not models or any(not self.model_allowed(m) for m in models.values()):
+            raise ValueError(self.model_error)
+        self.api_key, self.models = api_key, dict(models)
+        self.options = options or self.default_options
+        self.runtime = Runtime(self.options, clock or SystemClock(), self.provider)
+        self.transport, self.sleep = transport, sleep
+        self.lock = asyncio.Lock()
+
+    async def complete_json(self, req: LLMRequest) -> LLMResult:
+        # ponytail: один запрос в полёте на процесс; для большого потока — shared Redis quota/cache.
+        async with self.lock:
+            model = self.models[req.tier]
+            key = request_key(req, model)
+            if cached := self.runtime.get(key):
+                validate_data(cached.data, req.schema)
+                LLM_CALLS.labels(req.purpose, self.provider, "cache_hit").inc()
+                return cached
+            try:
+                with LLM_LATENCY.labels(req.purpose).time():
+                    result = await self._fetch(req, model)
+            except LLMUnavailable:
+                LLM_CALLS.labels(req.purpose, self.provider, "unavailable").inc()
+                raise
+            self.runtime.save(key, result)
+            LLM_CALLS.labels(req.purpose, self.provider, "ok").inc()
+            LLM_TOKENS.labels(req.purpose, "input").inc(result.input_tokens)
+            LLM_TOKENS.labels(req.purpose, "output").inc(result.output_tokens)
+            return result
+
+    async def _fetch(self, req: LLMRequest, model: str) -> LLMResult:
+        for attempt in range(self.options.max_attempts):
+            self.reserve(req, model)
+            response = await self._send(req, model)
+            if response.status_code == 429 or response.status_code >= 500:
+                await self._backoff(response, attempt)
+                continue
+            if response.is_error:
+                raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}")
+            try:
+                return completion(response.json(), req, model, self.provider)
+            except ValueError as exc:
+                raise LLMUnavailable(f"{self.provider}: HTTP-ответ не JSON") from exc
+        raise LLMUnavailable(f"{self.provider}: попытки исчерпаны")
+
+    def payload(self, req: LLMRequest, model: str) -> dict[str, Any]:
+        return {
+            "model": model,
+            "stream": False,
+            "max_tokens": req.max_tokens,
+            "messages": [{"role": "system", "content": req.system}, {"role": "user", "content": req.user}],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "odin_response",
+                    "strict": True,
+                    "schema": req.schema,
+                },
+            },
+        }
+
+    def reserve(self, req: LLMRequest, model: str) -> None:
+        self.runtime.reserve()
+
+    async def _send(self, req: LLMRequest, model: str) -> httpx.Response:
+        try:
+            async with httpx.AsyncClient(timeout=self.options.timeout_s, transport=self.transport) as client:
+                return await client.post(
+                    self.endpoint,
+                    json=self.payload(req, model),
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+        except httpx.RequestError as exc:
+            raise LLMUnavailable(f"{self.provider}: сеть недоступна или таймаут") from exc
+
+    async def _backoff(self, response: httpx.Response, attempt: int) -> None:
+        if response.status_code == 429 and "free-models-per-day" in response.text:
+            raise LLMUnavailable("OpenRouter: исчерпан дневной лимит бесплатных моделей")
+        now = self.runtime.clock.now()
+        delay = retry_seconds(response.headers.get("Retry-After"), now, attempt)
+        if not math.isfinite(delay):
+            delay = 86400.0
+        self.runtime.blocked_until = max(self.runtime.blocked_until, now.timestamp() + delay)
+        if attempt + 1 >= self.options.max_attempts or delay > self.options.max_retry_wait_s:
+            raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}, повтор отложен")
+        await self.sleep(delay)

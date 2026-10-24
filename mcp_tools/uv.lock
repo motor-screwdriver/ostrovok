@@ -657,6 +657,8 @@ dependencies = [
     { name = "anthropic" },
     { name = "asyncpg" },
     { name = "geoalchemy2" },
+    { name = "httpx" },
+    { name = "jsonschema" },
     { name = "prometheus-client" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -669,6 +671,8 @@ requires-dist = [
     { name = "anthropic", specifier = ">=0.69" },
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "geoalchemy2", specifier = ">=0.16" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "jsonschema", specifier = ">=4.23" },
     { name = "prometheus-client", specifier = ">=0.21" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pyyaml", specifier = ">=6.0.2" },
@@ -679,11 +683,11 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6.115" },
-    { name = "jsonschema", specifier = ">=4.23" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-asyncio", specifier = ">=0.24" },
     { name = "ruff", specifier = ">=0.7" },
+    { name = "types-jsonschema" },
     { name = "types-pyyaml" },
 ]
 

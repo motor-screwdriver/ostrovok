@@ -85,6 +85,20 @@ void _part2() {
     expect(userMessage(_err(500)), 'Что-то пошло не так. Попробуйте ещё раз.');
     expect(userMessage(_err(404)), contains('Не нашли'));
     expect(userMessage(_err(429)), contains('Подождите'));
+    final quota = DioException(
+      requestOptions: RequestOptions(path: '/api/v1/search'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/api/v1/search'),
+        statusCode: 503,
+        data: {
+          'error': {
+            'details': {'reason': 'llm_daily_limit'},
+          },
+        },
+      ),
+    );
+    expect(userMessage(quota), contains('дневной лимит'));
+
     expect(userMessage(StateError('boom')), isNot(contains('boom')));
     expect(userMessage(_err(null, type: DioExceptionType.connectionError)), contains('Нет связи'));
   });

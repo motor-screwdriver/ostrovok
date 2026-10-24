@@ -4,9 +4,11 @@ from typing import Any
 
 import structlog
 from odin_common.catalog import FeatureSpec, ToolHint
+from odin_common.llm.policy import fallback_enabled
 
-from odin_agents.application.collect import run_plan
+from odin_agents.application.collect import Collected, run_plan
 from odin_agents.application.context import PRIORITY_COLLECT, Ctx
+from odin_agents.application.enrichment import complete_missing
 from odin_agents.application.plan import make_plan
 from odin_agents.application.ports import DeadLetter, Job, Repo, Retry
 from odin_agents.domain.fold import Folded, fold
@@ -20,7 +22,8 @@ async def ensure_plan(ctx: Ctx, spec: FeatureSpec) -> list[ToolHint]:
     """План кэшируется в features.plan по spec_version: LLM планирует один раз на признак."""
     async with ctx.uow() as repo:
         cached = await repo.get_plan(spec.code, spec.version)
-    if cached is not None:
+    # Старый кэш не хранит происхождение плана: в строгом режиме не доверяем hints.
+    if cached is not None and fallback_enabled():
         return [ToolHint.model_validate(s) for s in cached]
     steps, by = await make_plan(spec, ctx.tools, ctx.llm, ctx.limits.budget())
     async with ctx.uow() as repo:
@@ -46,6 +49,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
             payload = {"unit_id": unit_id, "feature_code": code, **({"refresh": refresh} if refresh else {})}
             await repo.enqueue("composite", payload, key, PRIORITY_COLLECT)
             return {"composite": True}
+        name = (await repo.hotel_name(unit.hotel_id) or "") if ctx.adaptive_collection else ""
     steps = await ensure_plan(ctx, spec)
     now = ctx.clock.now()
     got = await run_plan(
@@ -59,6 +63,8 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
         now=now,
         timeout_s=ctx.limits.timeout_s,
     )
+    if ctx.adaptive_collection:
+        got = await complete_missing(ctx, spec, unit, job.key, got, hotel_name=name)
     if got.retryable and not job.last_attempt:  # ничего не пишем: повтор соберёт задачу целиком
         raise Retry("; ".join(got.retryable))
     async with ctx.uow() as repo:  # все наблюдения задачи — одной транзакцией
@@ -68,7 +74,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
                 written += 1
                 OBSERVATIONS.labels(code, obs.method).inc()
         await enqueue_verify(repo, unit_id, code)
-    return {"observations": written, "skipped": got.skipped + got.retryable}
+    return _report(got, written)
 
 
 def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
@@ -131,3 +137,11 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
             await _after_change(repo, spec, unit.hotel_id, f"{code}@{unit_id}v{version}")
     VERIFY_OUTCOMES.labels(code, folded.status).inc()
     return {"status": folded.status, "value": folded.value, "changed": changed, "version": version, "ask": reason}
+
+
+def _report(got: Collected, written: int) -> dict[str, Any]:
+    return {
+        "observations": written,
+        "skipped": got.skipped + got.retryable,
+        **({"enrichment": got.decisions} if got.decisions else {}),
+    }

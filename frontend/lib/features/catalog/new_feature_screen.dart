@@ -73,7 +73,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Опишите характеристику — агент найдёт данные и посчитает её для всех отелей',
+      'Опишите характеристику: агент использует доступные инструменты или запросит данные у отельера',
       style: Theme.of(context).textTheme.bodySmall,
     ),
     const SizedBox(height: 16),

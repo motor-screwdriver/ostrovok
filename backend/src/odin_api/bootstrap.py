@@ -7,14 +7,17 @@ import uvicorn
 from fastapi import FastAPI
 from odin_common.clock import SystemClock
 from odin_common.db.session import make_engine
-from odin_common.llm import build_llm
+from odin_common.llm import LLMPort, build_llm
 from odin_common.logging import setup_logging
 from odin_common.settings import CommonSettings
 
+from odin_api.application.batch_explanation import BatchExplainer
 from odin_api.application.catalog import CatalogService
-from odin_api.application.explanation import Explainer
+from odin_api.application.explanation import Explainer, FactExplainer
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotels import HotelService
+from odin_api.application.hybrid_query import HybridQueryUnderstanding
+from odin_api.application.ports import Cache
 from odin_api.application.query_understanding import QueryUnderstanding
 from odin_api.application.search import SearchService
 from odin_api.application.status import StatusService
@@ -55,13 +58,21 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     engine = make_engine(s.database_url)
     cache = RedisCache(s.redis_url)
     clock = SystemClock(s.clock_offset)
-    built = llm or build_llm(s.llm_mode, s.anthropic_api_key, s.cassette_dir, s.models)
-    effective_mode = s.llm_mode if s.llm_mode == "replay" or s.anthropic_api_key else "replay"
+    built = llm or build_llm(
+        s.llm_mode,
+        s.llm_api_key,
+        s.cassette_dir,
+        s.models,
+        provider=s.llm_provider,
+        options=s.llm_options,
+    )
+    effective_mode = s.effective_llm_mode
     hotel_repo = HotelRepo(engine)
     catalog = CatalogService(CatalogRepo(engine))
-    qu = QueryUnderstanding(built, cache, effective_mode)  # type: ignore[arg-type]
+    qu = _query(s, built, cache)  # type: ignore[arg-type]
     events = McpEvents(s.mcp_url)
-    search = SearchService(SearchRepo(engine), hotel_repo, qu, Explainer(built), catalog, events=events)  # type: ignore[arg-type]
+    explainer = _explainer(s, built)  # type: ignore[arg-type]
+    search = SearchService(SearchRepo(engine), hotel_repo, qu, explainer, catalog, events=events)
     mcp = HttpMcpProbe(s.mcp_url)
 
     async def close() -> None:
@@ -80,6 +91,28 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         on_close=[close],
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
     )
+
+
+def _query(s: CommonSettings, llm: LLMPort, cache: Cache) -> QueryUnderstanding:
+    if s.search_mode == "llm":
+        return QueryUnderstanding(llm, cache, s.effective_llm_mode)
+    if s.search_mode not in {"hybrid", "rules"}:
+        raise ValueError("SEARCH_MODE: hybrid/rules/llm")
+    return HybridQueryUnderstanding(
+        llm,
+        cache,
+        s.effective_llm_mode,
+        use_llm=s.search_mode == "hybrid" and s.search_llm_enabled,
+        timeout_s=s.search_llm_timeout_s,
+    )
+
+
+def _explainer(s: CommonSettings, llm: LLMPort) -> Explainer:
+    if s.explanation_mode == "facts":
+        return FactExplainer(llm)
+    if s.explanation_mode != "llm":
+        raise ValueError("EXPLANATION_MODE: facts/llm")
+    return Explainer(llm) if s.effective_llm_mode == "replay" else BatchExplainer(llm)
 
 
 def create_app() -> FastAPI:

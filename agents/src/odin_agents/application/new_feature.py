@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from odin_common.catalog import FeatureSpec
+from odin_common.catalog import FeatureSpec, unit_level
 from odin_common.llm import LLMRequest, normalize_text
 
 from odin_agents.application.context import PRIORITY_INTERACTIVE, Ctx
@@ -13,12 +13,7 @@ from odin_agents.application.llm_call import call_json
 from odin_agents.application.phrase_feature import spec_from_phrase
 from odin_agents.application.plan import validate_plan
 from odin_agents.application.ports import Job
-
-SYSTEM = (
-    "Ты автор признаков отелей. По фразе гостя составь спецификацию признака. Только инструменты из списка; "
-    'вместо id юнита пиши "{unit_id}"; value_path начинается с result. Уровень — hotel, если не сказано иное. '
-    "Если фразу нельзя проверить доступными инструментами, верни tool_hints пустым."
-)
+from odin_agents.application.prompts import FEATURE_GENERATOR as SYSTEM
 
 
 def _filter_of(spec: FeatureSpec) -> str:
@@ -124,15 +119,37 @@ async def handle_new_feature(ctx: Ctx, job: Job) -> dict[str, Any]:
     spec, by, rejection = await _authored(ctx, text, existing)
     if spec is None:
         return rejection
+    target_unit_id = str(job.payload.get("unit_id") or "").strip()
+
     async with ctx.uow() as repo:
-        if not await repo.insert_feature(spec):  # параллельная заявка успела раньше
-            return _reply("ready", spec.code, "Признак только что создан по другой заявке.", True)
+        if target_unit_id:
+            unit = await repo.get_unit(target_unit_id)
+            if unit is None or unit.level != unit_level(spec.level):
+                return _reply(
+                    "rejected", None,
+                    "Юнит не найден или его уровень не подходит признаку",
+                )
+
+        if not await repo.insert_feature(spec):
+            return _reply(
+                "ready", spec.code,
+                "Признак только что создан по другой заявке.", True,
+            )
+
+        payload = {
+            "feature_code": spec.code,
+            "spec_version": spec.version,
+        }
+        key = f"fanout:{spec.code}:v{spec.version}"
+
+        if target_unit_id:
+            payload["unit_id"] = target_unit_id
+            key += f":unit:{target_unit_id}"
+
         await repo.enqueue(
-            "fan_out",
-            {"feature_code": spec.code, "spec_version": spec.version},
-            f"fanout:{spec.code}:v{spec.version}",
-            PRIORITY_INTERACTIVE,
+            "fan_out", payload, key, PRIORITY_INTERACTIVE,
         )
+
     return _reply("computing", spec.code, _created_reason(spec, by))
 
 

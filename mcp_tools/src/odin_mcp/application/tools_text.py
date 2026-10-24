@@ -1,18 +1,17 @@
 """text-mcp: главная страница сайта отеля и извлечение признаков с проверкой цитат (LLM, без неё — ключевые слова)."""
 
 from typing import Any
-from urllib.parse import urlsplit
 
 from odin_common.llm import LLMRequest, LLMUnavailable
+from odin_common.llm.policy import require_fallback
 
 from odin_mcp.application.common import envelope
+from odin_mcp.application.hotel_site import load_page
 from odin_mcp.application.ports import Deps, Handler
 from odin_mcp.domain.keywords import RULES, extract_keywords
 from odin_mcp.domain.model import Envelope, ToolFailure
-from odin_mcp.domain.parse_knowledge import html_to_text, robots_allows
 from odin_mcp.domain.quotes import keep_verified, normalize
 
-PAGE_TTL_S = 7 * 86400.0
 SYSTEM = (
     "Ты извлекаешь факты об отеле строго из переданного текста сайта. Для каждого найденного признака верни "
     "feature_code, value и quote — ДОСЛОВНУЮ цитату из текста (не пересказ), подтверждающую значение. "
@@ -20,36 +19,15 @@ SYSTEM = (
 )
 
 
-async def _site(d: Deps, website: str | None) -> tuple[str, str, bool]:
-    """(url, текст, robots разрешает). Только главная страница."""
-    if not website:
-        raise ToolFailure("not_found", "у отеля нет сайта")
-    url = website if "://" in website else f"https://{website}"
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
-        raise ToolFailure("invalid_input", f"некорректный адрес сайта {website!r}")
-    home = f"{parts.scheme}://{parts.netloc}/"
-    try:
-        robots: str | None = (await d.sources.get_text("hotel_site", f"{home}robots.txt", ttl_s=86400.0)).data["text"]
-    except ToolFailure as failure:
-        if failure.code != "not_found":
-            raise  # 5xx/таймаут на robots.txt: не можем доказать разрешение → не ходим на сайт
-        robots = None
-    if not robots_allows(robots, home):
-        return home, "", False
-    page = await d.sources.get_text("hotel_site", home, ttl_s=PAGE_TTL_S)
-    return home, html_to_text(page.data["text"]), True
-
-
 async def fetch_hotel_text(d: Deps, args: dict[str, Any]) -> Envelope:
     u = await d.store.unit(args["unit_id"])
-    url, text, allowed = await _site(d, u.extra.get("website"))
+    page = await load_page(d, u.extra.get("website"), args.get("path"))
     return envelope(
-        {"text": text, "url": url, "robots_allowed": allowed},
+        {"text": page.text, "url": page.url, "robots_allowed": page.allowed, "links": page.links},
         "hotel_website",
         d.now().date().isoformat(),
         "text_extract",
-        {"chars": len(text), "page": "главная"},
+        {"chars": len(page.text), "url": page.url},
     )
 
 
@@ -83,11 +61,15 @@ def _schema(codes: list[str]) -> dict[str, Any]:
     }
 
 
-def _keywords_fallback(d: Deps, codes: list[str], text: str, source: str, version: str, why: str) -> Envelope:
+def _keywords_fallback(
+    d: Deps, codes: list[str], text: str, source: str, version: str, why: str, *, url: str | None = None
+) -> Envelope:
     """LLM нет — разбор ключевыми словами (domain.keywords). Ничего не нашли — пустой ответ, не ошибка."""
+    require_fallback(why)
     typed = [i for i in extract_keywords(text, codes) if _typed(i["value"], d.features[i["feature_code"]])]
     kept, bad_quote = keep_verified(typed, text)
     evidence = {
+        "url": url,
         "model": None,
         "mode": "keywords",
         "llm_unavailable": why[:200],
@@ -99,17 +81,14 @@ def _keywords_fallback(d: Deps, codes: list[str], text: str, source: str, versio
 
 
 async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
-    codes = list(args["feature_codes"])
-    unknown = [c for c in codes if c not in d.features]
-    if unknown or not codes:
-        raise ToolFailure(
-            "invalid_input", f"feature_codes: неизвестные коды {unknown}" if unknown else "feature_codes пуст"
-        )
+    codes = await _codes(d, args)
     u = await d.store.unit(args["unit_id"])
+    source_url = None
     if args.get("text"):
         text, source = str(args["text"]), "provided_text"
     else:
-        _, text, _ = await _site(d, u.extra.get("website"))
+        page = await load_page(d, u.extra.get("website"), args.get("path"))
+        text, source_url = page.text, page.url
         source = "hotel_website"
     version = d.now().date().isoformat()
     if not text.strip():
@@ -119,19 +98,21 @@ async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
         "extract",
         "fast",
         SYSTEM,
-        f"Признаки:\n{catalog}\n\nТекст сайта:\n{text}",
+        f"Признаки:\n{catalog}\n\nТекст сайта:\n{_llm_text(text)}",
         _schema(codes),
         replay_key=f"{sorted(codes)}\n{normalize(text)}",
+        max_tokens=700,
     )
     try:
         res = await d.llm.complete_json(req)
     except LLMUnavailable as exc:
-        return _keywords_fallback(d, codes, text, source, version, str(exc))
+        return _keywords_fallback(d, codes, text, source, version, str(exc), url=source_url)
     raw = [i for i in res.data.get("items", []) if isinstance(i, dict) and i.get("feature_code") in codes]
     typed = [i for i in raw if _typed(i.get("value"), d.features[i["feature_code"]])]
     kept, bad_quote = keep_verified(typed, text)
     dropped = len(res.data.get("items", [])) - len(kept)
     evidence = {
+        "url": source_url,
         "model": res.model,
         "from_cassette": res.from_cassette,
         "dropped_bad_quote": bad_quote,
@@ -141,3 +122,22 @@ async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
 
 
 TOOLS: dict[str, Handler] = {"text.fetch_hotel_text": fetch_hotel_text, "text.extract": extract}
+
+
+async def _codes(d: Deps, args: dict[str, Any]) -> list[str]:
+    codes = list(args["feature_codes"])
+    if d.feature_loader is not None:
+        for code in codes:
+            if loaded := await d.feature_loader(code):
+                d.features[code] = loaded
+    unknown = [c for c in codes if c not in d.features]
+    if unknown or not codes:
+        raise ToolFailure(
+            "invalid_input", f"feature_codes: неизвестные коды {unknown}" if unknown else "feature_codes пуст"
+        )
+    return codes
+
+
+def _llm_text(text: str) -> str:
+    # ponytail: до 16 КБ текста на запрос бесплатной модели; дальше — отбор релевантных фрагментов.
+    return text.encode("utf-8")[:16000].decode("utf-8", errors="ignore")

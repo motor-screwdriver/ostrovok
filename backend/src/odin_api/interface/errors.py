@@ -6,6 +6,7 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from odin_common.llm import LLMUnavailable
 from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -63,7 +64,17 @@ async def unexpected(request: Request, exc: Exception) -> JSONResponse:
     return error_response(request, 500, "internal", "Внутренняя ошибка сервиса. Мы уже смотрим в логи.")
 
 
+async def _llm_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    log.warning("llm_required_unavailable", reason=str(exc))
+    message = "LLM временно недоступна. Фолбэк отключён."
+    if "дневной лимит бесплатных моделей" in str(exc):
+        message = "Исчерпан дневной лимит бесплатных моделей OpenRouter. Попробуйте после обновления квоты."
+    details = {"reason": "llm_daily_limit"} if "дневной лимит бесплатных моделей" in str(exc) else None
+    return error_response(request, 503, "unavailable", message, details)
+
+
 def install(app: FastAPI) -> None:
+    app.add_exception_handler(LLMUnavailable, _llm_unavailable)
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(RequestValidationError, _validation)
     app.add_exception_handler(StarletteHTTPException, _http)

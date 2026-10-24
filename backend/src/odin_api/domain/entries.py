@@ -14,6 +14,7 @@ def to_entry(code: str, spec: dict[str, Any]) -> CatalogEntry:
     props = (schema.get("details_schema") or {}).get("properties") or {}
     return CatalogEntry(
         code=code,
+        description=spec.get("description_ru") or "",
         title=spec.get("title_ru") or code,
         value_type=schema.get("type") or "boolean",
         unit=schema.get("unit"),

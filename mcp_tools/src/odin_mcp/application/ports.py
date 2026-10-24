@@ -92,6 +92,7 @@ class Deps:
     now: Callable[[], datetime]
     keys: dict[str, str | None] = field(default_factory=dict)  # openaq / opencellid / mapillary
     urls: dict[str, str] = field(default_factory=dict)  # graphhopper / otp
+    feature_loader: Callable[[str], Awaitable[FeatureSpec | None]] | None = None
     features: dict[str, FeatureSpec] = field(default_factory=dict)  # каталог признаков (для text.extract)
 
 

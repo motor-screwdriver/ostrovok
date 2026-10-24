@@ -33,5 +33,5 @@
 | `knowledge.wikidata_near` | `official_dataset` | Объекты Wikidata рядом (памятники, архитектор, стиль, год). Каталогом пока не используется: данные неполные (у большинства отелей нет P84/P149), для building_history нужна цитата сайта; инструмент оставлен для отельера и UI. |
 | `knowledge.commons_photos` | `official_dataset` | Фото с геометками Wikimedia Commons рядом (признак facade_photos: radius_m=25 — снимки самого здания) |
 | `knowledge.street_images` | `official_dataset` | Уличные панорамы Mapillary (нужен MAPILLARY_CLIENT_TOKEN; без него source_unavailable). Каталогом не используется: бесплатного ключа нет, а Commons покрывает facade_photos. |
-| `text.fetch_hotel_text` | `text_extract` | Главная страница сайта отеля (тег website), с учётом robots.txt, rate limit, кэш. Каталогом напрямую не вызывается: text.extract сам забирает страницу, когда text не передан |
+| `text.fetch_hotel_text` | `text_extract` | Страница сайта отеля (website), с robots.txt, rate limit и кэшем. path выбирает страницу того же сайта, links дают доступные ссылки |
 | `text.extract` | `text_extract` | Извлекает значения признаков из текста отеля с ДОСЛОВНОЙ цитатой. Цитата, которой нет в тексте (после нормализации Unicode/пробелов/регистра/кавычек), отбрасывается. |

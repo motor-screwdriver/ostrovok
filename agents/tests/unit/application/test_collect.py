@@ -175,3 +175,9 @@ async def test_run_plan_found_object_ignores_if_none() -> None:
     got = await collect("night_pharmacy", FakeMcp({"geo.nearest_open": env({"found": True, "distance_m": 340.0})}))
 
     assert [(o.value, o.details) for o in got.observations] == [(340.0, {})]
+
+
+@pytest.mark.parametrize("value", [{"made_up": True}, [True], "yes", float("nan")])
+async def test_invalid_tool_value_is_not_persisted_as_boolean(value):
+    got = await collect("sea_view", FakeMcp({"view.visibility": env({"visible": value}, "dsm_view")}))
+    assert not got.observations and got.skipped

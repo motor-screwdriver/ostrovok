@@ -8,6 +8,7 @@ from typing import TypeVar
 
 import structlog
 from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable
+from odin_common.llm.policy import require_fallback
 
 from odin_agents.application.ports import DeadLetter
 
@@ -42,6 +43,7 @@ async def call_json(llm: LLMPort, req: LLMRequest, parse: Callable[[dict[str, ob
         try:
             res = await llm.complete_json(current)
         except LLMUnavailable as exc:
+            require_fallback(str(exc))
             log.info("llm_fallback", purpose=req.purpose, reason=str(exc))
             return None
         budget.spend(res.input_tokens + res.output_tokens)

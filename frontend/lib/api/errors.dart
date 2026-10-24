@@ -14,7 +14,7 @@ String userMessage(Object error) {
     409 => 'Данные уже изменились. Обновите экран и попробуйте снова.',
     422 => _serverText(error) ?? 'Проверьте введённые данные.',
     429 => 'Слишком много запросов. Подождите минуту.',
-    503 => 'Сервис временно недоступен. Попробуйте через минуту.',
+    503 => _quotaMessage(error) ?? 'Сервис временно недоступен. Попробуйте через минуту.',
     _ => _generic,
   };
 }
@@ -27,6 +27,17 @@ String? _serverText(DioException e) {
   if (data is Map && data['error'] is Map) {
     final message = (data['error'] as Map)['message'];
     if (message is String && message.isNotEmpty) return message;
+  }
+  return null;
+}
+
+String? _quotaMessage(DioException e) {
+  final data = e.response?.data;
+  if (data is Map && data['error'] is Map) {
+    final details = (data['error'] as Map)['details'];
+    if (details is Map && details['reason'] == 'llm_daily_limit') {
+      return 'Исчерпан дневной лимит бесплатной модели. Попробуйте после обновления квоты.';
+    }
   }
   return null;
 }

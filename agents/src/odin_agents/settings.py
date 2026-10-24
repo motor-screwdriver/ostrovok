@@ -19,6 +19,9 @@ def find_dir(env_name: str, *candidates: str) -> Path:
 
 @dataclass(frozen=True)
 class AgentSettings:
+    rephrase_questions: bool = field(default_factory=lambda: _env("HOTELIER_REPHRASE_QUESTIONS", "0") == "1")
+    adaptive_collection: bool = field(default_factory=lambda: _env("AGENT_ADAPTIVE_COLLECTION", "1") == "1")
+    enrichment_turns: int = field(default_factory=lambda: int(_env("AGENT_ENRICHMENT_TURNS", "3")))
     concurrency: int = field(default_factory=lambda: int(_env("WORKER_CONCURRENCY", "4")))
     simulator: bool = field(default_factory=lambda: _env("HOTELIER_SIMULATOR", "1") == "1")
     max_attempts: int = field(default_factory=lambda: int(_env("JOB_MAX_ATTEMPTS", "5")))

@@ -6,20 +6,15 @@ from typing import Any
 import structlog
 from odin_common.catalog import FeatureSpec, ToolHint
 from odin_common.llm import LLMPort, LLMRequest
+from odin_common.llm.policy import require_fallback
 
 from odin_agents.application.llm_call import Budget, call_json
 from odin_agents.application.ports import DeadLetter
+from odin_agents.application.prompts import ENRICHMENT_PLANNER as SYSTEM
 from odin_agents.application.toolcat import VALUE_TYPES, ToolCatalog
 from odin_agents.domain.transforms import is_known_transform
 
 log = structlog.get_logger()
-SYSTEM = (
-    "Ты планировщик сбора признака отеля. Факты считают только инструменты; ничего не угадывай. "
-    "Выбери 1–4 вызова инструментов из списка, которые дают значение признака. args — JSON-объект "
-    'аргументов строго по входной схеме, вместо id юнита пиши "{unit_id}". value_path — путь к скаляру '
-    "в ответе, начинается с result. transform — null или одно из: osm_yesno, num (число из строки), "
-    "mean (среднее списка), not, lte:N, gte:N, eq:X."
-)
 
 
 def plan_schema(tools: list[str]) -> dict[str, Any]:
@@ -123,6 +118,7 @@ async def make_plan(
     try:
         steps = await call_json(llm, req, parse, budget)
     except DeadLetter as exc:  # LLM не справилась — подсказки каталога годятся как фолбэк
+        require_fallback(str(exc))
         if not spec.tool_hints:
             raise
         log.warning("plan_llm_failed_use_hints", feature_code=spec.code, error=str(exc)[:200])

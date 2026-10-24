@@ -149,7 +149,7 @@ QU_ANSWER = {
 
 async def test_search_uses_llm_understanding_when_available(make_client):
     llm = FakeLLM({"query_understanding": QU_ANSWER})
-    client = make_client(llm=llm)
+    client = make_client(llm=llm, search_mode="llm")
 
     body = await search(client, "тихо, желательно море, в Грасии, пляжный волейбол", create_missing_features=False)
 
@@ -159,7 +159,7 @@ async def test_search_uses_llm_understanding_when_available(make_client):
 
 async def test_search_second_identical_query_is_served_from_redis(make_client):
     llm = FakeLLM({"query_understanding": QU_ANSWER})
-    client = make_client(llm=llm)
+    client = make_client(llm=llm, search_mode="llm")
 
     await search(client, "Тихо в Грасии", create_missing_features=False)
     await search(client, "тихо  в грасии", create_missing_features=False)
@@ -177,8 +177,8 @@ async def test_search_accepts_valid_llm_explanation_and_rejects_invented_referen
         }
     )
 
-    good_body = await search(make_client(llm=ok), "тихий номер", limit=1)
-    bad_body = await search(make_client(llm=bad), "тихий номер", limit=1)
+    good_body = await search(make_client(llm=ok, explanation_mode="llm"), "тихий номер", limit=1)
+    bad_body = await search(make_client(llm=bad, explanation_mode="llm"), "тихий номер", limit=1)
 
     assert good_body["results"][0]["explanation"]["generated_by"] == "llm"
     assert bad_body["results"][0]["explanation"]["generated_by"] == "template"
@@ -193,7 +193,9 @@ def _first_id(req):
 
 
 async def test_search_redis_down_still_answers_and_reports_degradation(make_client):
-    client = make_client(redis_url="redis://127.0.0.1:1/0", llm=FakeLLM({"query_understanding": QU_ANSWER}))
+    client = make_client(
+        redis_url="redis://127.0.0.1:1/0", llm=FakeLLM({"query_understanding": QU_ANSWER}), search_mode="llm"
+    )
 
     body = await search(client, "тихо в Грасии", create_missing_features=False)
 
@@ -202,7 +204,7 @@ async def test_search_redis_down_still_answers_and_reports_degradation(make_clie
 
 async def test_search_llm_down_in_live_mode_falls_back_to_rules_and_reports_it(make_client):
     client = make_client(llm=FakeLLM({"query_understanding": LLMUnavailable("лимит"), "explanation": LLMUnavailable("x")}),
-                         llm_mode="live")  # fmt: skip
+                         llm_mode="live", search_mode="llm")  # fmt: skip
 
     body = await search(client, "тихий номер")
 

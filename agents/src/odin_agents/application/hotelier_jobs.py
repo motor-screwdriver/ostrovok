@@ -35,7 +35,9 @@ async def handle_ask(ctx: Ctx, job: Job) -> dict[str, Any]:
             return {"skipped": "у признака нет вопроса отельеру"}
         current = await repo.get_value(unit.id, spec.code)
     conflict = current.conflict if current else None
-    question, by = await compose_question(ctx.llm, spec, unit.label, conflict, ctx.limits.budget())
+    question, by = await compose_question(
+        ctx.llm, spec, unit.label, conflict, ctx.limits.budget(), rephrase=ctx.rephrase_questions
+    )
     async with ctx.uow() as repo:
         if await repo.has_open_question(p["hotel_id"], spec.code, unit.id):
             return {"skipped": "вопрос уже открыт"}

@@ -1,0 +1,2220 @@
+diff --git a/.env.example b/.env.example
+index 983adb8..b9d55ba 100644
+--- a/.env.example
++++ b/.env.example
+@@ -6,9 +6,24 @@ REGION=barcelona
+ # live | record | replay. replay — ответы из кассеты data/demo/llm_cassette, без ключа.
+ # live/record без ключа автоматически деградируют в replay + детерминированные фолбэки.
+ LLM_MODE=replay
++LLM_PROVIDER=groq
++GROQ_API_KEY=
++OPENROUTER_API_KEY=
+ ANTHROPIC_API_KEY=
+-LLM_MODEL_SMART=claude-opus-5-5
+-LLM_MODEL_FAST=claude-haiku-5-5
++LLM_MODEL_SMART=openai/gpt-oss-20b
++LLM_MODEL_FAST=openai/gpt-oss-20b
++# Лимиты/кэш на процесс (api, worker, mcp-tools). 429 провайдера также включает cooldown.
++LLM_REQUESTS_PER_MINUTE=10
++LLM_REQUESTS_PER_DAY=300
++# Groq: приблизительное резервирование входа + max output; usage повышает недооценённый резерв.
++LLM_TOKENS_PER_MINUTE=8000
++LLM_TOKENS_PER_DAY=60000
++LLM_MAX_OUTPUT_TOKENS=1500
++LLM_CACHE_TTL_SECONDS=3600
++LLM_CACHE_MAX_ENTRIES=256
++LLM_TIMEOUT_SECONDS=45
++LLM_MAX_ATTEMPTS=2
++LLM_MAX_RETRY_WAIT_SECONDS=2
+ 
+ # --- Агенты ---
+ HOTELIER_SIMULATOR=1          # 1 — на вопросы агента отвечает симулятор отельера
+@@ -38,3 +53,15 @@ MCP_URL=http://mcp-tools:8100
+ GRAPHHOPPER_URL=http://graphhopper:8989
+ OTP_URL=http://otp:8080
+ GRAFANA_ADMIN_PASSWORD=admin
++# 0: ошибки LLM вместо правил/шаблонов; 1: offline/replay с прежней деградацией.
++LLM_FALLBACK_ENABLED=1
++SEARCH_MODE=hybrid
++SEARCH_LLM_ENABLED=1
++SEARCH_LLM_TIMEOUT_SECONDS=2
++EXPLANATION_MODE=facts
++
++HOTELIER_REPHRASE_QUESTIONS=0
++
++AGENT_ADAPTIVE_COLLECTION=1
++
++AGENT_ENRICHMENT_TURNS=3
+diff --git a/KEYS_TODO.md b/KEYS_TODO.md
+index 7781075..3ffbef6 100644
+--- a/KEYS_TODO.md
++++ b/KEYS_TODO.md
+@@ -4,6 +4,8 @@
+ 
+ | Переменная | Где получить | Что даёт | Без ключа |
+ |---|---|---|---|
++| `GROQ_API_KEY` | console.groq.com/keys, Free Plan | GPT-OSS 120B/20B через `LLM_PROVIDER=groq`; больше бесплатных запросов, есть квоты токенов | replay + существующие правила/шаблоны; ключ агент не регистрирует |
++| `OPENROUTER_API_KEY` | openrouter.ai/settings/keys | `openrouter/free` и явные бесплатные модели через `LLM_PROVIDER=openrouter`; live/record, структурированные задачи; платные ID запрещены адаптером | replay + правила/шаблоны; ключ агент не регистрирует |
+ | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys | живой LLM: разбор запросов, планы сбора, извлечение из текстов, разбор ответов отельера, новые признаки, объяснения; `LLM_MODE=record` перезаписывает кассету | `LLM_MODE=replay`: кассета + детерминированные фолбэки (правила по лексикону каталога, шаблоны) |
+ | `TMB_APP_ID`, `TMB_APP_KEY` | developer.tmb.cat (регистрация приложения) | GTFS метро/автобусов Барселоны для OTP | OTP (`make demo-full`) знает только пригородные FGC; `airport_transfer` честно `unknown` |
+ | `OPENAQ_API_KEY` | explore.openaq.org → аккаунт → API key | третий источник качества воздуха | XVPCA + Open-Meteo CAMS |
+diff --git a/Makefile b/Makefile
+index 4da3a7c..4873657 100644
+--- a/Makefile
++++ b/Makefile
+@@ -4,7 +4,7 @@ COMPOSE := docker compose
+ PYTHON := libs/pycommon/.venv/bin/python
+ 
+ .PHONY: help demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
+-        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke
++        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke demo-smoke
+ 
+ help:
+ 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-16s %s\n", $$1, $$2}'
+@@ -24,10 +24,19 @@ web: ## Сборка Flutter web локально, если есть flutter и
+ smoke: ## Смоук-поиск по примерам из чипов (заодно прогрев метрик Grafana)
+ 	@bash infra/smoke.sh
+ 
+-demo: check-data web ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
++demo-smoke: ## Автопроверка после запуска: поиск с фолбэками, иначе только healthchecks compose
++	@enabled=$$($(COMPOSE) exec -T api python -c 'from odin_common.llm.policy import fallback_enabled; print(int(fallback_enabled()))') || exit $$?; \
++	  if [ "$$enabled" = 1 ]; then \
++	    $(MAKE) --no-print-directory smoke; \
++	  else \
++	    echo "LLM-фолбэки отключены: сервисы готовы; автоматический смоук-поиск пропущен."; \
++	    echo "Проверить поиск отдельно (расходует квоту LLM): make smoke"; \
++	  fi
++
++demo: check-data web ## Поднять демо; смоук-поиск, если включены LLM-фолбэки
+ 	@test -f .env || cp .env.example .env
+ 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
+-	@$(MAKE) --no-print-directory smoke
++	@$(MAKE) --no-print-directory demo-smoke
+ 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
+ 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
+ 
+diff --git a/README.md b/README.md
+index ba38bf7..caad31b 100644
+--- a/README.md
++++ b/README.md
+@@ -39,13 +39,23 @@ Postgres 55433, OTP 8090 (`make demo-full`), API e2e 18000. Полная таб
+ 
+ Кабинет отельера — вкладка «Отельер»: вопросы агента, ответ свободным текстом, разбор по полям, конфликты.
+ 
++## Поиск без обязательного API
++
++По умолчанию `SEARCH_MODE=hybrid`: известные условия разбираются по каталогу, объяснения строятся
++из фактов (`EXPLANATION_MODE=facts`). Для полностью неразобранного запроса возможно LLM-уточнение
++до 2 секунд; отсутствие ключа, квота и таймаут не блокируют выдачу. Непроверенные условия видны отдельно.
++Новые признаки добавляются через существующий экран или YAML. В кабинете отельера есть форма по полям
++признака и свободный текст. Подробнее: [поиск и расширение каталога](docs/content/hybrid-search.md).
++
+ ## Ключи
+ 
+-Ни один ключ не обязателен. Без `ANTHROPIC_API_KEY` система работает в `LLM_MODE=replay` и использует
++Ни один ключ не обязателен. Без ключа выбранного провайдера (`GROQ_API_KEY` в `.env.example`) система работает в `LLM_MODE=replay` и использует
+ детерминированные правила: разбор запроса по синонимам каталога, планы сбора из `tool_hints` признака, разбор
+ ответа отельера по шаблонам, объяснения по шаблону со ссылками на наблюдения. Кассета `data/demo/llm_cassette`
+ пуста: ключа при разработке не было. С ключом `LLM_MODE=record` один раз заполняет её, `LLM_MODE=live` ходит в
+-API. Без LLM не работает только извлечение фактов из текстов сайтов (`text.extract`). Остальные ключи (TMB,
++API. Для текстов сайтов без LLM используются ограниченные keyword-правила (`text.extract`). Настройки бесплатного роутера `openrouter/free` — в [документации OpenRouter](docs/content/openrouter.md).
++Groq остаётся альтернативой — [настройка Groq](docs/content/groq.md).
++Остальные ключи (TMB,
+ OpenAQ, OpenCellID, Mapillary) добавляют источники — см. [KEYS_TODO.md](KEYS_TODO.md).
+ 
+ ## Разработка
+@@ -53,6 +63,10 @@ OpenAQ, OpenCellID, Mapillary) добавляют источники — см. [
+ `make lint`, `make test` (unit + integration + contract), `make test-e2e` (на своей копии стека:
+ БД `odin_e2e` из демо-дампа, свой Redis, `api-e2e` на :18000, `worker-e2e`, `mcp-tools-e2e`; демо-данные не трогает,
+ после прогона всё удаляется), `make eval` (точность против разметки `data/labels`), `make data` (полный пайплайн из сети).
++При `LLM_FALLBACK_ENABLED=0` команда `make demo` ждёт готовности контейнеров и пропускает
++автоматические поисковые запросы: ошибка или лимит внешней LLM не означают сбой запуска.
++Для отдельной проверки поиска выполните `make smoke`; она расходует квоту и завершается ошибкой при 503.
++
+ Web-сборка: при установленном `flutter` `make demo` собирает `frontend/build/web` локально (быстро); без него web
+ собирается в образе `infra/web/Dockerfile`.
+ 
+diff --git a/agents/src/odin_agents/application/collect.py b/agents/src/odin_agents/application/collect.py
+index 2685451..f5360b6 100644
+--- a/agents/src/odin_agents/application/collect.py
++++ b/agents/src/odin_agents/application/collect.py
+@@ -1,6 +1,7 @@
+ """Агент сбора: план → вызовы MCP к юниту → наблюдения (source/method/evidence из ответа инструмента)."""
+ 
+ import asyncio
++import math
+ from dataclasses import dataclass, field
+ from datetime import datetime
+ from typing import Any
+@@ -19,6 +20,8 @@ log = structlog.get_logger()
+ @dataclass
+ class Collected:
+     observations: list[NewObs] = field(default_factory=list)
++    decisions: list[dict[str, Any]] = field(default_factory=list)
++    tool_results: list[dict[str, Any]] = field(default_factory=list)
+     retryable: list[str] = field(default_factory=list)  # ошибки, которые стоит повторить
+     skipped: list[str] = field(default_factory=list)  # ошибки без смысла повторять
+ 
+@@ -72,6 +75,7 @@ def to_observation(
+     method = env.get("method") if env.get("method") in METHODS else "geo_compute"
+     details = {k: get_path(env, p) for k, p in step.details_paths.items()}
+     value, details = _fill_none(step, value, {k: v for k, v in details.items() if v is not None})
++    _validate_value(spec, value)
+     evidence = {**(env.get("evidence") or {}), **extra, "tool": step.tool, "value_path": step.value_path}
+     return NewObs(
+         unit_id=unit_id,
+@@ -105,14 +109,33 @@ async def run_plan(
+     ids = {"unit_id": unit_id, "hotel_id": hotel_id}
+     async with asyncio.timeout(timeout_s):
+         for idx, step in enumerate(steps):
++            trace: dict[str, Any] = {"tool": step.tool, "args": substitute(step.args, ids)}
++            out.tool_results.append(trace)
+             try:
+-                env = await mcp.call(step.tool, substitute(step.args, ids))
++                env = await mcp.call(step.tool, trace["args"])
++                trace["response"] = env
+                 out.observations.append(
+                     to_observation(step, idx, spec, env, unit_id=unit_id, job_key=job_key, trust=trust, now=now)
+                 )
+             except ToolError as exc:
++                trace["error"] = {"code": exc.code, "message": str(exc)[:300]}
+                 (out.retryable if exc.retryable else out.skipped).append(f"{step.tool}: {exc}")
+                 log.warning("tool_error", tool=step.tool, code=exc.code, feature_code=spec.code)
+             except ValueError as exc:
+                 out.skipped.append(f"{step.tool}: {exc}")
+     return out
++
++
++def _validate_value(spec: FeatureSpec, value: Any) -> None:
++    if value is None:
++        return
++    kind = spec.value_schema.type
++    allowed = {
++        "boolean": isinstance(value, bool),
++        "number": isinstance(value, int | float) and not isinstance(value, bool),
++        "integer": isinstance(value, int) and not isinstance(value, bool),
++        "string": isinstance(value, str),
++        "enum": value in (spec.value_schema.enum_values or []),
++    }
++    if not allowed[kind] or (isinstance(value, float) and not math.isfinite(value)):
++        raise ValueError("инструмент вернул значение не по схеме признака")
+diff --git a/agents/src/odin_agents/application/collect_jobs.py b/agents/src/odin_agents/application/collect_jobs.py
+index 66e8491..a2a7aca 100644
+--- a/agents/src/odin_agents/application/collect_jobs.py
++++ b/agents/src/odin_agents/application/collect_jobs.py
+@@ -4,9 +4,11 @@ from typing import Any
+ 
+ import structlog
+ from odin_common.catalog import FeatureSpec, ToolHint
++from odin_common.llm.policy import fallback_enabled
+ 
+-from odin_agents.application.collect import run_plan
++from odin_agents.application.collect import Collected, run_plan
+ from odin_agents.application.context import PRIORITY_COLLECT, Ctx
++from odin_agents.application.enrichment import complete_missing
+ from odin_agents.application.plan import make_plan
+ from odin_agents.application.ports import DeadLetter, Job, Repo, Retry
+ from odin_agents.domain.fold import Folded, fold
+@@ -20,7 +22,8 @@ async def ensure_plan(ctx: Ctx, spec: FeatureSpec) -> list[ToolHint]:
+     """План кэшируется в features.plan по spec_version: LLM планирует один раз на признак."""
+     async with ctx.uow() as repo:
+         cached = await repo.get_plan(spec.code, spec.version)
+-    if cached is not None:
++    # Старый кэш не хранит происхождение плана: в строгом режиме не доверяем hints.
++    if cached is not None and fallback_enabled():
+         return [ToolHint.model_validate(s) for s in cached]
+     steps, by = await make_plan(spec, ctx.tools, ctx.llm, ctx.limits.budget())
+     async with ctx.uow() as repo:
+@@ -46,6 +49,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
+             payload = {"unit_id": unit_id, "feature_code": code, **({"refresh": refresh} if refresh else {})}
+             await repo.enqueue("composite", payload, key, PRIORITY_COLLECT)
+             return {"composite": True}
++        name = (await repo.hotel_name(unit.hotel_id) or "") if ctx.adaptive_collection else ""
+     steps = await ensure_plan(ctx, spec)
+     now = ctx.clock.now()
+     got = await run_plan(
+@@ -59,6 +63,8 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
+         now=now,
+         timeout_s=ctx.limits.timeout_s,
+     )
++    if ctx.adaptive_collection:
++        got = await complete_missing(ctx, spec, unit, job.key, got, hotel_name=name)
+     if got.retryable and not job.last_attempt:  # ничего не пишем: повтор соберёт задачу целиком
+         raise Retry("; ".join(got.retryable))
+     async with ctx.uow() as repo:  # все наблюдения задачи — одной транзакцией
+@@ -68,7 +74,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
+                 written += 1
+                 OBSERVATIONS.labels(code, obs.method).inc()
+         await enqueue_verify(repo, unit_id, code)
+-    return {"observations": written, "skipped": got.skipped + got.retryable}
++    return _report(got, written)
+ 
+ 
+ def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
+@@ -131,3 +137,11 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
+             await _after_change(repo, spec, unit.hotel_id, f"{code}@{unit_id}v{version}")
+     VERIFY_OUTCOMES.labels(code, folded.status).inc()
+     return {"status": folded.status, "value": folded.value, "changed": changed, "version": version, "ask": reason}
++
++
++def _report(got: Collected, written: int) -> dict[str, Any]:
++    return {
++        "observations": written,
++        "skipped": got.skipped + got.retryable,
++        **({"enrichment": got.decisions} if got.decisions else {}),
++    }
+diff --git a/agents/src/odin_agents/application/context.py b/agents/src/odin_agents/application/context.py
+index 444573a..257deb4 100644
+--- a/agents/src/odin_agents/application/context.py
++++ b/agents/src/odin_agents/application/context.py
+@@ -47,3 +47,6 @@ class Ctx:
+     lexicon: list[dict[str, Any]] = field(default_factory=list)
+     limits: Limits = field(default_factory=Limits)
+     seed: int = 42
++    rephrase_questions: bool = True
++    adaptive_collection: bool = False
++    enrichment_turns: int = 3
+diff --git a/agents/src/odin_agents/application/hotelier_jobs.py b/agents/src/odin_agents/application/hotelier_jobs.py
+index 5351603..7f7a177 100644
+--- a/agents/src/odin_agents/application/hotelier_jobs.py
++++ b/agents/src/odin_agents/application/hotelier_jobs.py
+@@ -35,7 +35,9 @@ async def handle_ask(ctx: Ctx, job: Job) -> dict[str, Any]:
+             return {"skipped": "у признака нет вопроса отельеру"}
+         current = await repo.get_value(unit.id, spec.code)
+     conflict = current.conflict if current else None
+-    question, by = await compose_question(ctx.llm, spec, unit.label, conflict, ctx.limits.budget())
++    question, by = await compose_question(
++        ctx.llm, spec, unit.label, conflict, ctx.limits.budget(), rephrase=ctx.rephrase_questions
++    )
+     async with ctx.uow() as repo:
+         if await repo.has_open_question(p["hotel_id"], spec.code, unit.id):
+             return {"skipped": "вопрос уже открыт"}
+diff --git a/agents/src/odin_agents/application/hotelier_text.py b/agents/src/odin_agents/application/hotelier_text.py
+index 87c3bc0..b04c986 100644
+--- a/agents/src/odin_agents/application/hotelier_text.py
++++ b/agents/src/odin_agents/application/hotelier_text.py
+@@ -1,14 +1,17 @@
+ """Агент отельера: текст вопроса и разбор ответа (LLM со строгой схемой, фолбэк — правила)."""
+ 
++import json
+ import re
+ from collections import defaultdict
+ from typing import Any
+ 
+ from odin_common.catalog import AskHotelier, FeatureSpec
+-from odin_common.llm import LLMPort, LLMRequest, normalize_text
++from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
++from odin_common.llm.validation import validate_data
+ 
+ from odin_agents.application.answer_rules import parse_answer
+ from odin_agents.application.llm_call import Budget, call_json
++from odin_agents.application.prompts import HOTELIER_PARSER
+ 
+ _JSON_TYPES = {"boolean": "boolean", "number": "number", "integer": "integer", "string": "string"}
+ DEFAULT_ASK = {"boolean": "boolean", "number": "number", "integer": "integer"}
+@@ -42,12 +45,20 @@ def generic_conflict_question(spec: FeatureSpec, unit_label: str, conflict: dict
+ 
+ 
+ async def compose_question(
+-    llm: LLMPort, spec: FeatureSpec, unit_label: str, conflict: dict[str, Any] | None, budget: Budget
++    llm: LLMPort,
++    spec: FeatureSpec,
++    unit_label: str,
++    conflict: dict[str, Any] | None,
++    budget: Budget,
++    *,
++    rephrase: bool = True,
+ ) -> tuple[str, str]:
+     """→ (вопрос, кто сформулировал: llm | template)."""
+     if spec.ask_hotelier is None:  # общий шаблон без LLM
+         return generic_conflict_question(spec, unit_label, conflict), "template"
+     base = template_question(spec.ask_hotelier, unit_label, conflict)
++    if not rephrase:
++        return base, "template"
+ 
+     def parse(data: dict[str, Any]) -> str:
+         q = str(data["question"]).strip()
+@@ -111,11 +122,13 @@ def _check_llm_parse(data: dict[str, Any], fields: dict[str, str], value_field:
+ async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str, budget: Budget) -> dict[str, Any]:
+     """→ parsed {understood, value, details, fields, note, parser}."""
+     fields, value_field = ask_fields(spec)
++    structured = _structured_reply(text, fields, value_field)
++    if structured is not None:
++        return _fit_enum(spec, structured)
+     req = LLMRequest(
+         purpose="hotelier_parse",
+         tier="fast",
+-        system="Разложи ответ отельера по полям. Только то, что сказано явно; иначе null. "
+-        "Ответ расплывчатый или не по теме — understood=false.",
++        system=HOTELIER_PARSER,
+         user=f"Признак: {spec.title_ru}\nВопрос: {question}\nОтвет: {text}",
+         schema=parse_schema(fields),
+         replay_key=f"{spec.code}\n{text}",
+@@ -146,3 +159,25 @@ def _fit_enum(spec: FeatureSpec, parsed: dict[str, Any]) -> dict[str, Any]:
+     if chosen is None:
+         return {**parsed, "understood": False, "value": None, "details": {}, "note": "значение не из списка допустимых"}
+     return {**parsed, "understood": True, "value": chosen, "note": ""}
++
++
++def _structured_reply(text: str, fields: dict[str, str], value_field: str) -> dict[str, Any] | None:
++    try:
++        raw = json.loads(text)
++    except ValueError:
++        return None
++    if not isinstance(raw, dict) or "hotelier_fields" not in raw:
++        return None
++    data = {"understood": True, "fields": raw["hotelier_fields"], "note": "Ответ из формы"}
++    try:
++        validate_data(data, parse_schema(fields))
++        return {**_check_llm_parse(data, fields, value_field), "parser": "rules"}
++    except (LLMUnavailable, ValueError, KeyError, TypeError):
++        return {
++            "understood": False,
++            "value": None,
++            "fields": {},
++            "details": {},
++            "note": "Проверьте типы и заполнение полей формы",
++            "parser": "rules",
++        }
+diff --git a/agents/src/odin_agents/application/llm_call.py b/agents/src/odin_agents/application/llm_call.py
+index b48c02b..978ca14 100644
+--- a/agents/src/odin_agents/application/llm_call.py
++++ b/agents/src/odin_agents/application/llm_call.py
+@@ -8,6 +8,7 @@ from typing import TypeVar
+ 
+ import structlog
+ from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable
++from odin_common.llm.policy import require_fallback
+ 
+ from odin_agents.application.ports import DeadLetter
+ 
+@@ -42,6 +43,7 @@ async def call_json(llm: LLMPort, req: LLMRequest, parse: Callable[[dict[str, ob
+         try:
+             res = await llm.complete_json(current)
+         except LLMUnavailable as exc:
++            require_fallback(str(exc))
+             log.info("llm_fallback", purpose=req.purpose, reason=str(exc))
+             return None
+         budget.spend(res.input_tokens + res.output_tokens)
+diff --git a/agents/src/odin_agents/application/new_feature.py b/agents/src/odin_agents/application/new_feature.py
+index f6b9f0d..2bbf4cc 100644
+--- a/agents/src/odin_agents/application/new_feature.py
++++ b/agents/src/odin_agents/application/new_feature.py
+@@ -13,12 +13,7 @@ from odin_agents.application.llm_call import call_json
+ from odin_agents.application.phrase_feature import spec_from_phrase
+ from odin_agents.application.plan import validate_plan
+ from odin_agents.application.ports import Job
+-
+-SYSTEM = (
+-    "Ты автор признаков отелей. По фразе гостя составь спецификацию признака. Только инструменты из списка; "
+-    'вместо id юнита пиши "{unit_id}"; value_path начинается с result. Уровень — hotel, если не сказано иное. '
+-    "Если фразу нельзя проверить доступными инструментами, верни tool_hints пустым."
+-)
++from odin_agents.application.prompts import FEATURE_GENERATOR as SYSTEM
+ 
+ 
+ def _filter_of(spec: FeatureSpec) -> str:
+diff --git a/agents/src/odin_agents/application/plan.py b/agents/src/odin_agents/application/plan.py
+index f8c1bed..6efb8f4 100644
+--- a/agents/src/odin_agents/application/plan.py
++++ b/agents/src/odin_agents/application/plan.py
+@@ -6,20 +6,15 @@ from typing import Any
+ import structlog
+ from odin_common.catalog import FeatureSpec, ToolHint
+ from odin_common.llm import LLMPort, LLMRequest
++from odin_common.llm.policy import require_fallback
+ 
+ from odin_agents.application.llm_call import Budget, call_json
+ from odin_agents.application.ports import DeadLetter
++from odin_agents.application.prompts import ENRICHMENT_PLANNER as SYSTEM
+ from odin_agents.application.toolcat import VALUE_TYPES, ToolCatalog
+ from odin_agents.domain.transforms import is_known_transform
+ 
+ log = structlog.get_logger()
+-SYSTEM = (
+-    "Ты планировщик сбора признака отеля. Факты считают только инструменты; ничего не угадывай. "
+-    "Выбери 1–4 вызова инструментов из списка, которые дают значение признака. args — JSON-объект "
+-    'аргументов строго по входной схеме, вместо id юнита пиши "{unit_id}". value_path — путь к скаляру '
+-    "в ответе, начинается с result. transform — null или одно из: osm_yesno, num (число из строки), "
+-    "mean (среднее списка), not, lte:N, gte:N, eq:X."
+-)
+ 
+ 
+ def plan_schema(tools: list[str]) -> dict[str, Any]:
+@@ -123,6 +118,7 @@ async def make_plan(
+     try:
+         steps = await call_json(llm, req, parse, budget)
+     except DeadLetter as exc:  # LLM не справилась — подсказки каталога годятся как фолбэк
++        require_fallback(str(exc))
+         if not spec.tool_hints:
+             raise
+         log.warning("plan_llm_failed_use_hints", feature_code=spec.code, error=str(exc)[:200])
+diff --git a/agents/src/odin_agents/bootstrap.py b/agents/src/odin_agents/bootstrap.py
+index e4add03..7ef4cc0 100644
+--- a/agents/src/odin_agents/bootstrap.py
++++ b/agents/src/odin_agents/bootstrap.py
+@@ -41,8 +41,19 @@ async def build_app(
+     engine = make_engine(common.database_url, pool_size=max(5, s.concurrency + 2))
+     ctx = Ctx(
+         uow=make_uow(engine, s.max_attempts),
++        rephrase_questions=s.rephrase_questions,
++        adaptive_collection=s.adaptive_collection,
++        enrichment_turns=s.enrichment_turns,
+         mcp=McpHttpClient(common.mcp_url),
+-        llm=llm or build_llm(common.llm_mode, common.anthropic_api_key, common.cassette_dir, common.models),
++        llm=llm
++        or build_llm(
++            common.llm_mode,
++            common.llm_api_key,
++            common.cassette_dir,
++            common.models,
++            provider=common.llm_provider,
++            options=common.llm_options,
++        ),
+         clock=clock,
+         trust=load_trust(s.catalog_dir),
+         tools=load_tools(s.contracts_dir),
+diff --git a/agents/src/odin_agents/settings.py b/agents/src/odin_agents/settings.py
+index 5fba1a4..a8588c4 100644
+--- a/agents/src/odin_agents/settings.py
++++ b/agents/src/odin_agents/settings.py
+@@ -19,6 +19,9 @@ def find_dir(env_name: str, *candidates: str) -> Path:
+ 
+ @dataclass(frozen=True)
+ class AgentSettings:
++    rephrase_questions: bool = field(default_factory=lambda: _env("HOTELIER_REPHRASE_QUESTIONS", "0") == "1")
++    adaptive_collection: bool = field(default_factory=lambda: _env("AGENT_ADAPTIVE_COLLECTION", "1") == "1")
++    enrichment_turns: int = field(default_factory=lambda: int(_env("AGENT_ENRICHMENT_TURNS", "3")))
+     concurrency: int = field(default_factory=lambda: int(_env("WORKER_CONCURRENCY", "4")))
+     simulator: bool = field(default_factory=lambda: _env("HOTELIER_SIMULATOR", "1") == "1")
+     max_attempts: int = field(default_factory=lambda: int(_env("JOB_MAX_ATTEMPTS", "5")))
+diff --git a/agents/tests/unit/application/test_collect.py b/agents/tests/unit/application/test_collect.py
+index f97d538..0a1a3c2 100644
+--- a/agents/tests/unit/application/test_collect.py
++++ b/agents/tests/unit/application/test_collect.py
+@@ -175,3 +175,9 @@ async def test_run_plan_found_object_ignores_if_none() -> None:
+     got = await collect("night_pharmacy", FakeMcp({"geo.nearest_open": env({"found": True, "distance_m": 340.0})}))
+ 
+     assert [(o.value, o.details) for o in got.observations] == [(340.0, {})]
++
++
++@pytest.mark.parametrize("value", [{"made_up": True}, [True], "yes", float("nan")])
++async def test_invalid_tool_value_is_not_persisted_as_boolean(value):
++    got = await collect("sea_view", FakeMcp({"view.visibility": env({"visible": value}, "dsm_view")}))
++    assert not got.observations and got.skipped
+diff --git a/agents/uv.lock b/agents/uv.lock
+index bca305b..f4ef7f8 100644
+--- a/agents/uv.lock
++++ b/agents/uv.lock
+@@ -113,6 +113,15 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+ ]
+ 
++[[package]]
++name = "certifi"
++version = "2026.10.23"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/fd/11/b524cbd9bbdaca58608e4cf4053fd463417549e1959fa8d3aa18319f9555/certifi-2026.10.23.tar.gz", hash = "sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd", size = 136225, upload-time = "2026-10-23T11:36:16.478Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/32/d1/a3652fe2c19134d0d15922177821d863cbd7e842d53a21bbe7e8e3a1b5ac/certifi-2026.10.23-py3-none-any.whl", hash = "sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1", size = 135082, upload-time = "2026-10-23T11:36:14.763Z" },
++]
++
+ [[package]]
+ name = "cffi"
+ version = "2.1.1"
+@@ -300,6 +309,19 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl", hash = "sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86", size = 37515, upload-time = "2025-04-24T03:35:24.344Z" },
+ ]
+ 
++[[package]]
++name = "httpcore"
++version = "1.0.9"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "certifi" },
++    { name = "h11" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/06/94/82699a10bca87a5556c9c59b5963f2d039dbd239f25bc2a63907a05a14cb/httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8", size = 85484, upload-time = "2025-04-24T22:06:22.219Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55", size = 78784, upload-time = "2025-04-24T22:06:20.566Z" },
++]
++
+ [[package]]
+ name = "httpcore2"
+ version = "2.16.0"
+@@ -313,6 +335,21 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/af/c2/ce417c397afa5181f0e3c6ff01a4d01639414e1adef08730d97571297151/httpcore2-2.16.0-py3-none-any.whl", hash = "sha256:5c4358319f2602d984ad93182c9fee5160f22e9da7babdda870a5e7c4e2dc34f", size = 85070, upload-time = "2026-10-21T07:09:42.802Z" },
+ ]
+ 
++[[package]]
++name = "httpx"
++version = "0.28.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "anyio" },
++    { name = "certifi" },
++    { name = "httpcore" },
++    { name = "idna" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/b1/df/48c586a5fe32a0f01324ee087459e112ebb7224f646c0b5023f5e79e9956/httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc", size = 141406, upload-time = "2024-12-06T15:37:23.222Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad", size = 73517, upload-time = "2024-12-06T15:37:21.509Z" },
++]
++
+ [[package]]
+ name = "httpx2"
+ version = "2.16.0"
+@@ -705,6 +742,8 @@ dependencies = [
+     { name = "anthropic" },
+     { name = "asyncpg" },
+     { name = "geoalchemy2" },
++    { name = "httpx" },
++    { name = "jsonschema" },
+     { name = "prometheus-client" },
+     { name = "pydantic" },
+     { name = "pyyaml" },
+@@ -717,6 +756,8 @@ requires-dist = [
+     { name = "anthropic", specifier = ">=0.69" },
+     { name = "asyncpg", specifier = ">=0.30" },
+     { name = "geoalchemy2", specifier = ">=0.16" },
++    { name = "httpx", specifier = ">=0.27" },
++    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "prometheus-client", specifier = ">=0.21" },
+     { name = "pydantic", specifier = ">=2.9" },
+     { name = "pyyaml", specifier = ">=6.0.2" },
+@@ -727,11 +768,11 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.115" },
+-    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "mypy", specifier = ">=1.13" },
+     { name = "pytest", specifier = ">=8.3" },
+     { name = "pytest-asyncio", specifier = ">=0.24" },
+     { name = "ruff", specifier = ">=0.7" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 
+diff --git a/backend/src/odin_api/application/explanation.py b/backend/src/odin_api/application/explanation.py
+index 39f12b9..f474947 100644
+--- a/backend/src/odin_api/application/explanation.py
++++ b/backend/src/odin_api/application/explanation.py
+@@ -6,7 +6,9 @@ from typing import Any
+ 
+ import structlog
+ from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
++from odin_common.llm.policy import require_fallback
+ 
++from odin_api.application.prompts import EXPLANATION as SYSTEM
+ from odin_api.domain.explain import Fact, Sentence, template, validate_sentences
+ from odin_api.domain.models import CatalogEntry, Match
+ 
+@@ -32,11 +34,6 @@ SCHEMA: dict[str, Any] = {
+         }
+     },
+ }
+-SYSTEM = (
+-    "Ты объясняешь гостю, почему отель подошёл под запрос. Напиши 1–3 коротких предложения по-русски: "
+-    "что совпало и где отель не дотягивает. Используй ТОЛЬКО переданные факты, ничего не добавляй. "
+-    "Каждое предложение обязано ссылаться на id наблюдений из фактов (observation_ids)."
+-)
+ 
+ 
+ def to_facts(matches: tuple[Match, ...], catalog: dict[str, CatalogEntry], sources: dict[str, str]) -> list[Fact]:
+@@ -101,7 +98,8 @@ class Explainer:
+         )
+         try:
+             result = await self.llm.complete_json(request)
+-        except LLMUnavailable:
++        except LLMUnavailable as exc:
++            require_fallback(str(exc))
+             return None, "template"
+         sentences = validate_sentences(result.data, allowed)
+         if sentences is None:
+@@ -110,6 +108,7 @@ class Explainer:
+ 
+ 
+ def fallback(facts: list[Fact]) -> dict[str, Any]:
++    require_fallback("Explanation не вернул проверенное объяснение")
+     text, sentences = template(facts)
+     return _view(text, sentences, "template")
+ 
+@@ -120,3 +119,11 @@ def _view(text: str, sentences: list[Sentence], by: str) -> dict[str, Any]:
+         "sentences": [{"text": s.text, "observation_ids": list(s.observation_ids)} for s in sentences],
+         "generated_by": by,
+     }
++
++
++class FactExplainer(Explainer):
++    """Основное объяснение из наблюдений: без генерации и без обращения к LLM."""
++
++    async def explain(self, query: str, hotel_id: str, hotel_name: str, facts: list[Fact]) -> dict[str, Any]:
++        text, sentences = template(facts)
++        return _view(text, sentences, "template")
+diff --git a/backend/src/odin_api/application/qu_prompt.py b/backend/src/odin_api/application/qu_prompt.py
+index 2b55cb8..dbb73a0 100644
+--- a/backend/src/odin_api/application/qu_prompt.py
++++ b/backend/src/odin_api/application/qu_prompt.py
+@@ -2,6 +2,7 @@
+ 
+ from typing import Any
+ 
++from odin_api.application.prompts import QUERY_UNDERSTANDING
+ from odin_api.domain.models import CatalogEntry, District
+ 
+ _SCALAR = {"type": ["boolean", "number", "string", "null"]}
+@@ -34,24 +35,20 @@ def build_schema(catalog: list[CatalogEntry], districts: list[District]) -> dict
+ 
+ 
+ def _line(e: CatalogEntry) -> str:
+-    unit = f", единицы: {e.unit}" if e.unit else ""
+-    details = f", поля details: {', '.join(e.detail_keys)}" if e.detail_keys else ""
+-    syn = f" (синонимы: {'; '.join(e.synonyms)})" if e.synonyms else ""
++    unit = f", ед.: {e.unit}" if e.unit else ""
++    details = f", details: {', '.join(e.detail_keys)}" if e.detail_keys else ""
++    meaning = " ".join(e.description.split())[:120]
+     return (
+-        f"- {e.code}: {e.title}{syn}; тип {e.value_type}{unit}{details}; по умолчанию {e.default_op} {e.default_value}"
++        f"- {e.code}: {e.title}; уровень {e.level}; {meaning}; "
++        f"{e.value_type}{unit}{details}; default={e.default_op} {e.default_value}"
+     )
+ 
+ 
+ def build_system(catalog: list[CatalogEntry], districts: list[District]) -> str:
+     places = "; ".join(f"{d.code} = {d.name}" for d in districts) or "нет"
+     return (
+-        "Ты разбираешь запрос гостя на поиск отеля в Барселоне в условия по каталогу признаков. "
+-        "must — жёсткие требования, nice — пожелания («желательно», «было бы здорово»). "
+-        "Отрицание («не у дороги», «без шума») — op neq/eq с противоположным значением. "
+-        "Число с единицами — value (минуты, метры, кг); для поля details укажи detail "
+-        "(например, max_weight_kg: собака до 10 кг → op gte, value 10). "
+-        "Всё, что не ложится в каталог, положи в unmapped как короткую фразу из запроса; ничего не выдумывай. "
+-        "location — только код из списка районов или null.\n\nКаталог признаков:\n"
++        QUERY_UNDERSTANDING
++        + "\n\nКаталог признаков:\n"
+         + "\n".join(_line(e) for e in catalog)
+         + f"\n\nРайоны: {places}"
+     )
+diff --git a/backend/src/odin_api/application/query_understanding.py b/backend/src/odin_api/application/query_understanding.py
+index 8cdb9a8..d9eae95 100644
+--- a/backend/src/odin_api/application/query_understanding.py
++++ b/backend/src/odin_api/application/query_understanding.py
+@@ -1,13 +1,16 @@
+ """Query Understanding: кэш → LLM (строгая схема) → пост-обработка → фолбэк на правила."""
+ 
++import asyncio
+ import hashlib
+ import json
+ 
+ import structlog
+ from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
++from odin_common.llm.policy import require_fallback
+ 
+ from odin_api.application.errors import CacheUnavailable
+ from odin_api.application.ports import Cache
++from odin_api.application.prompts import QUERY_UNDERSTANDING
+ from odin_api.application.qu_prompt import build_schema, build_system
+ from odin_api.domain.models import CatalogEntry, District, ParsedQuery
+ from odin_api.domain.qu_or import attach_or_groups
+@@ -21,8 +24,9 @@ CACHE_TTL_S = 24 * 3600
+ 
+ 
+ class QueryUnderstanding:
+-    def __init__(self, llm: LLMPort, cache: Cache, llm_mode: str) -> None:
++    def __init__(self, llm: LLMPort, cache: Cache, llm_mode: str, *, timeout_s: float = 12.0) -> None:
+         self.llm, self.cache, self.llm_mode = llm, cache, llm_mode
++        self.timeout_s = timeout_s
+ 
+     async def parse(
+         self, text: str, catalog: list[CatalogEntry], districts: list[District]
+@@ -35,6 +39,7 @@ class QueryUnderstanding:
+             return cached, degraded
+         parsed = await self._ask_llm(text, catalog, districts, degraded)
+         if parsed is None:
++            require_fallback("Query Understanding не вернул пригодный разбор")
+             return parse_rules(text, catalog, districts), degraded
+         await self._cache_set(key, parsed, degraded)
+         return parsed, degraded
+@@ -52,11 +57,12 @@ class QueryUnderstanding:
+             max_tokens=1500,
+         )
+         try:
+-            result = await self.llm.complete_json(request)
+-        except LLMUnavailable as exc:
++            result = await asyncio.wait_for(self.llm.complete_json(request), timeout=self.timeout_s)
++        except (LLMUnavailable, TimeoutError) as exc:
++            require_fallback(str(exc) or "таймаут Query Understanding")
+             if self.llm_mode != "replay":  # в replay промах кассеты — штатный путь, не деградация
+                 degraded.append("llm")
+-            log.info("qu_llm_unavailable", reason=str(exc))
++            log.info("qu_llm_unavailable", reason=str(exc) or "LLM response deadline exceeded")
+             return None
+         parsed = postprocess(
+             result.data,
+@@ -92,7 +98,17 @@ class QueryUnderstanding:
+ def _cache_key(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
+     """Каталог входит в ключ целиком (коды, синонимы, умолчания): правка синонимов меняет разбор, кэш не мешает."""
+     entries = sorted(
+-        [e.code, e.title, sorted(e.synonyms), e.default_op, e.default_value, list(e.detail_keys)] for e in catalog
++        [
++            e.code,
++            e.title,
++            e.description,
++            e.level,
++            sorted(e.synonyms),
++            e.default_op,
++            e.default_value,
++            list(e.detail_keys),
++        ]
++        for e in catalog
+     )
+     fingerprint = json.dumps([entries, sorted(d.code for d in districts)], ensure_ascii=False, default=str)
+-    return "qu3:" + hashlib.sha1((normalize_text(text) + fingerprint).encode()).hexdigest()
++    return "qu4:" + hashlib.sha256((normalize_text(text) + fingerprint + QUERY_UNDERSTANDING).encode()).hexdigest()
+diff --git a/backend/src/odin_api/application/search.py b/backend/src/odin_api/application/search.py
+index 5e0d623..7b6cd51 100644
+--- a/backend/src/odin_api/application/search.py
++++ b/backend/src/odin_api/application/search.py
+@@ -6,8 +6,9 @@ from typing import Any
+ 
+ import structlog
+ 
++from odin_api.application.batch_explanation import BatchExplainer, explain_batch
+ from odin_api.application.catalog import CatalogService
+-from odin_api.application.explanation import Explainer, fallback, to_facts
++from odin_api.application.explanation import Explainer, FactExplainer, fallback, to_facts
+ from odin_api.application.metrics import EXPLAIN_LATENCY, SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
+ from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
+ from odin_api.application.query_understanding import QueryUnderstanding
+@@ -18,7 +19,7 @@ from odin_api.domain.scoring import rank
+ from odin_api.domain.trip import make_trip
+ 
+ log = structlog.get_logger()
+-EXPLAIN_TIMEOUT_S = 20.0
++EXPLAIN_TIMEOUT_S = 5.0  # QU (8 с) + объяснения (5 с) оставляют запас до таймаута UI (30 с).
+ 
+ 
+ class SearchService:
+@@ -55,7 +56,7 @@ class SearchService:
+             candidates, lost = await with_trip_events(self.events, candidates, parsed, trip, limit)
+             degraded += [d for d in lost if d not in degraded]
+         ranked = rank(candidates, parsed, limit, trip)
+-        results = await self._results(query, ranked, entries)
++        results = await self._results(query, ranked, entries, parsed.unmapped)
+         pending = await self.catalog.pending(parsed.unmapped, create_missing)
+         elapsed = time.perf_counter() - started
+         query_id = await self.store.log_search(
+@@ -75,14 +76,24 @@ class SearchService:
+             "degraded": degraded,
+         }
+ 
+-    async def _results(self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry]) -> list[Json]:
++    async def _results(
++        self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry], unmapped: list[str] | None = None
++    ) -> list[Json]:
+         if not ranked:
+             return []
+         summaries = await self.hotels.summaries([r.hotel_id for r in ranked])
+         obs_ids = sorted({i for r in ranked for m in r.matches for i in m.observation_ids})
+         sources = await self.store.observation_sources(obs_ids)
+         started = time.perf_counter()
+-        explanations = await asyncio.gather(*(self._explain(query, r, entries, sources) for r in ranked))
++        if isinstance(self.explainer, BatchExplainer):
++            facts = {r.hotel_id: (r.name, to_facts(r.matches, entries, sources)) for r in ranked}
++            batch = await explain_batch(self.explainer, query, facts, unmapped or [])
++            explanations = [batch[r.hotel_id] for r in ranked]
++        else:
++            explanations = await asyncio.gather(*(self._explain(query, r, entries, sources) for r in ranked))
++        if unmapped and isinstance(self.explainer, FactExplainer):
++            for explanation in explanations:
++                explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
+         EXPLAIN_LATENCY.observe(time.perf_counter() - started)
+         return [
+             {
+diff --git a/backend/src/odin_api/bootstrap.py b/backend/src/odin_api/bootstrap.py
+index f084d4a..81802b1 100644
+--- a/backend/src/odin_api/bootstrap.py
++++ b/backend/src/odin_api/bootstrap.py
+@@ -7,14 +7,17 @@ import uvicorn
+ from fastapi import FastAPI
+ from odin_common.clock import SystemClock
+ from odin_common.db.session import make_engine
+-from odin_common.llm import build_llm
++from odin_common.llm import LLMPort, build_llm
+ from odin_common.logging import setup_logging
+ from odin_common.settings import CommonSettings
+ 
++from odin_api.application.batch_explanation import BatchExplainer
+ from odin_api.application.catalog import CatalogService
+-from odin_api.application.explanation import Explainer
++from odin_api.application.explanation import Explainer, FactExplainer
+ from odin_api.application.hotelier import HotelierService
+ from odin_api.application.hotels import HotelService
++from odin_api.application.hybrid_query import HybridQueryUnderstanding
++from odin_api.application.ports import Cache
+ from odin_api.application.query_understanding import QueryUnderstanding
+ from odin_api.application.search import SearchService
+ from odin_api.application.status import StatusService
+@@ -55,13 +58,21 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
+     engine = make_engine(s.database_url)
+     cache = RedisCache(s.redis_url)
+     clock = SystemClock(s.clock_offset)
+-    built = llm or build_llm(s.llm_mode, s.anthropic_api_key, s.cassette_dir, s.models)
+-    effective_mode = s.llm_mode if s.llm_mode == "replay" or s.anthropic_api_key else "replay"
++    built = llm or build_llm(
++        s.llm_mode,
++        s.llm_api_key,
++        s.cassette_dir,
++        s.models,
++        provider=s.llm_provider,
++        options=s.llm_options,
++    )
++    effective_mode = s.effective_llm_mode
+     hotel_repo = HotelRepo(engine)
+     catalog = CatalogService(CatalogRepo(engine))
+-    qu = QueryUnderstanding(built, cache, effective_mode)  # type: ignore[arg-type]
++    qu = _query(s, built, cache)  # type: ignore[arg-type]
+     events = McpEvents(s.mcp_url)
+-    search = SearchService(SearchRepo(engine), hotel_repo, qu, Explainer(built), catalog, events=events)  # type: ignore[arg-type]
++    explainer = _explainer(s, built)  # type: ignore[arg-type]
++    search = SearchService(SearchRepo(engine), hotel_repo, qu, explainer, catalog, events=events)
+     mcp = HttpMcpProbe(s.mcp_url)
+ 
+     async def close() -> None:
+@@ -82,6 +93,28 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
+     )
+ 
+ 
++def _query(s: CommonSettings, llm: LLMPort, cache: Cache) -> QueryUnderstanding:
++    if s.search_mode == "llm":
++        return QueryUnderstanding(llm, cache, s.effective_llm_mode)
++    if s.search_mode not in {"hybrid", "rules"}:
++        raise ValueError("SEARCH_MODE: hybrid/rules/llm")
++    return HybridQueryUnderstanding(
++        llm,
++        cache,
++        s.effective_llm_mode,
++        use_llm=s.search_mode == "hybrid" and s.search_llm_enabled,
++        timeout_s=s.search_llm_timeout_s,
++    )
++
++
++def _explainer(s: CommonSettings, llm: LLMPort) -> Explainer:
++    if s.explanation_mode == "facts":
++        return FactExplainer(llm)
++    if s.explanation_mode != "llm":
++        raise ValueError("EXPLANATION_MODE: facts/llm")
++    return Explainer(llm) if s.effective_llm_mode == "replay" else BatchExplainer(llm)
++
++
+ def create_app() -> FastAPI:
+     """Фабрика для uvicorn (`python -m odin_api`)."""
+     settings = CommonSettings()
+diff --git a/backend/src/odin_api/domain/entries.py b/backend/src/odin_api/domain/entries.py
+index a15e3c5..f82c8a8 100644
+--- a/backend/src/odin_api/domain/entries.py
++++ b/backend/src/odin_api/domain/entries.py
+@@ -14,6 +14,7 @@ def to_entry(code: str, spec: dict[str, Any]) -> CatalogEntry:
+     props = (schema.get("details_schema") or {}).get("properties") or {}
+     return CatalogEntry(
+         code=code,
++        description=spec.get("description_ru") or "",
+         title=spec.get("title_ru") or code,
+         value_type=schema.get("type") or "boolean",
+         unit=schema.get("unit"),
+diff --git a/backend/src/odin_api/domain/models.py b/backend/src/odin_api/domain/models.py
+index d35c6b5..694aad1 100644
+--- a/backend/src/odin_api/domain/models.py
++++ b/backend/src/odin_api/domain/models.py
+@@ -67,6 +67,7 @@ class CatalogEntry:
+     default_value: Scalar = True
+     negation_op: Op | None = None
+     detail_keys: tuple[str, ...] = ()
++    description: str = ""
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/backend/src/odin_api/interface/errors.py b/backend/src/odin_api/interface/errors.py
+index fc977a3..2daa327 100644
+--- a/backend/src/odin_api/interface/errors.py
++++ b/backend/src/odin_api/interface/errors.py
+@@ -6,6 +6,7 @@ import structlog
+ from fastapi import FastAPI, Request
+ from fastapi.exceptions import RequestValidationError
+ from fastapi.responses import JSONResponse
++from odin_common.llm import LLMUnavailable
+ from sqlalchemy.exc import InterfaceError, OperationalError
+ from starlette.exceptions import HTTPException as StarletteHTTPException
+ 
+@@ -63,7 +64,17 @@ async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+     return error_response(request, 500, "internal", "Внутренняя ошибка сервиса. Мы уже смотрим в логи.")
+ 
+ 
++async def _llm_unavailable(request: Request, exc: Exception) -> JSONResponse:
++    log.warning("llm_required_unavailable", reason=str(exc))
++    message = "LLM временно недоступна. Фолбэк отключён."
++    if "дневной лимит бесплатных моделей" in str(exc):
++        message = "Исчерпан дневной лимит бесплатных моделей OpenRouter. Попробуйте после обновления квоты."
++    details = {"reason": "llm_daily_limit"} if "дневной лимит бесплатных моделей" in str(exc) else None
++    return error_response(request, 503, "unavailable", message, details)
++
++
+ def install(app: FastAPI) -> None:
++    app.add_exception_handler(LLMUnavailable, _llm_unavailable)
+     app.add_exception_handler(AppError, _app_error)
+     app.add_exception_handler(RequestValidationError, _validation)
+     app.add_exception_handler(StarletteHTTPException, _http)
+diff --git a/backend/tests/db_fixtures.py b/backend/tests/db_fixtures.py
+index a10e8fd..d4b0272 100644
+--- a/backend/tests/db_fixtures.py
++++ b/backend/tests/db_fixtures.py
+@@ -76,10 +76,13 @@ async def make_client(seeded: AsyncEngine, db_url: str, redis_clean: None) -> As
+         mcp_url: str = "http://127.0.0.1:1",
+         llm_mode: str = "replay",
+         database_url: str | None = None,
++        search_mode: str = "hybrid",
++        explanation_mode: str = "facts",
+     ) -> httpx.AsyncClient:
+         settings = CommonSettings(
+             database_url=database_url or db_url, redis_url=redis_url, mcp_url=mcp_url, llm_mode=llm_mode,
+-            anthropic_api_key="test" if llm_mode != "replay" else None, catalog_dir=REPO / "catalog",
++            openrouter_api_key="test" if llm_mode != "replay" else None, catalog_dir=REPO / "catalog",
++            llm_provider="openrouter", search_mode=search_mode, explanation_mode=explanation_mode,
+         )  # fmt: skip
+         container = build_container(settings, llm=llm or FakeLLM())
+         app = build_app(container, quality_metrics=False)
+diff --git a/backend/tests/integration/test_search.py b/backend/tests/integration/test_search.py
+index d588424..3475457 100644
+--- a/backend/tests/integration/test_search.py
++++ b/backend/tests/integration/test_search.py
+@@ -149,7 +149,7 @@ QU_ANSWER = {
+ 
+ async def test_search_uses_llm_understanding_when_available(make_client):
+     llm = FakeLLM({"query_understanding": QU_ANSWER})
+-    client = make_client(llm=llm)
++    client = make_client(llm=llm, search_mode="llm")
+ 
+     body = await search(client, "тихо, желательно море, в Грасии, пляжный волейбол", create_missing_features=False)
+ 
+@@ -159,7 +159,7 @@ async def test_search_uses_llm_understanding_when_available(make_client):
+ 
+ async def test_search_second_identical_query_is_served_from_redis(make_client):
+     llm = FakeLLM({"query_understanding": QU_ANSWER})
+-    client = make_client(llm=llm)
++    client = make_client(llm=llm, search_mode="llm")
+ 
+     await search(client, "Тихо в Грасии", create_missing_features=False)
+     await search(client, "тихо  в грасии", create_missing_features=False)
+@@ -177,8 +177,8 @@ async def test_search_accepts_valid_llm_explanation_and_rejects_invented_referen
+         }
+     )
+ 
+-    good_body = await search(make_client(llm=ok), "тихий номер", limit=1)
+-    bad_body = await search(make_client(llm=bad), "тихий номер", limit=1)
++    good_body = await search(make_client(llm=ok, explanation_mode="llm"), "тихий номер", limit=1)
++    bad_body = await search(make_client(llm=bad, explanation_mode="llm"), "тихий номер", limit=1)
+ 
+     assert good_body["results"][0]["explanation"]["generated_by"] == "llm"
+     assert bad_body["results"][0]["explanation"]["generated_by"] == "template"
+@@ -193,7 +193,9 @@ def _first_id(req):
+ 
+ 
+ async def test_search_redis_down_still_answers_and_reports_degradation(make_client):
+-    client = make_client(redis_url="redis://127.0.0.1:1/0", llm=FakeLLM({"query_understanding": QU_ANSWER}))
++    client = make_client(
++        redis_url="redis://127.0.0.1:1/0", llm=FakeLLM({"query_understanding": QU_ANSWER}), search_mode="llm"
++    )
+ 
+     body = await search(client, "тихо в Грасии", create_missing_features=False)
+ 
+@@ -202,7 +204,7 @@ async def test_search_redis_down_still_answers_and_reports_degradation(make_clie
+ 
+ async def test_search_llm_down_in_live_mode_falls_back_to_rules_and_reports_it(make_client):
+     client = make_client(llm=FakeLLM({"query_understanding": LLMUnavailable("лимит"), "explanation": LLMUnavailable("x")}),
+-                         llm_mode="live")  # fmt: skip
++                         llm_mode="live", search_mode="llm")  # fmt: skip
+ 
+     body = await search(client, "тихий номер")
+ 
+diff --git a/backend/tests/unit/application/test_query_understanding.py b/backend/tests/unit/application/test_query_understanding.py
+index 3836397..0ff4c99 100644
+--- a/backend/tests/unit/application/test_query_understanding.py
++++ b/backend/tests/unit/application/test_query_understanding.py
+@@ -123,3 +123,15 @@ async def test_parse_changed_synonyms_change_cache_key(catalog, districts):
+     await qu.parse("тихий номер", changed, districts)
+ 
+     assert len(cache.data) == 2 and len(llm.requests) == 2
++
++
++async def test_changed_feature_meaning_invalidates_cache(catalog, districts):
++    from dataclasses import replace
++
++    llm, cache = FakeLLM({"query_understanding": LLM_ANSWER}), MemoryCache()
++    qu = QueryUnderstanding(llm, cache, "live")
++    await qu.parse("тихий номер", catalog, districts)
++    changed = [replace(catalog[0], description="Другое определение признака"), *catalog[1:]]
++    await qu.parse("тихий номер", changed, districts)
++    assert len(llm.requests) == 2
++    assert "Другое определение признака" in llm.requests[-1].system
+diff --git a/backend/tests/unit/domain/test_unit_filter.py b/backend/tests/unit/domain/test_unit_filter.py
+index b089648..0a1bdc4 100644
+--- a/backend/tests/unit/domain/test_unit_filter.py
++++ b/backend/tests/unit/domain/test_unit_filter.py
+@@ -135,4 +135,4 @@ def test_llm_result_gets_unit_filter_and_unmapped_is_cleaned():
+ def test_qu_cache_key_is_versioned():
+     from odin_api.application.query_understanding import _cache_key
+ 
+-    assert _cache_key("закат", [], []).startswith("qu3:")
++    assert _cache_key("закат", [], []).startswith("qu4:")
+diff --git a/backend/uv.lock b/backend/uv.lock
+index 9d97cdd..aef4eb3 100644
+--- a/backend/uv.lock
++++ b/backend/uv.lock
+@@ -833,6 +833,8 @@ dependencies = [
+     { name = "anthropic" },
+     { name = "asyncpg" },
+     { name = "geoalchemy2" },
++    { name = "httpx" },
++    { name = "jsonschema" },
+     { name = "prometheus-client" },
+     { name = "pydantic" },
+     { name = "pyyaml" },
+@@ -845,6 +847,8 @@ requires-dist = [
+     { name = "anthropic", specifier = ">=0.69" },
+     { name = "asyncpg", specifier = ">=0.30" },
+     { name = "geoalchemy2", specifier = ">=0.16" },
++    { name = "httpx", specifier = ">=0.27" },
++    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "prometheus-client", specifier = ">=0.21" },
+     { name = "pydantic", specifier = ">=2.9" },
+     { name = "pyyaml", specifier = ">=6.0.2" },
+@@ -855,11 +859,11 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.115" },
+-    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "mypy", specifier = ">=1.13" },
+     { name = "pytest", specifier = ">=8.3" },
+     { name = "pytest-asyncio", specifier = ">=0.24" },
+     { name = "ruff", specifier = ">=0.7" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 
+diff --git a/contracts/CHANGE_REQUESTS.md b/contracts/CHANGE_REQUESTS.md
+index 21d243e..251aafd 100644
+--- a/contracts/CHANGE_REQUESTS.md
++++ b/contracts/CHANGE_REQUESTS.md
+@@ -43,3 +43,10 @@ Backend отдаёт `FeatureProgress.status=computing`, пока `done+failed <
+ - `pattern: '\S'` для `SearchRequest.query`, `NewFeatureRequest.text`, `HotelierAnswer.text`; `pattern` для `compare.ids` — ПРИНЯТО.
+ - `Scalar` без `type` — ОТКЛОНЕНО: `oneOf` из трёх типов в OpenAPI 3.0 ломает генерацию Dart-клиента; backend сам валидирует тип значения по `value_schema` признака.
+ - Циклический импорт `odin_common.db.tables` ↔ `service_tables` — ИСПРАВЛЕНО: общая `metadata` и помощники вынесены в `odin_common.db.base`.
++
++## Lead: адаптивный сбор через MCP (2026-10-24)
++
++ПРИНЯТО: `text.fetch_hotel_text` и `text.extract` получают необязательный `path` на том же сайте отеля.
++`fetch_hotel_text.result.links` содержит необязательный список относительных ссылок.
++Прежние аргументы/обязательные поля не изменяются. Схема решения LLM остаётся внутренней для agents,
++публичный LLMPort и контракты очереди не меняются. Значения по-прежнему берутся из MCP-ответов.
+diff --git a/contracts/mcp-tools.yaml b/contracts/mcp-tools.yaml
+index 6611640..5f87a44 100644
+--- a/contracts/mcp-tools.yaml
++++ b/contracts/mcp-tools.yaml
+@@ -486,14 +486,16 @@ servers:
+     description: Тексты об отеле. extract — LLM, а без неё детерминированные ключевые слова es/ca/en/ru (evidence.mode=keywords); цитата проверяется подстрокой
+     tools:
+       fetch_hotel_text:
+-        description: 'Главная страница сайта отеля (тег website), с учётом robots.txt, rate limit, кэш. Каталогом напрямую не вызывается: text.extract сам забирает страницу, когда text не передан'
++        description: 'Страница сайта отеля (website), с robots.txt, rate limit и кэшем. path выбирает страницу того же сайта, links дают доступные ссылки'
+         method: text_extract
+         input:
+           required: [unit_id]
+-          properties: {unit_id: {$ref: unit_id}}
++          properties:
++            unit_id: {$ref: unit_id}
++            path: {type: string, description: Относительный путь на сайте отеля; без path используется website}
+         output:
+           required: [text, url]
+-          properties: {text: {type: string}, url: {type: string}, robots_allowed: {type: boolean}}
++          properties: {text: {type: string}, url: {type: string}, robots_allowed: {type: boolean}, links: {type: array, items: {type: string}}}
+       extract:
+         description: |
+           Извлекает значения признаков из текста отеля с ДОСЛОВНОЙ цитатой. Цитата, которой нет в тексте
+@@ -505,6 +507,7 @@ servers:
+             unit_id: {$ref: unit_id}
+             feature_codes: {type: array, items: {type: string}}
+             text: {type: string, description: если не задан — fetch_hotel_text}
++            path: {type: string, description: Относительный путь сайта отеля для загрузки исходного текста}
+         output:
+           required: [items]
+           properties:
+diff --git a/data_pipeline/uv.lock b/data_pipeline/uv.lock
+index 0c81713..fab79e6 100644
+--- a/data_pipeline/uv.lock
++++ b/data_pipeline/uv.lock
+@@ -465,6 +465,33 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/93/51/e57dbc6c264ec6557a677189755fe4525d83439237418e3ae59771ac1cde/jiter-0.18.0-graalpy312-graalpy250_312_native-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ebb0c346b6c5d9c033fe9e9b6ed6a1ff6dac0288fe681c3434dde6eb9c264fa1", size = 301141, upload-time = "2026-10-23T13:51:11.882Z" },
+ ]
+ 
++[[package]]
++name = "jsonschema"
++version = "4.26.0"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "attrs" },
++    { name = "jsonschema-specifications" },
++    { name = "referencing" },
++    { name = "rpds-py" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/b3/fc/e067678238fa451312d4c62bf6e6cf5ec56375422aee02f9cb5f909b3047/jsonschema-4.26.0.tar.gz", hash = "sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326", size = 366583, upload-time = "2026-01-07T13:41:07.246Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl", hash = "sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce", size = 90630, upload-time = "2026-01-07T13:41:05.306Z" },
++]
++
++[[package]]
++name = "jsonschema-specifications"
++version = "2025.9.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "referencing" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/19/74/a633ee74eb36c44aa6d1095e7cc5569bebf04342ee146178e2d36600708b/jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d", size = 32855, upload-time = "2025-09-08T01:34:59.186Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe", size = 18437, upload-time = "2025-09-08T01:34:57.871Z" },
++]
++
+ [[package]]
+ name = "librt"
+ version = "0.16.0"
+@@ -567,6 +594,8 @@ dependencies = [
+     { name = "anthropic" },
+     { name = "asyncpg" },
+     { name = "geoalchemy2" },
++    { name = "httpx" },
++    { name = "jsonschema" },
+     { name = "prometheus-client" },
+     { name = "pydantic" },
+     { name = "pyyaml" },
+@@ -579,6 +608,8 @@ requires-dist = [
+     { name = "anthropic", specifier = ">=0.69" },
+     { name = "asyncpg", specifier = ">=0.30" },
+     { name = "geoalchemy2", specifier = ">=0.16" },
++    { name = "httpx", specifier = ">=0.27" },
++    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "prometheus-client", specifier = ">=0.21" },
+     { name = "pydantic", specifier = ">=2.9" },
+     { name = "pyyaml", specifier = ">=6.0.2" },
+@@ -589,11 +620,11 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.115" },
+-    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "mypy", specifier = ">=1.13" },
+     { name = "pytest", specifier = ">=8.3" },
+     { name = "pytest-asyncio", specifier = ">=0.24" },
+     { name = "ruff", specifier = ">=0.7" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 
+@@ -938,6 +969,20 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/3e/76/e2ceccbc5fe63db14100780c72a4d3bd5622bc1f807f95a22a096807ea6d/rasterio-1.5.2-cp312-cp312-win_arm64.whl", hash = "sha256:c148628357f43a54d7b26e9ef52ed0be3cc9d3e33456cff6a72ddd8347633287", size = 29568812, upload-time = "2026-09-30T15:55:46.116Z" },
+ ]
+ 
++[[package]]
++name = "referencing"
++version = "0.37.0"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "attrs" },
++    { name = "rpds-py" },
++    { name = "typing-extensions" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl", hash = "sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231", size = 26766, upload-time = "2025-10-13T15:30:47.625Z" },
++]
++
+ [[package]]
+ name = "requests"
+ version = "2.34.2"
+@@ -966,6 +1011,41 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+ ]
+ 
++[[package]]
++name = "rpds-py"
++version = "2026.9.1"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz", hash = "sha256:4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12", size = 63948, upload-time = "2026-10-04T16:32:36.469Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/5d/34/a828586ea3329fbb50895b50e9cf98ca3d924a9f41a0b26d443bff1b3794/rpds_py-2026.9.1-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:50906f5aea24b5a865cbd0a589698288631d9f3a54c3a937c83aefa95a0d14af", size = 346822, upload-time = "2026-10-04T16:29:16.258Z" },
++    { url = "https://files.pythonhosted.org/packages/90/81/ac6a0d064982251856ce009c9e1dd51a34110b3c055aa7d1aad18b4899a3/rpds_py-2026.9.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:e21c1429e205828ea886a2293a4a2c8e01f4c25d9893ca330e97a6cf73f52e7b", size = 341380, upload-time = "2026-10-04T16:29:17.706Z" },
++    { url = "https://files.pythonhosted.org/packages/42/ff/bf7d54f362748fd6a49277b9d6531c394074110fedf50ad791ec59133fbb/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:2693b2728bbcc48d09a981a356954b0c47c53ff25b545856f28a889ea619f69a", size = 373053, upload-time = "2026-10-04T16:29:19.063Z" },
++    { url = "https://files.pythonhosted.org/packages/60/de/74b0ccdbbd28687b9b5fdb34c1cabed88352182facaced9d6f5486b8b9ed/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:8601470267d938bcb7f3ab1a336100af51a4fd5b6ed030ef52461bb3ef5e7e07", size = 377742, upload-time = "2026-10-04T16:29:20.543Z" },
++    { url = "https://files.pythonhosted.org/packages/c2/6d/b979775a3057b2a5c26d75ecbff60a20a24ef081db6dd76836fca3f20247/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:3890a6aa36e6baa53d5258a2a25d3ef8b37ad165a6ab27a892d7c3e3a432cd69", size = 487289, upload-time = "2026-10-04T16:29:21.958Z" },
++    { url = "https://files.pythonhosted.org/packages/1d/5d/7c34734ce3ece943d9d6ee0122a74a21bbc75b47acb5b7053c83f6efb1ed/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:6b5b393eda5ea42cca1c1a6665f2a4882b4fd5d1777e41ce0545a107fb008c9d", size = 390710, upload-time = "2026-10-04T16:29:23.378Z" },
++    { url = "https://files.pythonhosted.org/packages/1d/6d/b26eb1e75395925b3a142ed351cbed2ec8212f5c9d937aee3df32c701baa/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:addeda51556dac7c1a2f14cda62db8b621cd12afba3091d03a96c72932387eab", size = 371261, upload-time = "2026-10-04T16:29:25.1Z" },
++    { url = "https://files.pythonhosted.org/packages/7c/98/b2fdfe10301a9e27af21e634337fbba7baac0bc17fe44619a17c26bba2cb/rpds_py-2026.9.1-cp312-cp312-manylinux_2_31_riscv64.whl", hash = "sha256:d9edf30457d74eebfd76b045535e36f1cd89062566a128a0db2145ca042d787e", size = 376075, upload-time = "2026-10-04T16:29:26.748Z" },
++    { url = "https://files.pythonhosted.org/packages/c5/b1/c4b8d954e49c3c69cf8063c0c9e0919c99f3d2cecc46311606a1cbe835dc/rpds_py-2026.9.1-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:815d26356930846a40c7bc1366e7b1b0320ab8a063e66c11298a208bed0fd237", size = 399358, upload-time = "2026-10-04T16:29:28.282Z" },
++    { url = "https://files.pythonhosted.org/packages/b3/59/9559a7293c97dff0cbb293efffbd36644103883ecc27741af8ef90c84ca8/rpds_py-2026.9.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:3b5a6f40f0a1486b4b36c888123afc67acdbd9f33235927acf5ff295429a0ba3", size = 550267, upload-time = "2026-10-04T16:29:29.851Z" },
++    { url = "https://files.pythonhosted.org/packages/6c/9d/6dc60e49511de4c8b00e74f9c1d43aed4d27f712cdb1ade92f2c199cbf64/rpds_py-2026.9.1-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:b5b8b0753718d258fd454283fbd57e14545d3b40583fa672e27cb4f987626bcc", size = 614018, upload-time = "2026-10-04T16:29:31.54Z" },
++    { url = "https://files.pythonhosted.org/packages/fb/bc/92a4ecf27301b886232a413360f6b348a81d55ffef654f2ebda5970ebc3d/rpds_py-2026.9.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:46d80bc76b51a6c24f9944368c28d38b8bcbcea1da4f2f8d3ebc31a67e8c6ec6", size = 578509, upload-time = "2026-10-04T16:29:33.01Z" },
++    { url = "https://files.pythonhosted.org/packages/08/53/efb97f2e6589b7ab8394385a73870e0b2ab2a195281c117b21fd6d7d4855/rpds_py-2026.9.1-cp312-cp312-win32.whl", hash = "sha256:befc2d6a953e563f8a7bfd87a42c22ebf8a3e980dcb7b6a4d17b70b0e914e8a3", size = 205401, upload-time = "2026-10-04T16:29:34.451Z" },
++    { url = "https://files.pythonhosted.org/packages/1c/84/1700cc748d0eaa747486e4e82882d2575224e6e9a3148df583058850c629/rpds_py-2026.9.1-cp312-cp312-win_amd64.whl", hash = "sha256:5ce8943f79c2210f7abcc28e86367b03b28d95027fd01c46d2472373ae70c86f", size = 222923, upload-time = "2026-10-04T16:29:35.709Z" },
++    { url = "https://files.pythonhosted.org/packages/c3/89/0302215373c2f8b4408b0fdfee955368cc378a98ff59508d47a7e0dc2dbf/rpds_py-2026.9.1-cp312-cp312-win_arm64.whl", hash = "sha256:501909f2e4a1e2dee528ef766fe3c469060ebc17e54a8383d404ba07a81a6f02", size = 218415, upload-time = "2026-10-04T16:29:37.263Z" },
++    { url = "https://files.pythonhosted.org/packages/a3/90/a9ba81408369d34c1aca73319c15adc91ed45c1d21e9e8ee4832ffb7fe0b/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:6cdc537c8633d7fd92a82e2e0d2ab74320a3f63d5e59fb9cf08711e08fe151c4", size = 381109, upload-time = "2026-10-04T16:32:08.994Z" },
++    { url = "https://files.pythonhosted.org/packages/b3/44/5192a0bed94cec86bd2a5e1cc5a1bb8f7eec3aec907eacd2deb13e87e326/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:10e208f2425d973938afcd56e28a7c4be32e27b6a60b5d381f49fb9d8acf9759", size = 388222, upload-time = "2026-10-04T16:32:11.321Z" },
++    { url = "https://files.pythonhosted.org/packages/92/cd/5356549711448f18b52f7a11ffbe90f1228774996fbf3c6cd1b18d22abaf/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:6c0dbbcc19735fe5f8b0a54c07659d154a9e69f47e15d0a6ab7299215daf62cb", size = 500384, upload-time = "2026-10-04T16:32:13.478Z" },
++    { url = "https://files.pythonhosted.org/packages/7a/88/ddda9d28adfe33119c75b2e733d4ba7e326f41d7e1b1093951771768ca48/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:684fd492fff4fead00587544e059be2bbcb6f93454f21fa2a91b66fc7508be82", size = 401661, upload-time = "2026-10-04T16:32:15.653Z" },
++    { url = "https://files.pythonhosted.org/packages/32/c3/bb59ba16a6b4a57995d15b8c04c00f28df3b938c4dcdde48fbe0f73edb0c/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:d1028417bb44037eb3069c1009bd7b7277212876cda22fbe565b0bca9fab6d2c", size = 380748, upload-time = "2026-10-04T16:32:17.727Z" },
++    { url = "https://files.pythonhosted.org/packages/f5/b8/0580faa1c5a32ddc160130dd7ae54d2d007272a89a40a6b5db3e50f9f585/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_31_riscv64.whl", hash = "sha256:492e5e428cbe126221611f47e068f01660352feec4ad18bc0f5ea9b2ae88fb14", size = 385731, upload-time = "2026-10-04T16:32:19.855Z" },
++    { url = "https://files.pythonhosted.org/packages/bf/70/f73564642bbe3322c7eeef2c2f258cf040b71c41a430b532e59d04a1b838/rpds_py-2026.9.1-pp312-pypy312_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:88b5268892fde430d5531f95bc560b6efbbd67c929662c586afd729a96e7461c", size = 412131, upload-time = "2026-10-04T16:32:22.285Z" },
++    { url = "https://files.pythonhosted.org/packages/8c/5d/17fff2e1f8f68721a2afb5cb48f7e442c751bb6b4883157c5abaf618cd08/rpds_py-2026.9.1-pp312-pypy312_pp73-musllinux_1_2_aarch64.whl", hash = "sha256:01445c8d194aa032a08e944f16567672da1c62dbdbefd8b6d0693032e290cf68", size = 558193, upload-time = "2026-10-04T16:32:24.4Z" },
++    { url = "https://files.pythonhosted.org/packages/2a/d0/869ab6fb08531f97aae4a780b4d61b4190d8aef48fe054ee28bcf7114466/rpds_py-2026.9.1-pp312-pypy312_pp73-musllinux_1_2_i686.whl", hash = "sha256:eef6a03b0b6d08d0835ccfa8ec8d1bc70525e3801387567137b50c557695e6da", size = 622448, upload-time = "2026-10-04T16:32:26.844Z" },
++    { url = "https://files.pythonhosted.org/packages/ba/a5/9672e532fe02cd3b92c78cfd8743abca939d96853006c63835009a1ecb6f/rpds_py-2026.9.1-pp312-pypy312_pp73-musllinux_1_2_x86_64.whl", hash = "sha256:6b9bf3135b4ad5981df9a73d71a35272d650a2985ae9c2746357b24d59de2448", size = 591126, upload-time = "2026-10-04T16:32:29.274Z" },
++    { url = "https://files.pythonhosted.org/packages/80/ef/3a9f8e4279c7920af561deed4cb7ebebed2794a8f608cf404d5eef14a105/rpds_py-2026.9.1-pp312-pypy312_pp80-macosx_10_12_x86_64.whl", hash = "sha256:56c6952a9b15047466d0c2347c446a761d4527f89976156341e68f0ce5cc08b0", size = 357108, upload-time = "2026-10-04T16:32:31.641Z" },
++    { url = "https://files.pythonhosted.org/packages/b7/55/4b2fa381a583760aea5c92841e4e928a358e1c6511b129219e9c2826a226/rpds_py-2026.9.1-pp312-pypy312_pp80-macosx_11_0_arm64.whl", hash = "sha256:b242c27c8f836305a4a72df9cdd564386ac57b807bd252a063223331c9316b37", size = 346877, upload-time = "2026-10-04T16:32:34.061Z" },
++]
++
+ [[package]]
+ name = "ruff"
+ version = "0.17.2"
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 1f563f9..f958bf0 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -10,6 +10,7 @@ x-py: &py
+     LABELS_DIR: /data/labels
+   volumes:
+     - ./data:/data:ro
++    - ./data/demo/llm_cassette:/data/demo/llm_cassette
+   depends_on:
+     migrate: {condition: service_completed_successfully}
+     redis: {condition: service_healthy}
+diff --git a/docs/content/_generated/mcp-tools.md b/docs/content/_generated/mcp-tools.md
+index d727f27..46ec674 100644
+--- a/docs/content/_generated/mcp-tools.md
++++ b/docs/content/_generated/mcp-tools.md
+@@ -33,5 +33,5 @@
+ | `knowledge.wikidata_near` | `official_dataset` | Объекты Wikidata рядом (памятники, архитектор, стиль, год). Каталогом пока не используется: данные неполные (у большинства отелей нет P84/P149), для building_history нужна цитата сайта; инструмент оставлен для отельера и UI. |
+ | `knowledge.commons_photos` | `official_dataset` | Фото с геометками Wikimedia Commons рядом (признак facade_photos: radius_m=25 — снимки самого здания) |
+ | `knowledge.street_images` | `official_dataset` | Уличные панорамы Mapillary (нужен MAPILLARY_CLIENT_TOKEN; без него source_unavailable). Каталогом не используется: бесплатного ключа нет, а Commons покрывает facade_photos. |
+-| `text.fetch_hotel_text` | `text_extract` | Главная страница сайта отеля (тег website), с учётом robots.txt, rate limit, кэш. Каталогом напрямую не вызывается: text.extract сам забирает страницу, когда text не передан |
++| `text.fetch_hotel_text` | `text_extract` | Страница сайта отеля (website), с robots.txt, rate limit и кэшем. path выбирает страницу того же сайта, links дают доступные ссылки |
+ | `text.extract` | `text_extract` | Извлекает значения признаков из текста отеля с ДОСЛОВНОЙ цитатой. Цитата, которой нет в тексте (после нормализации Unicode/пробелов/регистра/кавычек), отбрасывается. |
+diff --git a/docs/content/agents.md b/docs/content/agents.md
+index ab934df..9aafbb5 100644
+--- a/docs/content/agents.md
++++ b/docs/content/agents.md
+@@ -36,3 +36,28 @@ title: Агенты
+ YAML-форматом, что и стартовый каталог. Дубль определяется по синонимам и смыслу существующих признаков, в этом
+ случае запрос получает `reused: true` и ссылку на уже имеющийся код. Прогресс виден через
+ `GET /api/v1/catalog/requests/{request_id}`.
++
++## Адаптивный сбор недостающих данных
++
++`AGENT_ADAPTIVE_COLLECTION=1` включает продолжение после исходного плана, когда факта ещё нет.
++LLM видит цель, реестр MCP и результаты предыдущих вызовов. Следующее решение снова проходит JSON-схему,
++проверку аргументов и типа результата. Воркер выполняет выбранный вызов и возвращает ответ модели.
++Это цикл инструментов, а не генерация значения признака из знаний модели.
++
++По умолчанию разрешены три дополнительных решения (`AGENT_ENRICHMENT_TURNS=3`), общий лимит
++MCP-вызовов и токенов берётся из бюджета задачи. Повтор одинакового вызова блокируется. 429, отсутствие
++кассеты и исчерпание бюджета завершают исследование; остаются `verify` и вопрос отельеру.
++В `jobs.result.enrichment` сохраняются решения и причины остановки, без полного текста страниц.
++В `live` решения поступают от API, в `record` записываются в кассеты, в `replay` читаются из них.
++
++`text.fetch_hotel_text` возвращает текст и ссылки страницы. LLM может выбрать `path` на том же сайте
++и вызвать `text.extract` для нужного признака. Применяются robots.txt, HTTP-кэш и лимитер источника.
++Если в `website` указан путь конкретного отеля сети, он сохраняется. URL источника и проверенная
++цитата попадают в evidence наблюдения. Придуманный моделью текст не принимается как источник.
++Полный текст остаётся у MCP; в LLM-контекст передаются ограниченные фрагменты.
++
++Новые FeatureSpec из БД подхватываются `text.extract` при вызове без перезапуска сервера. Для нового
++внешнего API нужен инструмент в `contracts/mcp-tools.yaml`; ключи настраивает человек. Агент выбирает
++из доступных инструментов, самостоятельно регистрировать ключи или придумывать API он не должен.
++
++Поиск читает уже собранные значения. Этот цикл работает в фоновых задачах и не задерживает поисковую выдачу.
+diff --git a/docs/content/decisions/llm-replay.md b/docs/content/decisions/llm-replay.md
+index 467b84c..dc2ba98 100644
+--- a/docs/content/decisions/llm-replay.md
++++ b/docs/content/decisions/llm-replay.md
+@@ -5,9 +5,11 @@ title: Режим replay для LLM
+ **Контекст.** Демо должно работать у жюри без ключа и без сети. Тесты не должны зависеть от недетерминированного ответа.
+ 
+ **Решение.** Все обращения к LLM идут через один шлюз с тремя режимами. `live` ходит в API, `record` ходит и
+-сохраняет пары запрос/ответ в кассету `data/demo/llm_cassette`, `replay` отвечает из кассеты. Ключ шлюзу
+-не передаётся, режимы без ключа сами переходят в `replay`. Если запроса нет в кассете, шлюз выбрасывает
++сохраняет пары запрос/ответ в кассету `data/demo/llm_cassette`, `replay` отвечает из кассеты. Ключ выбранного провайдера нужен только для live/record; без него шлюз переходит в `replay`. Если запроса нет в кассете, шлюз выбрасывает
+ `LLMUnavailable`, и вызывающий код берёт детерминированный фолбэк.
+ 
++По умолчанию используется Gemma 4 26B A4B через OpenRouter; Groq остаётся альтернативой. Все ответы, включая старые кассеты,
++проверяются локально по JSON Schema. Настройки, квоты и поведение 429: [Groq](../groq), [OpenRouter](../openrouter).
++
+ **Цена.** Кассету нужно перезаписывать при смене промптов или схем. Незнакомый запрос без ключа получит фолбэк,
+ а не живой ответ, и это видно в логах и метриках.
+diff --git a/docs/content/index.md b/docs/content/index.md
+index 854a01c..5ba0a0d 100644
+--- a/docs/content/index.md
++++ b/docs/content/index.md
+@@ -27,7 +27,7 @@ slug: /
+   дословно есть в тексте.
+ - Значение без источника в систему не попадает. Спор источников виден в карточке как конфликт, а не
+   скрыт усреднением.
+-- Без ключа Anthropic всё работает: ответы берутся из кассеты (`LLM_MODE=replay`), а там, где кассеты нет,
++- Без ключа выбранного LLM-провайдера всё работает: ответы берутся из кассеты (`LLM_MODE=replay`), а там, где кассеты нет,
+   срабатывают детерминированные фолбэки.
+ 
+ ## Что входит в прототип
+diff --git a/docs/content/operations.md b/docs/content/operations.md
+index a945cc7..d7a5b8f 100644
+--- a/docs/content/operations.md
++++ b/docs/content/operations.md
+@@ -46,7 +46,10 @@ Web: если на хосте есть `flutter`, `make demo` собирает `
+ | Переменная | По умолчанию | Смысл |
+ |---|---|---|
+ | `LLM_MODE` | `replay` | `live`, `record` или `replay`. Без ключа `live` и `record` сами переходят в `replay` |
+-| `ANTHROPIC_API_KEY` | пусто | Ключ для `live` и `record` |
++| `LLM_PROVIDER` | `openrouter` | Выбранный провайдер; [Groq Free Plan](groq), [OpenRouter](openrouter) |
++| `GROQ_API_KEY` | пусто | Ключ Groq Free Plan для live/record |
++| `OPENROUTER_API_KEY` | пусто | Ключ при выборе OpenRouter |
++| `ANTHROPIC_API_KEY` | пусто | Только для явно выбранного прежнего провайдера |
+ | `LLM_MODEL_SMART`, `LLM_MODEL_FAST` | см. файл | Модели для планирования и для быстрых разборов |
+ | `HOTELIER_SIMULATOR` | `1` | `1`: вопросы агента получают ответ от симулятора |
+ | `WORKER_CONCURRENCY` | `4` | Сколько задач воркер обрабатывает одновременно |
+@@ -62,7 +65,7 @@ Web: если на хосте есть `flutter`, `make demo` собирает `
+ 
+ Запуск и поиск работают без сети. Но воркер раз в `REFRESH_INTERVAL_SECONDS` (по умолчанию час, первый раз сразу после старта)
+ ставит задачу `refresh`, она пересобирает значения, у которых вышел `ttl_days`. Для таких значений инструменты `mcp-tools`
+-могут обращаться к внешним источникам: Open-Meteo (погода, качество воздуха, море), сайты отелей (`text.extract`, нужен LLM-ключ), Wikidata и Wikimedia Commons,
++могут обращаться к внешним источникам: Open-Meteo (погода, качество воздуха, море), сайты отелей (`text.extract`: LLM либо ограниченные keyword-правила), Wikidata и Wikimedia Commons,
+ EEA (качество воды на пляжах), Bicing (GBFS) и открытые данные Каталонии; с ключами ещё OpenAQ, OpenCellID, Mapillary. Пока значения свежие (демо-данные), пересбор их не затрагивает; с `CLOCK_OFFSET_DAYS`
+ сетевых вызовов станет больше. `REFRESH_INTERVAL_SECONDS=0` выключает актуализацию: воркер не ставит `refresh`
+ (поиск, отельер и новые признаки работают как обычно, их сбор тоже может ходить в сеть). Источники с сетью без ответа
+@@ -78,7 +81,7 @@ EEA (качество воды на пляжах), Bicing (GBFS) и открыт
+ 
+ | Что недоступно | Что происходит |
+ |---|---|
+-| Ключ Anthropic | `LLM_MODE=replay`: ответы берутся из кассеты, если запрос в ней есть. Если нет, срабатывают фолбэки: разбор запроса по синонимам каталога, план сбора из `tool_hints`, шаблонное объяснение, вопрос отельеру по шаблону |
++| Ключ выбранного LLM-провайдера | `LLM_MODE=replay`: ответы берутся из кассеты, если запрос в ней есть. Если нет, срабатывают фолбэки: разбор запроса по синонимам каталога, план сбора из `tool_hints`, шаблонное объяснение, вопрос отельеру по шаблону |
+ | MCP-сервер или отдельный инструмент | Агент сбора пишет ошибку в задачу, задача повторяется с задержкой и уходит в `dead` после `JOB_MAX_ATTEMPTS`. Остальные инструменты и признаки продолжают работать, `/api/v1/status` показывает проблему в интерфейсе |
+ | Внешний источник (лимит, 5xx, сеть) | Ретраи с джиттером на 429 и 5xx, без повтора на 400 и 404. Затем circuit breaker и ответ `source_unavailable`. Наблюдения от этого источника не создаются, значение берётся из остальных |
+ | Redis | Кэш и лимиты деградируют до `source_cache` в Postgres |
+@@ -105,3 +108,13 @@ make -C docs gen      # страницы признаков, источнико
+ make -C docs build    # сайт в docs/build
+ docker build -t odin-docs docs && docker run -p 8081:80 odin-docs
+ ```
++
++## Медленный ответ LLM в поиске
++
++Онлайн-поиск ограничивает ожидание понимания запроса восемью секундами, включая очередь к провайдеру.
++Затем используется разбор правилами. На объяснения выдачи отводится до пяти секунд одновременно;
++после этого возвращаются шаблоны по сохранённым фактам. Это оставляет запас до 30-секундного ожидания UI.
++Таймаут HTTP-клиента провайдера применяется к другим фоновым задачам отдельно и не определяет
++длительность ожидания в поиске. В логах `qu_llm_unavailable` с deadline означает срабатывание fallback.
++Если все LLM-вызовы идут на OpenRouter после добавления ключа Groq, проверьте `LLM_PROVIDER`
++и обе переменные `LLM_MODEL_*`, затем пересоздайте api/worker/mcp-tools.
+diff --git a/docs/sidebars.mjs b/docs/sidebars.mjs
+index 1b82517..7038ca8 100644
+--- a/docs/sidebars.mjs
++++ b/docs/sidebars.mjs
+@@ -14,6 +14,9 @@ const sidebars = {
+     'quality',
+     'api',
+     'operations',
++    'hybrid-search',
++    'groq',
++    'openrouter',
+     {type: 'category', label: 'Решения', link: {type: 'doc', id: 'decisions/index'}, items: [{type: 'autogenerated', dirName: 'decisions'}]},
+   ],
+ };
+diff --git a/frontend/lib/api/errors.dart b/frontend/lib/api/errors.dart
+index ec84a7f..b0e8080 100644
+--- a/frontend/lib/api/errors.dart
++++ b/frontend/lib/api/errors.dart
+@@ -14,7 +14,7 @@ String userMessage(Object error) {
+     409 => 'Данные уже изменились. Обновите экран и попробуйте снова.',
+     422 => _serverText(error) ?? 'Проверьте введённые данные.',
+     429 => 'Слишком много запросов. Подождите минуту.',
+-    503 => 'Сервис временно недоступен. Попробуйте через минуту.',
++    503 => _quotaMessage(error) ?? 'Сервис временно недоступен. Попробуйте через минуту.',
+     _ => _generic,
+   };
+ }
+@@ -30,3 +30,14 @@ String? _serverText(DioException e) {
+   }
+   return null;
+ }
++
++String? _quotaMessage(DioException e) {
++  final data = e.response?.data;
++  if (data is Map && data['error'] is Map) {
++    final details = (data['error'] as Map)['details'];
++    if (details is Map && details['reason'] == 'llm_daily_limit') {
++      return 'Исчерпан дневной лимит бесплатной модели. Попробуйте после обновления квоты.';
++    }
++  }
++  return null;
++}
+diff --git a/frontend/lib/features/catalog/new_feature_screen.dart b/frontend/lib/features/catalog/new_feature_screen.dart
+index 083b31c..fd67ab0 100644
+--- a/frontend/lib/features/catalog/new_feature_screen.dart
++++ b/frontend/lib/features/catalog/new_feature_screen.dart
+@@ -73,7 +73,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
+     ),
+     const SizedBox(height: 4),
+     Text(
+-      'Опишите характеристику — агент найдёт данные и посчитает её для всех отелей',
++      'Опишите характеристику: агент использует доступные инструменты или запросит данные у отельера',
+       style: Theme.of(context).textTheme.bodySmall,
+     ),
+     const SizedBox(height: 16),
+diff --git a/frontend/lib/features/hotelier/question_card.dart b/frontend/lib/features/hotelier/question_card.dart
+index 6ae7cd6..09d0e9a 100644
+--- a/frontend/lib/features/hotelier/question_card.dart
++++ b/frontend/lib/features/hotelier/question_card.dart
+@@ -6,6 +6,7 @@ import 'package:odin_api/odin_api.dart';
+ import 'package:odin_app/api/errors.dart';
+ import 'package:odin_app/app/theme.dart';
+ import 'package:odin_app/core/icons.dart';
++import 'package:odin_app/features/hotelier/answer_form.dart';
+ import 'package:odin_app/features/hotelier/hotelier_providers.dart';
+ import 'package:odin_app/features/hotelier/parsed_view.dart';
+ import 'package:odin_app/widgets/panel.dart';
+@@ -49,6 +50,10 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
+   void _submit() {
+     final text = _controller.text.trim();
+     if (text.isEmpty) return;
++    _send(text);
++  }
++
++  void _send(String text) {
+     setState(() => _sent = text);
+     unawaited(ref.read(answerFlowProvider(widget.question).notifier).submit(text));
+   }
+@@ -115,6 +120,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
+             Text(userMessage(flow!.error!), style: sans(color: Palette.red)),
+             const SizedBox(height: 8),
+           ],
++          HotelierAnswerForm(featureCode: q.featureCode, onSubmit: _send),
+           _input(),
+         ],
+       );
+@@ -123,7 +129,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.end,
+       children: [
+-        _Bubble(text: text),
++        _Bubble(text: answerDisplay(text)),
+         const SizedBox(height: 8),
+         if (busy) const _Parsing() else ParsedView(question: q),
+       ],
+diff --git a/frontend/test/unit/core_test.dart b/frontend/test/unit/core_test.dart
+index 514ba68..2a94457 100644
+--- a/frontend/test/unit/core_test.dart
++++ b/frontend/test/unit/core_test.dart
+@@ -85,6 +85,20 @@ void _part2() {
+     expect(userMessage(_err(500)), 'Что-то пошло не так. Попробуйте ещё раз.');
+     expect(userMessage(_err(404)), contains('Не нашли'));
+     expect(userMessage(_err(429)), contains('Подождите'));
++    final quota = DioException(
++      requestOptions: RequestOptions(path: '/api/v1/search'),
++      response: Response(
++        requestOptions: RequestOptions(path: '/api/v1/search'),
++        statusCode: 503,
++        data: {
++          'error': {
++            'details': {'reason': 'llm_daily_limit'},
++          },
++        },
++      ),
++    );
++    expect(userMessage(quota), contains('дневной лимит'));
++
+     expect(userMessage(StateError('boom')), isNot(contains('boom')));
+     expect(userMessage(_err(null, type: DioExceptionType.connectionError)), contains('Нет связи'));
+   });
+diff --git a/libs/pycommon/pyproject.toml b/libs/pycommon/pyproject.toml
+index 780be14..e9ad3a8 100644
+--- a/libs/pycommon/pyproject.toml
++++ b/libs/pycommon/pyproject.toml
+@@ -12,10 +12,12 @@ dependencies = [
+   "prometheus-client>=0.21",
+   "anthropic>=0.69",
+   "pyyaml>=6.0.2",
++  "httpx>=0.27",
++  "jsonschema>=4.23",
+ ]
+ 
+ [dependency-groups]
+-dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.7", "mypy>=1.13", "types-pyyaml", "hypothesis>=6.115", "jsonschema>=4.23"]
++dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.7", "mypy>=1.13", "types-pyyaml", "hypothesis>=6.115", "types-jsonschema"]
+ 
+ [build-system]
+ requires = ["hatchling"]
+diff --git a/libs/pycommon/src/odin_common/llm/__init__.py b/libs/pycommon/src/odin_common/llm/__init__.py
+index 65995b9..2cf957a 100644
+--- a/libs/pycommon/src/odin_common/llm/__init__.py
++++ b/libs/pycommon/src/odin_common/llm/__init__.py
+@@ -6,5 +6,16 @@ from odin_common.llm.gateway import (
+     build_llm,
+     normalize_text,
+ )
++from odin_common.llm.groq import GroqLLM
++from odin_common.llm.openrouter import OpenRouterLLM
+ 
+-__all__ = ["LLMPort", "LLMRequest", "LLMResult", "LLMUnavailable", "build_llm", "normalize_text"]
++__all__ = [
++    "GroqLLM",
++    "LLMPort",
++    "LLMRequest",
++    "LLMResult",
++    "LLMUnavailable",
++    "OpenRouterLLM",
++    "build_llm",
++    "normalize_text",
++]
+diff --git a/libs/pycommon/src/odin_common/llm/gateway.py b/libs/pycommon/src/odin_common/llm/gateway.py
+index 87de074..c13dac6 100644
+--- a/libs/pycommon/src/odin_common/llm/gateway.py
++++ b/libs/pycommon/src/odin_common/llm/gateway.py
+@@ -1,7 +1,7 @@
+ """LLM-шлюз: один метод `complete_json` со строгой JSON-схемой ответа.
+ 
+ Режимы (`LLM_MODE`):
+-- live   — Anthropic API (нужен ANTHROPIC_API_KEY);
++- live   — API выбранного провайдера (нужен его ключ);
+ - record — live + запись ответа в кассету;
+ - replay — только кассета (`data/demo/llm_cassette/<purpose>/<sha256>.json`), промах -> LLMUnavailable.
+ 
+@@ -10,48 +10,39 @@
+ 
+ import hashlib
+ import json
+-import time
+ import unicodedata
+-from dataclasses import dataclass, field
+ from pathlib import Path
+-from typing import Any, Literal, Protocol
+ 
+-from prometheus_client import Counter, Histogram
+-
+-Tier = Literal["smart", "fast"]
+-
+-LLM_CALLS = Counter("odin_llm_calls_total", "Вызовы LLM", ["purpose", "mode", "outcome"])
+-LLM_TOKENS = Counter("odin_llm_tokens_total", "Токены LLM", ["purpose", "direction"])
+-LLM_LATENCY = Histogram("odin_llm_latency_seconds", "Задержка LLM", ["purpose"])
+-
+-
+-class LLMUnavailable(Exception):
+-    """LLM недоступна (нет ключа, нет записи в кассете, ошибка API). Нужен фолбэк."""
+-
+-
+-@dataclass(frozen=True)
+-class LLMRequest:
+-    purpose: str  # query_understanding | explanation | plan | extract | hotelier_parse | feature_author | ...
+-    tier: Tier
+-    system: str
+-    user: str
+-    schema: dict[str, Any]  # JSON Schema ответа (additionalProperties: false)
+-    replay_key: str | None = None  # нормализованный вход для кассеты; по умолчанию — весь запрос
+-    max_tokens: int = 4000
+-
+-
+-@dataclass(frozen=True)
+-class LLMResult:
+-    data: dict[str, Any]
+-    model: str
+-    input_tokens: int = 0
+-    output_tokens: int = 0
+-    from_cassette: bool = False
+-    meta: dict[str, Any] = field(default_factory=dict)
+-
+-
+-class LLMPort(Protocol):
+-    async def complete_json(self, req: LLMRequest) -> LLMResult: ...
++from odin_common.llm.anthropic import AnthropicLLM
++from odin_common.llm.groq import GroqLLM
++from odin_common.llm.openrouter import OpenRouterLLM
++from odin_common.llm.runtime import OpenRouterOptions
++from odin_common.llm.types import (
++    LLM_CALLS,
++    LLMPort,
++    LLMRequest,
++    LLMResult,
++    LLMUnavailable,
++    Tier,
++)
++from odin_common.llm.validation import validate_data
++
++__all__ = [
++    "AnthropicLLM",
++    "Cassette",
++    "GroqLLM",
++    "LLMPort",
++    "LLMRequest",
++    "LLMResult",
++    "LLMUnavailable",
++    "OpenRouterLLM",
++    "RecordingLLM",
++    "ReplayLLM",
++    "Tier",
++    "build_llm",
++    "cassette_key",
++    "normalize_text",
++]
+ 
+ 
+ def normalize_text(text: str) -> str:
+@@ -107,69 +98,51 @@ class ReplayLLM:
+         self.cassette = cassette
+ 
+     async def complete_json(self, req: LLMRequest) -> LLMResult:
+-        res = self.cassette.load(req)
++        try:
++            res = self.cassette.load(req)
++        except (OSError, ValueError, KeyError, TypeError) as exc:
++            raise LLMUnavailable("кассета повреждена или недоступна") from exc
+         LLM_CALLS.labels(req.purpose, "replay", "hit" if res else "miss").inc()
+         if res is None:
+             raise LLMUnavailable(f"нет записи в кассете для {req.purpose}")
++        validate_data(res.data, req.schema)
+         return res
+ 
+ 
+-class AnthropicLLM:
+-    def __init__(self, api_key: str, models: dict[Tier, str], timeout_s: float = 60.0) -> None:
+-        import anthropic  # noqa: PLC0415 — импорт только в live-режиме
+-
+-        self._client = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout_s, max_retries=2)
+-        self._errors: tuple[type[Exception], ...] = (anthropic.APIError,)
+-        self.models = models
+-
+-    async def complete_json(self, req: LLMRequest) -> LLMResult:
+-        model = self.models[req.tier]
+-        started = time.perf_counter()
+-        try:
+-            resp = await self._client.messages.create(
+-                model=model,
+-                max_tokens=req.max_tokens,
+-                system=req.system,
+-                messages=[{"role": "user", "content": req.user}],
+-                output_config={"format": {"type": "json_schema", "schema": req.schema}},
+-            )
+-        except self._errors as exc:
+-            LLM_CALLS.labels(req.purpose, "live", "error").inc()
+-            raise LLMUnavailable(f"ошибка API: {type(exc).__name__}") from exc
+-        finally:
+-            LLM_LATENCY.labels(req.purpose).observe(time.perf_counter() - started)
+-        if resp.stop_reason in ("refusal", "max_tokens"):
+-            LLM_CALLS.labels(req.purpose, "live", resp.stop_reason).inc()
+-            raise LLMUnavailable(f"stop_reason={resp.stop_reason}")
+-        text = next((b.text for b in resp.content if b.type == "text"), None)
+-        if text is None:  # ответ без текстового блока (только tool_use/thinking) — как ошибка LLM, не StopIteration
+-            LLM_CALLS.labels(req.purpose, "live", "no_text").inc()
+-            raise LLMUnavailable("в ответе нет текстового блока")
+-        LLM_CALLS.labels(req.purpose, "live", "ok").inc()
+-        LLM_TOKENS.labels(req.purpose, "input").inc(resp.usage.input_tokens)
+-        LLM_TOKENS.labels(req.purpose, "output").inc(resp.usage.output_tokens)
+-        return LLMResult(
+-            data=json.loads(text),
+-            model=model,
+-            input_tokens=resp.usage.input_tokens,
+-            output_tokens=resp.usage.output_tokens,
+-        )
+-
+-
+ class RecordingLLM:
+-    def __init__(self, inner: AnthropicLLM, cassette: Cassette) -> None:
++    def __init__(self, inner: LLMPort, cassette: Cassette) -> None:
+         self.inner, self.cassette = inner, cassette
+ 
+     async def complete_json(self, req: LLMRequest) -> LLMResult:
+         res = await self.inner.complete_json(req)
+-        self.cassette.save(req, res)
++        validate_data(res.data, req.schema)
++        try:
++            self.cassette.save(req, res)
++        except OSError as exc:
++            raise LLMUnavailable("кассета недоступна для записи") from exc
+         return res
+ 
+ 
+-def build_llm(mode: str, api_key: str | None, cassette_dir: Path, models: dict[Tier, str]) -> LLMPort:
+-    """Composition root для LLM. Без ключа live/record деградируют в replay."""
++def build_llm(  # noqa: PLR0913 — старый API + выбор провайдера
++    mode: str,
++    api_key: str | None,
++    cassette_dir: Path,
++    models: dict[Tier, str],
++    *,
++    provider: str = "anthropic",
++    options: OpenRouterOptions | None = None,
++) -> LLMPort:
++    """Без ключа — replay. Старый вызов с четырьмя аргументами сохраняет Anthropic."""
+     cassette = Cassette(cassette_dir)
+-    if mode in ("live", "record") and api_key:
++    if mode not in ("live", "record") or not api_key:
++        return ReplayLLM(cassette)
++    live: LLMPort
++    if provider == "groq":
++        live = GroqLLM(api_key, models, options=options)
++    elif provider == "openrouter":
++        live = OpenRouterLLM(api_key, models, options=options)
++    elif provider == "anthropic":
+         live = AnthropicLLM(api_key, models)
+-        return RecordingLLM(live, cassette) if mode == "record" else live
+-    return ReplayLLM(cassette)
++    else:
++        raise ValueError("неизвестный LLM_PROVIDER")
++    return RecordingLLM(live, cassette) if mode == "record" else live
+diff --git a/libs/pycommon/src/odin_common/settings.py b/libs/pycommon/src/odin_common/settings.py
+index 38febc7..398172f 100644
+--- a/libs/pycommon/src/odin_common/settings.py
++++ b/libs/pycommon/src/odin_common/settings.py
+@@ -6,6 +6,8 @@ from datetime import timedelta
+ from pathlib import Path
+ 
+ from odin_common.llm.gateway import Tier
++from odin_common.llm.groq_quota import GROQ_MODEL, GroqOptions
++from odin_common.llm.runtime import FREE_MODEL, OpenRouterOptions
+ 
+ 
+ def _env(name: str, default: str) -> str:
+@@ -19,10 +21,17 @@ class CommonSettings:
+         default_factory=lambda: _env("DATABASE_URL", "postgresql+asyncpg://odin:odin@localhost:55432/odin")
+     )
+     redis_url: str = field(default_factory=lambda: _env("REDIS_URL", "redis://localhost:56379/0"))
++    search_mode: str = field(default_factory=lambda: _env("SEARCH_MODE", "hybrid"))
++    search_llm_enabled: bool = field(default_factory=lambda: _env("SEARCH_LLM_ENABLED", "1") == "1")
++    search_llm_timeout_s: float = field(default_factory=lambda: float(_env("SEARCH_LLM_TIMEOUT_SECONDS", "2")))
++    explanation_mode: str = field(default_factory=lambda: _env("EXPLANATION_MODE", "facts"))
+     llm_mode: str = field(default_factory=lambda: _env("LLM_MODE", "replay"))
++    llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "openrouter"))
++    groq_api_key: str | None = field(default_factory=lambda: os.environ.get("GROQ_API_KEY") or None)
++    openrouter_api_key: str | None = field(default_factory=lambda: os.environ.get("OPENROUTER_API_KEY") or None)
+     anthropic_api_key: str | None = field(default_factory=lambda: os.environ.get("ANTHROPIC_API_KEY") or None)
+-    llm_model_smart: str = field(default_factory=lambda: _env("LLM_MODEL_SMART", "claude-opus-5-5"))
+-    llm_model_fast: str = field(default_factory=lambda: _env("LLM_MODEL_FAST", "claude-haiku-5-5"))
++    llm_model_smart: str = field(default_factory=lambda: _env("LLM_MODEL_SMART", ""))
++    llm_model_fast: str = field(default_factory=lambda: _env("LLM_MODEL_FAST", ""))
+     cassette_dir: Path = field(default_factory=lambda: Path(_env("LLM_CASSETTE_DIR", "data/demo/llm_cassette")))
+     catalog_dir: Path = field(default_factory=lambda: Path(_env("CATALOG_DIR", "catalog")))
+     mcp_url: str = field(default_factory=lambda: _env("MCP_URL", "http://localhost:8100"))
+@@ -31,7 +40,41 @@ class CommonSettings:
+ 
+     @property
+     def models(self) -> dict[Tier, str]:
+-        return {"smart": self.llm_model_smart, "fast": self.llm_model_fast}
++        default = GROQ_MODEL if self.llm_provider == "groq" else FREE_MODEL
++        return {"smart": self.llm_model_smart or default, "fast": self.llm_model_fast or default}
++
++    @property
++    def llm_api_key(self) -> str | None:
++        keys = {"groq": self.groq_api_key, "openrouter": self.openrouter_api_key, "anthropic": self.anthropic_api_key}
++        if self.llm_provider not in keys:
++            raise ValueError("неизвестный LLM_PROVIDER")
++        return keys[self.llm_provider]
++
++    @property
++    def effective_llm_mode(self) -> str:
++        return self.llm_mode if self.llm_api_key else "replay"
++
++    @property
++    def llm_options(self) -> OpenRouterOptions:
++        defaults = GroqOptions() if self.llm_provider == "groq" else OpenRouterOptions()
++        options = OpenRouterOptions(
++            requests_per_minute=int(_env("LLM_REQUESTS_PER_MINUTE", str(defaults.requests_per_minute))),
++            requests_per_day=int(_env("LLM_REQUESTS_PER_DAY", str(defaults.requests_per_day))),
++            cache_ttl_s=float(_env("LLM_CACHE_TTL_SECONDS", "3600")),
++            cache_size=int(_env("LLM_CACHE_MAX_ENTRIES", "256")),
++            timeout_s=float(_env("LLM_TIMEOUT_SECONDS", "45")),
++            max_attempts=int(_env("LLM_MAX_ATTEMPTS", "2")),
++            max_retry_wait_s=float(_env("LLM_MAX_RETRY_WAIT_SECONDS", "2")),
++        )
++
++        if self.llm_provider == "groq":
++            return GroqOptions(
++                **vars(options),
++                tokens_per_minute=int(_env("LLM_TOKENS_PER_MINUTE", "8000")),
++                tokens_per_day=int(_env("LLM_TOKENS_PER_DAY", "60000")),
++                max_output_tokens=int(_env("LLM_MAX_OUTPUT_TOKENS", "1500")),
++            )
++        return options
+ 
+     @property
+     def clock_offset(self) -> timedelta:
+diff --git a/libs/pycommon/uv.lock b/libs/pycommon/uv.lock
+index 18aa0b2..3f5a5fc 100644
+--- a/libs/pycommon/uv.lock
++++ b/libs/pycommon/uv.lock
+@@ -113,6 +113,15 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+ ]
+ 
++[[package]]
++name = "certifi"
++version = "2026.10.23"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/fd/11/b524cbd9bbdaca58608e4cf4053fd463417549e1959fa8d3aa18319f9555/certifi-2026.10.23.tar.gz", hash = "sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd", size = 136225, upload-time = "2026-10-23T11:36:16.478Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/32/d1/a3652fe2c19134d0d15922177821d863cbd7e842d53a21bbe7e8e3a1b5ac/certifi-2026.10.23-py3-none-any.whl", hash = "sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1", size = 135082, upload-time = "2026-10-23T11:36:14.763Z" },
++]
++
+ [[package]]
+ name = "colorama"
+ version = "0.4.6"
+@@ -171,6 +180,19 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl", hash = "sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86", size = 37515, upload-time = "2025-04-24T03:35:24.344Z" },
+ ]
+ 
++[[package]]
++name = "httpcore"
++version = "1.0.9"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "certifi" },
++    { name = "h11" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/06/94/82699a10bca87a5556c9c59b5963f2d039dbd239f25bc2a63907a05a14cb/httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8", size = 85484, upload-time = "2025-04-24T22:06:22.219Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55", size = 78784, upload-time = "2025-04-24T22:06:20.566Z" },
++]
++
+ [[package]]
+ name = "httpcore2"
+ version = "2.16.0"
+@@ -184,6 +206,21 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/af/c2/ce417c397afa5181f0e3c6ff01a4d01639414e1adef08730d97571297151/httpcore2-2.16.0-py3-none-any.whl", hash = "sha256:5c4358319f2602d984ad93182c9fee5160f22e9da7babdda870a5e7c4e2dc34f", size = 85070, upload-time = "2026-10-21T07:09:42.802Z" },
+ ]
+ 
++[[package]]
++name = "httpx"
++version = "0.28.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "anyio" },
++    { name = "certifi" },
++    { name = "httpcore" },
++    { name = "idna" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/b1/df/48c586a5fe32a0f01324ee087459e112ebb7224f646c0b5023f5e79e9956/httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc", size = 141406, upload-time = "2024-12-06T15:37:23.222Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad", size = 73517, upload-time = "2024-12-06T15:37:21.509Z" },
++]
++
+ [[package]]
+ name = "httpx2"
+ version = "2.16.0"
+@@ -402,6 +439,8 @@ dependencies = [
+     { name = "anthropic" },
+     { name = "asyncpg" },
+     { name = "geoalchemy2" },
++    { name = "httpx" },
++    { name = "jsonschema" },
+     { name = "prometheus-client" },
+     { name = "pydantic" },
+     { name = "pyyaml" },
+@@ -412,11 +451,11 @@ dependencies = [
+ [package.dev-dependencies]
+ dev = [
+     { name = "hypothesis" },
+-    { name = "jsonschema" },
+     { name = "mypy" },
+     { name = "pytest" },
+     { name = "pytest-asyncio" },
+     { name = "ruff" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 
+@@ -425,6 +464,8 @@ requires-dist = [
+     { name = "anthropic", specifier = ">=0.69" },
+     { name = "asyncpg", specifier = ">=0.30" },
+     { name = "geoalchemy2", specifier = ">=0.16" },
++    { name = "httpx", specifier = ">=0.27" },
++    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "prometheus-client", specifier = ">=0.21" },
+     { name = "pydantic", specifier = ">=2.9" },
+     { name = "pyyaml", specifier = ">=6.0.2" },
+@@ -435,11 +476,11 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.115" },
+-    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "mypy", specifier = ">=1.13" },
+     { name = "pytest", specifier = ">=8.3" },
+     { name = "pytest-asyncio", specifier = ">=0.24" },
+     { name = "ruff", specifier = ">=0.7" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 
+@@ -729,6 +770,18 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c", size = 19017, upload-time = "2026-10-12T22:27:30.377Z" },
+ ]
+ 
++[[package]]
++name = "types-jsonschema"
++version = "4.26.0.20261006"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "referencing" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/29/d2/1f742605f5a6d39f993134885b8de41c98af606871d3ebddaf3e776bd1eb/types_jsonschema-4.26.0.20261006.tar.gz", hash = "sha256:3eb7db61b6819d40addfdaac7173e749071a7d4a9a4394f0c844598ec84b2500", size = 16843, upload-time = "2026-10-06T08:16:07.318Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/8b/a0/4f2e3c0dc3d5cad958006f2e0307065cc8fe4fbf0393ff0b69d55ee9bbe5/types_jsonschema-4.26.0.20261006-py3-none-any.whl", hash = "sha256:29301f4e65e3928540cdf5e23ad716e38bb0c0b416a48dada213edd3d70206ec", size = 16113, upload-time = "2026-10-06T08:16:06.355Z" },
++]
++
+ [[package]]
+ name = "types-pyyaml"
+ version = "6.0.12.20260906"
+diff --git a/mcp_tools/src/odin_mcp/application/ports.py b/mcp_tools/src/odin_mcp/application/ports.py
+index edbf395..19de252 100644
+--- a/mcp_tools/src/odin_mcp/application/ports.py
++++ b/mcp_tools/src/odin_mcp/application/ports.py
+@@ -92,6 +92,7 @@ class Deps:
+     now: Callable[[], datetime]
+     keys: dict[str, str | None] = field(default_factory=dict)  # openaq / opencellid / mapillary
+     urls: dict[str, str] = field(default_factory=dict)  # graphhopper / otp
++    feature_loader: Callable[[str], Awaitable[FeatureSpec | None]] | None = None
+     features: dict[str, FeatureSpec] = field(default_factory=dict)  # каталог признаков (для text.extract)
+ 
+ 
+diff --git a/mcp_tools/src/odin_mcp/application/tools_text.py b/mcp_tools/src/odin_mcp/application/tools_text.py
+index 26879b6..fe2f2ac 100644
+--- a/mcp_tools/src/odin_mcp/application/tools_text.py
++++ b/mcp_tools/src/odin_mcp/application/tools_text.py
+@@ -1,18 +1,17 @@
+ """text-mcp: главная страница сайта отеля и извлечение признаков с проверкой цитат (LLM, без неё — ключевые слова)."""
+ 
+ from typing import Any
+-from urllib.parse import urlsplit
+ 
+ from odin_common.llm import LLMRequest, LLMUnavailable
++from odin_common.llm.policy import require_fallback
+ 
+ from odin_mcp.application.common import envelope
++from odin_mcp.application.hotel_site import load_page
+ from odin_mcp.application.ports import Deps, Handler
+ from odin_mcp.domain.keywords import RULES, extract_keywords
+ from odin_mcp.domain.model import Envelope, ToolFailure
+-from odin_mcp.domain.parse_knowledge import html_to_text, robots_allows
+ from odin_mcp.domain.quotes import keep_verified, normalize
+ 
+-PAGE_TTL_S = 7 * 86400.0
+ SYSTEM = (
+     "Ты извлекаешь факты об отеле строго из переданного текста сайта. Для каждого найденного признака верни "
+     "feature_code, value и quote — ДОСЛОВНУЮ цитату из текста (не пересказ), подтверждающую значение. "
+@@ -20,36 +19,15 @@ SYSTEM = (
+ )
+ 
+ 
+-async def _site(d: Deps, website: str | None) -> tuple[str, str, bool]:
+-    """(url, текст, robots разрешает). Только главная страница."""
+-    if not website:
+-        raise ToolFailure("not_found", "у отеля нет сайта")
+-    url = website if "://" in website else f"https://{website}"
+-    parts = urlsplit(url)
+-    if parts.scheme not in ("http", "https") or not parts.netloc:
+-        raise ToolFailure("invalid_input", f"некорректный адрес сайта {website!r}")
+-    home = f"{parts.scheme}://{parts.netloc}/"
+-    try:
+-        robots: str | None = (await d.sources.get_text("hotel_site", f"{home}robots.txt", ttl_s=86400.0)).data["text"]
+-    except ToolFailure as failure:
+-        if failure.code != "not_found":
+-            raise  # 5xx/таймаут на robots.txt: не можем доказать разрешение → не ходим на сайт
+-        robots = None
+-    if not robots_allows(robots, home):
+-        return home, "", False
+-    page = await d.sources.get_text("hotel_site", home, ttl_s=PAGE_TTL_S)
+-    return home, html_to_text(page.data["text"]), True
+-
+-
+ async def fetch_hotel_text(d: Deps, args: dict[str, Any]) -> Envelope:
+     u = await d.store.unit(args["unit_id"])
+-    url, text, allowed = await _site(d, u.extra.get("website"))
++    page = await load_page(d, u.extra.get("website"), args.get("path"))
+     return envelope(
+-        {"text": text, "url": url, "robots_allowed": allowed},
++        {"text": page.text, "url": page.url, "robots_allowed": page.allowed, "links": page.links},
+         "hotel_website",
+         d.now().date().isoformat(),
+         "text_extract",
+-        {"chars": len(text), "page": "главная"},
++        {"chars": len(page.text), "url": page.url},
+     )
+ 
+ 
+@@ -83,11 +61,15 @@ def _schema(codes: list[str]) -> dict[str, Any]:
+     }
+ 
+ 
+-def _keywords_fallback(d: Deps, codes: list[str], text: str, source: str, version: str, why: str) -> Envelope:
++def _keywords_fallback(
++    d: Deps, codes: list[str], text: str, source: str, version: str, why: str, *, url: str | None = None
++) -> Envelope:
+     """LLM нет — разбор ключевыми словами (domain.keywords). Ничего не нашли — пустой ответ, не ошибка."""
++    require_fallback(why)
+     typed = [i for i in extract_keywords(text, codes) if _typed(i["value"], d.features[i["feature_code"]])]
+     kept, bad_quote = keep_verified(typed, text)
+     evidence = {
++        "url": url,
+         "model": None,
+         "mode": "keywords",
+         "llm_unavailable": why[:200],
+@@ -99,17 +81,14 @@ def _keywords_fallback(d: Deps, codes: list[str], text: str, source: str, versio
+ 
+ 
+ async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
+-    codes = list(args["feature_codes"])
+-    unknown = [c for c in codes if c not in d.features]
+-    if unknown or not codes:
+-        raise ToolFailure(
+-            "invalid_input", f"feature_codes: неизвестные коды {unknown}" if unknown else "feature_codes пуст"
+-        )
++    codes = await _codes(d, args)
+     u = await d.store.unit(args["unit_id"])
++    source_url = None
+     if args.get("text"):
+         text, source = str(args["text"]), "provided_text"
+     else:
+-        _, text, _ = await _site(d, u.extra.get("website"))
++        page = await load_page(d, u.extra.get("website"), args.get("path"))
++        text, source_url = page.text, page.url
+         source = "hotel_website"
+     version = d.now().date().isoformat()
+     if not text.strip():
+@@ -119,19 +98,21 @@ async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
+         "extract",
+         "fast",
+         SYSTEM,
+-        f"Признаки:\n{catalog}\n\nТекст сайта:\n{text}",
++        f"Признаки:\n{catalog}\n\nТекст сайта:\n{_llm_text(text)}",
+         _schema(codes),
+         replay_key=f"{sorted(codes)}\n{normalize(text)}",
++        max_tokens=700,
+     )
+     try:
+         res = await d.llm.complete_json(req)
+     except LLMUnavailable as exc:
+-        return _keywords_fallback(d, codes, text, source, version, str(exc))
++        return _keywords_fallback(d, codes, text, source, version, str(exc), url=source_url)
+     raw = [i for i in res.data.get("items", []) if isinstance(i, dict) and i.get("feature_code") in codes]
+     typed = [i for i in raw if _typed(i.get("value"), d.features[i["feature_code"]])]
+     kept, bad_quote = keep_verified(typed, text)
+     dropped = len(res.data.get("items", [])) - len(kept)
+     evidence = {
++        "url": source_url,
+         "model": res.model,
+         "from_cassette": res.from_cassette,
+         "dropped_bad_quote": bad_quote,
+@@ -141,3 +122,22 @@ async def extract(d: Deps, args: dict[str, Any]) -> Envelope:
+ 
+ 
+ TOOLS: dict[str, Handler] = {"text.fetch_hotel_text": fetch_hotel_text, "text.extract": extract}
++
++
++async def _codes(d: Deps, args: dict[str, Any]) -> list[str]:
++    codes = list(args["feature_codes"])
++    if d.feature_loader is not None:
++        for code in codes:
++            if loaded := await d.feature_loader(code):
++                d.features[code] = loaded
++    unknown = [c for c in codes if c not in d.features]
++    if unknown or not codes:
++        raise ToolFailure(
++            "invalid_input", f"feature_codes: неизвестные коды {unknown}" if unknown else "feature_codes пуст"
++        )
++    return codes
++
++
++def _llm_text(text: str) -> str:
++    # ponytail: до 16 КБ текста на запрос бесплатной модели; дальше — отбор релевантных фрагментов.
++    return text.encode("utf-8")[:16000].decode("utf-8", errors="ignore")
+diff --git a/mcp_tools/src/odin_mcp/bootstrap.py b/mcp_tools/src/odin_mcp/bootstrap.py
+index 579ec9e..90fff0d 100644
+--- a/mcp_tools/src/odin_mcp/bootstrap.py
++++ b/mcp_tools/src/odin_mcp/bootstrap.py
+@@ -54,11 +54,20 @@ def _deps(
+     sources = SourceClient(http, RedisCache(redis), PgCache(engine), RateLimiter(LIMITS, redis), now=clock.now)
+     rasters = FileRasters(Path(os.environ.get("DATA_DIR", "../data")) / "demo" / "rasters")
+     key_vars = {"openaq": "OPENAQ_API_KEY", "opencellid": "OPENCELLID_API_KEY", "mapillary": "MAPILLARY_CLIENT_TOKEN"}
++    store = PgStore(engine)
+     deps = Deps(
+-        store=PgStore(engine),
++        store=store,
++        feature_loader=store.load_feature_spec,
+         rasters=rasters,
+         sources=sources,
+-        llm=build_llm(s.llm_mode, s.anthropic_api_key, s.cassette_dir, s.models),
++        llm=build_llm(
++            s.llm_mode,
++            s.llm_api_key,
++            s.cassette_dir,
++            s.models,
++            provider=s.llm_provider,
++            options=s.llm_options,
++        ),
+         now=clock.now,
+         urls={
+             "graphhopper": os.environ.get("GRAPHHOPPER_URL", "http://localhost:8989"),
+diff --git a/mcp_tools/src/odin_mcp/infrastructure/db/store.py b/mcp_tools/src/odin_mcp/infrastructure/db/store.py
+index 5f10496..cb76a5d 100644
+--- a/mcp_tools/src/odin_mcp/infrastructure/db/store.py
++++ b/mcp_tools/src/odin_mcp/infrastructure/db/store.py
+@@ -3,6 +3,7 @@
+ import json
+ from typing import Any
+ 
++from odin_common.catalog import FeatureSpec
+ from sqlalchemy import text
+ from sqlalchemy.ext.asyncio import AsyncEngine
+ 
+@@ -44,6 +45,10 @@ class PgStore:
+         async with self.engine.connect() as conn:
+             return await load_unit(conn, unit_id)
+ 
++    async def load_feature_spec(self, code: str) -> FeatureSpec | None:
++        row = await self._one("SELECT spec FROM features WHERE code = :code", {"code": code})
++        return FeatureSpec.model_validate(row.spec) if row else None
++
+     async def source_version(self, *sources: str) -> str:
+         names = [n for s in sources for n in SOURCE_ALIASES.get(s, (s,))]
+         rows = await self._rows(
+diff --git a/mcp_tools/uv.lock b/mcp_tools/uv.lock
+index ca42f8f..373ff69 100644
+--- a/mcp_tools/uv.lock
++++ b/mcp_tools/uv.lock
+@@ -657,6 +657,8 @@ dependencies = [
+     { name = "anthropic" },
+     { name = "asyncpg" },
+     { name = "geoalchemy2" },
++    { name = "httpx" },
++    { name = "jsonschema" },
+     { name = "prometheus-client" },
+     { name = "pydantic" },
+     { name = "pyyaml" },
+@@ -669,6 +671,8 @@ requires-dist = [
+     { name = "anthropic", specifier = ">=0.69" },
+     { name = "asyncpg", specifier = ">=0.30" },
+     { name = "geoalchemy2", specifier = ">=0.16" },
++    { name = "httpx", specifier = ">=0.27" },
++    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "prometheus-client", specifier = ">=0.21" },
+     { name = "pydantic", specifier = ">=2.9" },
+     { name = "pyyaml", specifier = ">=6.0.2" },
+@@ -679,11 +683,11 @@ requires-dist = [
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.115" },
+-    { name = "jsonschema", specifier = ">=4.23" },
+     { name = "mypy", specifier = ">=1.13" },
+     { name = "pytest", specifier = ">=8.3" },
+     { name = "pytest-asyncio", specifier = ">=0.24" },
+     { name = "ruff", specifier = ">=0.7" },
++    { name = "types-jsonschema" },
+     { name = "types-pyyaml" },
+ ]
+ 

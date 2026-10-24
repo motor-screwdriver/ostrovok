@@ -123,3 +123,15 @@ async def test_parse_changed_synonyms_change_cache_key(catalog, districts):
     await qu.parse("тихий номер", changed, districts)
 
     assert len(cache.data) == 2 and len(llm.requests) == 2
+
+
+async def test_changed_feature_meaning_invalidates_cache(catalog, districts):
+    from dataclasses import replace
+
+    llm, cache = FakeLLM({"query_understanding": LLM_ANSWER}), MemoryCache()
+    qu = QueryUnderstanding(llm, cache, "live")
+    await qu.parse("тихий номер", catalog, districts)
+    changed = [replace(catalog[0], description="Другое определение признака"), *catalog[1:]]
+    await qu.parse("тихий номер", changed, districts)
+    assert len(llm.requests) == 2
+    assert "Другое определение признака" in llm.requests[-1].system

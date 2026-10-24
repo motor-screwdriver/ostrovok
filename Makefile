@@ -4,7 +4,7 @@ COMPOSE := docker compose
 PYTHON := libs/pycommon/.venv/bin/python
 
 .PHONY: help demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
-        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke
+        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke demo-smoke
 
 help:
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -24,10 +24,19 @@ web: ## Сборка Flutter web локально, если есть flutter и 
 smoke: ## Смоук-поиск по примерам из чипов (заодно прогрев метрик Grafana)
 	@bash infra/smoke.sh
 
-demo: check-data web ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
+demo-smoke: ## Автопроверка после запуска: поиск с фолбэками, иначе только healthchecks compose
+	@enabled=$$($(COMPOSE) exec -T api python -c 'from odin_common.llm.policy import fallback_enabled; print(int(fallback_enabled()))') || exit $$?; \
+	  if [ "$$enabled" = 1 ]; then \
+	    $(MAKE) --no-print-directory smoke; \
+	  else \
+	    echo "LLM-фолбэки отключены: сервисы готовы; автоматический смоук-поиск пропущен."; \
+	    echo "Проверить поиск отдельно (расходует квоту LLM): make smoke"; \
+	  fi
+
+demo: check-data web ## Поднять демо; смоук-поиск, если включены LLM-фолбэки
 	@test -f .env || cp .env.example .env
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
-	@$(MAKE) --no-print-directory smoke
+	@$(MAKE) --no-print-directory demo-smoke
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
 

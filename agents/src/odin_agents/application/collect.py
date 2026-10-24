@@ -1,6 +1,7 @@
 """Агент сбора: план → вызовы MCP к юниту → наблюдения (source/method/evidence из ответа инструмента)."""
 
 import asyncio
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -19,6 +20,8 @@ log = structlog.get_logger()
 @dataclass
 class Collected:
     observations: list[NewObs] = field(default_factory=list)
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+    tool_results: list[dict[str, Any]] = field(default_factory=list)
     retryable: list[str] = field(default_factory=list)  # ошибки, которые стоит повторить
     skipped: list[str] = field(default_factory=list)  # ошибки без смысла повторять
 
@@ -45,8 +48,10 @@ def _extract_value(step: ToolHint, spec: FeatureSpec, env: dict[str, Any]) -> tu
         quote = str(item.get("quote") or "").strip()
         if not quote:
             raise ValueError("text_extract без цитаты")
-        return apply_transform(step.transform, item.get("value")), {"quote": quote}
-    return apply_transform(step.transform, get_path(env, step.value_path)), {}
+        raw = item.get("value")
+        return (raw if step.transform is None else apply_transform(step.transform, raw)), {"quote": quote}
+    raw = get_path(env, step.value_path)
+    return (raw if step.transform is None else apply_transform(step.transform, raw)), {}
 
 
 def _fill_none(step: ToolHint, value: Scalar, details: dict[str, Any]) -> tuple[Scalar, dict[str, Any]]:
@@ -72,6 +77,7 @@ def to_observation(
     method = env.get("method") if env.get("method") in METHODS else "geo_compute"
     details = {k: get_path(env, p) for k, p in step.details_paths.items()}
     value, details = _fill_none(step, value, {k: v for k, v in details.items() if v is not None})
+    _validate_value(spec, value)
     evidence = {**(env.get("evidence") or {}), **extra, "tool": step.tool, "value_path": step.value_path}
     return NewObs(
         unit_id=unit_id,
@@ -105,14 +111,33 @@ async def run_plan(
     ids = {"unit_id": unit_id, "hotel_id": hotel_id}
     async with asyncio.timeout(timeout_s):
         for idx, step in enumerate(steps):
+            trace: dict[str, Any] = {"tool": step.tool, "args": substitute(step.args, ids)}
+            out.tool_results.append(trace)
             try:
-                env = await mcp.call(step.tool, substitute(step.args, ids))
+                env = await mcp.call(step.tool, trace["args"])
+                trace["response"] = env
                 out.observations.append(
                     to_observation(step, idx, spec, env, unit_id=unit_id, job_key=job_key, trust=trust, now=now)
                 )
             except ToolError as exc:
+                trace["error"] = {"code": exc.code, "message": str(exc)[:300]}
                 (out.retryable if exc.retryable else out.skipped).append(f"{step.tool}: {exc}")
                 log.warning("tool_error", tool=step.tool, code=exc.code, feature_code=spec.code)
             except ValueError as exc:
                 out.skipped.append(f"{step.tool}: {exc}")
     return out
+
+
+def _validate_value(spec: FeatureSpec, value: Any) -> None:
+    if value is None:
+        return
+    kind = spec.value_schema.type
+    allowed = {
+        "boolean": isinstance(value, bool),
+        "number": isinstance(value, int | float) and not isinstance(value, bool),
+        "integer": isinstance(value, int) and not isinstance(value, bool),
+        "string": isinstance(value, str),
+        "enum": value in (spec.value_schema.enum_values or []),
+    }
+    if not allowed[kind] or (isinstance(value, float) and not math.isfinite(value)):
+        raise ValueError("инструмент вернул значение не по схеме признака")

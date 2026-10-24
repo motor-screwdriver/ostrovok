@@ -47,3 +47,6 @@ class Ctx:
     lexicon: list[dict[str, Any]] = field(default_factory=list)
     limits: Limits = field(default_factory=Limits)
     seed: int = 42
+    rephrase_questions: bool = True
+    adaptive_collection: bool = False
+    enrichment_turns: int = 3

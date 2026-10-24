@@ -76,10 +76,13 @@ async def make_client(seeded: AsyncEngine, db_url: str, redis_clean: None) -> As
         mcp_url: str = "http://127.0.0.1:1",
         llm_mode: str = "replay",
         database_url: str | None = None,
+        search_mode: str = "hybrid",
+        explanation_mode: str = "facts",
     ) -> httpx.AsyncClient:
         settings = CommonSettings(
             database_url=database_url or db_url, redis_url=redis_url, mcp_url=mcp_url, llm_mode=llm_mode,
-            anthropic_api_key="test" if llm_mode != "replay" else None, catalog_dir=REPO / "catalog",
+            openrouter_api_key="test" if llm_mode != "replay" else None, catalog_dir=REPO / "catalog",
+            llm_provider="openrouter", search_mode=search_mode, explanation_mode=explanation_mode,
         )  # fmt: skip
         container = build_container(settings, llm=llm or FakeLLM())
         app = build_app(container, quality_metrics=False)

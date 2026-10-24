@@ -10,6 +10,7 @@ x-py: &py
     LABELS_DIR: /data/labels
   volumes:
     - ./data:/data:ro
+    - ./data/demo/llm_cassette:/data/demo/llm_cassette
   depends_on:
     migrate: {condition: service_completed_successfully}
     redis: {condition: service_healthy}

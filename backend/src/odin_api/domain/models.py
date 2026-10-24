@@ -67,6 +67,7 @@ class CatalogEntry:
     default_value: Scalar = True
     negation_op: Op | None = None
     detail_keys: tuple[str, ...] = ()
+    description: str = ""
 
 
 @dataclass(frozen=True)

@@ -486,14 +486,16 @@ servers:
     description: Тексты об отеле. extract — LLM, а без неё детерминированные ключевые слова es/ca/en/ru (evidence.mode=keywords); цитата проверяется подстрокой
     tools:
       fetch_hotel_text:
-        description: 'Главная страница сайта отеля (тег website), с учётом robots.txt, rate limit, кэш. Каталогом напрямую не вызывается: text.extract сам забирает страницу, когда text не передан'
+        description: 'Страница сайта отеля (website), с robots.txt, rate limit и кэшем. path выбирает страницу того же сайта, links дают доступные ссылки'
         method: text_extract
         input:
           required: [unit_id]
-          properties: {unit_id: {$ref: unit_id}}
+          properties:
+            unit_id: {$ref: unit_id}
+            path: {type: string, description: Относительный путь на сайте отеля; без path используется website}
         output:
           required: [text, url]
-          properties: {text: {type: string}, url: {type: string}, robots_allowed: {type: boolean}}
+          properties: {text: {type: string}, url: {type: string}, robots_allowed: {type: boolean}, links: {type: array, items: {type: string}}}
       extract:
         description: |
           Извлекает значения признаков из текста отеля с ДОСЛОВНОЙ цитатой. Цитата, которой нет в тексте
@@ -505,6 +507,7 @@ servers:
             unit_id: {$ref: unit_id}
             feature_codes: {type: array, items: {type: string}}
             text: {type: string, description: если не задан — fetch_hotel_text}
+            path: {type: string, description: Относительный путь сайта отеля для загрузки исходного текста}
         output:
           required: [items]
           properties:

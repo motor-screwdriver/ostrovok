@@ -6,8 +6,9 @@ from typing import Any
 
 import structlog
 
+from odin_api.application.batch_explanation import BatchExplainer, explain_batch
 from odin_api.application.catalog import CatalogService
-from odin_api.application.explanation import Explainer, fallback, to_facts
+from odin_api.application.explanation import Explainer, FactExplainer, fallback, to_facts
 from odin_api.application.metrics import EXPLAIN_LATENCY, SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
@@ -18,7 +19,7 @@ from odin_api.domain.scoring import rank
 from odin_api.domain.trip import make_trip
 
 log = structlog.get_logger()
-EXPLAIN_TIMEOUT_S = 20.0
+EXPLAIN_TIMEOUT_S = 5.0  # QU (8 с) + объяснения (5 с) оставляют запас до таймаута UI (30 с).
 
 
 class SearchService:
@@ -55,7 +56,7 @@ class SearchService:
             candidates, lost = await with_trip_events(self.events, candidates, parsed, trip, limit)
             degraded += [d for d in lost if d not in degraded]
         ranked = rank(candidates, parsed, limit, trip)
-        results = await self._results(query, ranked, entries)
+        results = await self._results(query, ranked, entries, parsed.unmapped)
         pending = await self.catalog.pending(parsed.unmapped, create_missing)
         elapsed = time.perf_counter() - started
         query_id = await self.store.log_search(
@@ -75,14 +76,24 @@ class SearchService:
             "degraded": degraded,
         }
 
-    async def _results(self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry]) -> list[Json]:
+    async def _results(
+        self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry], unmapped: list[str] | None = None
+    ) -> list[Json]:
         if not ranked:
             return []
         summaries = await self.hotels.summaries([r.hotel_id for r in ranked])
         obs_ids = sorted({i for r in ranked for m in r.matches for i in m.observation_ids})
         sources = await self.store.observation_sources(obs_ids)
         started = time.perf_counter()
-        explanations = await asyncio.gather(*(self._explain(query, r, entries, sources) for r in ranked))
+        if isinstance(self.explainer, BatchExplainer):
+            facts = {r.hotel_id: (r.name, to_facts(r.matches, entries, sources)) for r in ranked}
+            batch = await explain_batch(self.explainer, query, facts, unmapped or [])
+            explanations = [batch[r.hotel_id] for r in ranked]
+        else:
+            explanations = await asyncio.gather(*(self._explain(query, r, entries, sources) for r in ranked))
+        if unmapped and isinstance(self.explainer, FactExplainer):
+            for explanation in explanations:
+                explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
         EXPLAIN_LATENCY.observe(time.perf_counter() - started)
         return [
             {
