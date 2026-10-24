@@ -1,8 +1,5 @@
 name: deploy
 
-# Только ручной запуск: Actions -> Deploy -> "Run workflow".
-# Сервер должен быть подготовлен один раз: в DEPLOY_PATH лежит склонированный репозиторий
-# (git clone + git lfs install) и рядом файл .env с DOMAIN/ACME_EMAIL/ключами.
 on:
   workflow_dispatch:
     inputs:
@@ -38,9 +35,17 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             -o UserKnownHostsFile=/dev/null \
             "$S_USER@$S_HOST" \
-            "set -e;
-             cd '$S_PATH';
-             git fetch --depth=1 origin '$S_BRANCH';
-             git reset --hard 'origin/$S_BRANCH';
-             git lfs pull;
-             make prod"
+            bash -s -- "$S_PATH" "$S_BRANCH" <<'REMOTE'
+          set -euo pipefail
+          path="$1"; branch="$2"
+          case "$path" in
+            "~/"*) path="$HOME/${path#\~/}" ;;
+            "~")   path="$HOME" ;;
+          esac
+          cd "$path"
+          git fetch --depth=1 origin "$branch"
+          git reset --hard "origin/$branch"
+          git lfs pull
+          make prod
+          REMOTE
+  
