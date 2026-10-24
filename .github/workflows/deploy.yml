@@ -1,0 +1,46 @@
+name: deploy
+
+# Только ручной запуск: Actions -> Deploy -> "Run workflow".
+# Сервер должен быть подготовлен один раз: в DEPLOY_PATH лежит склонированный репозиторий
+# (git clone + git lfs install) и рядом файл .env с DOMAIN/ACME_EMAIL/ключами.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Какую ветку развернуть"
+        required: true
+        default: "main"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      S_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+      S_USER: ${{ secrets.DEPLOY_SSH_USER }}
+      S_PASS: ${{ secrets.DEPLOY_PASSWORD }}
+      S_PATH: ${{ secrets.DEPLOY_PATH }}
+      S_BRANCH: ${{ inputs.branch }}
+    steps:
+      - name: Secrets test
+        run: |
+          missing=""
+          [ -z "$S_HOST" ]  && missing="$missing DEPLOY_SSH_HOST"
+          [ -z "$S_USER" ]  && missing="$missing DEPLOY_SSH_USER"
+          [ -z "$S_PASS" ]  && missing="$missing DEPLOY_PASSWORD"
+          [ -z "$S_PATH" ]  && missing="$missing DEPLOY_PATH"
+          if [ -n "$missing" ]; then echo "::error::Нет секретов:$missing"; exit 1; fi
+
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y sshpass
+          sshpass -p "$S_PASS" ssh \
+            -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile=/dev/null \
+            "$S_USER@$S_HOST" \
+            "set -e;
+             cd '$S_PATH';
+             git fetch --depth=1 origin '$S_BRANCH';
+             git reset --hard 'origin/$S_BRANCH';
+             git lfs pull;
+             make prod"

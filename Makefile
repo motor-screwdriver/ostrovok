@@ -1,10 +1,15 @@
 # Единая точка входа. Модули: свои Makefile с целями lint / test-unit / test-int / test-contract / test-mut.
 PY_MODULES := libs/pycommon backend agents mcp_tools data_pipeline
 COMPOSE := docker compose
+PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
+# Прод-стек: только нужное для приложения (без docs/prometheus/grafana/otp — тяжело и не нужно гостям).
+# graphhopper нужен гео-фишкам (прогулки/изохроны); caddy — единственный публичный вход (80/443).
+PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web caddy
 PYTHON := libs/pycommon/.venv/bin/python
 
 .PHONY: help demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
-        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke
+        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke \
+        prod prod-down prod-logs
 
 help:
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -37,6 +42,18 @@ demo-full: check-data web ## То же + OpenTripPlanner
 
 down: ## Остановить
 	$(COMPOSE) --profile core --profile full down
+
+prod: ## Деплой на сервер: собрать и поднять прод-стек за Caddy (нужен .env с DOMAIN)
+	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
+	@docker info >/dev/null 2>&1 || { echo "docker не доступен"; exit 1; }
+	WEB_TARGET=built WEB_DIST=frontend/build/web $(COMPOSE) $(PROD_FILES) --profile core up -d --build --wait $(PROD_SERVICES)
+	@echo "Прод поднят: https://$$(grep -m1 '^DOMAIN=' .env | cut -d= -f2)  (сертификат Let's Encrypt выпускается автоматически)"
+
+prod-down: ## Остановить прод-стек (тома и БД сохраняются)
+	$(COMPOSE) $(PROD_FILES) --profile core down
+
+prod-logs: ## Логи прода (caddy + web + api)
+	$(COMPOSE) $(PROD_FILES) logs -f --tail=100 caddy web api
 
 clean: ## Остановить и удалить тома
 	$(COMPOSE) --profile core --profile full down -v
