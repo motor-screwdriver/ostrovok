@@ -1,0 +1,11 @@
+# Caddy для прода: HTTP->HTTPS сам, сертификат Let's Encrypt автоматически.
+# DOMAIN и ACME_EMAIL приходят из окружения контейнера (compose подставляет их же значения),
+# поэтому в самом файле дефолты не нужны.
+{
+  email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+  encode gzip
+  reverse_proxy web:80
+}

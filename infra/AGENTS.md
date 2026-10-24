@@ -23,6 +23,10 @@
   собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Кэш: всё `no-cache` (ETag), имена файлов Flutter не хэшируются.
 - `check-data.sh` — `make check-data`: файлы `data/demo` из Git LFS не указатели. `smoke.sh` — `make smoke`: 5 примеров-чипов через `/api/v1/search`.
 - docs — собирается `docs/Dockerfile` (контекст `docs/`).
+- `caddy/Caddyfile` + `docker-compose.prod.yml` — прод-надстройка для `make prod`: Caddy единственный
+  публичный вход (:80/:443, авто-HTTPS Let's Encrypt для `DOMAIN` из `.env`), rest-сервисы остаются на
+  localhost и доступны через внутреннюю сеть (`reverse_proxy web:80`). `make prod` поднимает минимальный
+  стек (без docs/prometheus/grafana/otp), Flutter web собирается в образе (`WEB_TARGET=built`).
 - `prometheus/prometheus.yml` — scrape api, worker, mcp-tools и `eval-metrics` (node-exporter с textfile-коллектором на
   `data/labels/*.prom`: метрики `odin_eval_accuracy_ratio{kind}`, `odin_eval_labels_total{kind}`, `odin_eval_covered_total{kind}` (kind: `independent` —
   главная, может быть пустой; `same_source` — самопроверка; `estimate`; `synthetic`), `odin_eval_coverage_ratio`,

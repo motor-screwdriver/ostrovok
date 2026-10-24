@@ -1,0 +1,34 @@
+# Продакшн-надстройка: `make prod`. Не заменяет docker-compose.yml, а добавляет поверх
+# единственный публичный сервис — Caddy (80/443, авто-HTTPS). Остальные контейнеры остаются
+# на localhost и доступны Caddy только через внутреннюю сеть compose (web:80).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile core up -d --build
+#
+# Тяжёлые необязательные сервисы (docs, prometheus, grafana, otp) в прод не поднимаем —
+# `make prod` перечисляет нужные сервисы явно. REGION/ключи/DOMAIN — из .env.
+services:
+  caddy:
+    profiles: [core]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-hotelness.ru}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@hotelness.ru}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web: {condition: service_healthy}
+    healthcheck:
+      # Caddy обслуживает только {$DOMAIN} (на прямое обращение по IP без /health не отвечает), liveness —
+      # через встроенный admin-эндпоинт на localhost:2019.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caddy_data:
+  caddy_config:
