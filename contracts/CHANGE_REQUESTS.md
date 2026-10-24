@@ -2,6 +2,12 @@
 
 Формат: `## <дата> <модуль>: <что нужно>` + зачем + предлагаемый diff. Lead применяет и отмечает «принято».
 
+## 2026-10-24 frontend+backend: openapi.yaml — свайп-лента (рилсы): POST /api/v1/search/reels, Reel, ReelsResponse — ПРИНЯТО (внесено)
+После запроса пользователя выдачу можно листать лентой: у каждого отеля медиа для рилса — `video_url`
+(короткое видео, когда есть) или до 10 `photos` для слайдшоу. Тело запроса — тот же `SearchRequest`.
+Внесено по задаче демо: backend реализован, schemas/*.json перегенерированы, dart-клиент перегенерирован
+(openapi-generator + build_runner в контейнере dart:3.9.4, flutter-шаг `gen_api.sh` на хосте без Flutter не запускался).
+
 ## 2026-10-24 frontend: openapi.yaml — сломанное описание Condition.source_text — ПРИНЯТО (исправлено)
 `source_text: {type: string, description: Фрагмент запроса, из которого взято условие}` — запятая внутри
 flow-mapping YAML режет описание, появляется лишний ключ `из которого взято условие`. openapi-generator

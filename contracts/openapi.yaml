@@ -59,6 +59,27 @@ paths:
               schema: {$ref: '#/components/schemas/SearchResponse'}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/search/reels:
+    post:
+      tags: [search]
+      operationId: searchReels
+      summary: Выдача для ленты (рилсов)
+      description: >-
+        Тот же поиск свободным текстом, но каждый отель несёт медиа: короткое видео (когда оно есть)
+        или до 10 фотографий для слайдшоу.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchRequest'}
+      responses:
+        '200':
+          description: Лента отелей с медиа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReelsResponse'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /api/v1/locations:
     get:
       tags: [search]
@@ -532,6 +553,42 @@ components:
         results:
           type: array
           items: {$ref: '#/components/schemas/SearchResult'}
+        pending_features:
+          type: array
+          items: {$ref: '#/components/schemas/PendingFeature'}
+        degraded:
+          type: array
+          items: {type: string}
+          description: Что работало в деградации (llm, mcp:noise, ...)
+    Reel:
+      type: object
+      required: [hotel, score, matches, explanation, video_url, photos]
+      properties:
+        hotel: {$ref: '#/components/schemas/HotelSummary'}
+        score: {type: number}
+        matches:
+          type: array
+          items: {$ref: '#/components/schemas/FeatureMatch'}
+        explanation: {$ref: '#/components/schemas/Explanation'}
+        video_url:
+          type: string
+          nullable: true
+          description: 'Короткое видео отеля; null — интерфейс показывает слайдшоу из photos'
+        photos:
+          type: array
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Media'}
+          description: 'До 10 фотографий для слайдшоу, когда видео нет'
+    ReelsResponse:
+      type: object
+      required: [query_id, query, parsed, results, pending_features, degraded]
+      properties:
+        query_id: {type: string, format: uuid}
+        query: {type: string}
+        parsed: {$ref: '#/components/schemas/ParsedQuery'}
+        results:
+          type: array
+          items: {$ref: '#/components/schemas/Reel'}
         pending_features:
           type: array
           items: {$ref: '#/components/schemas/PendingFeature'}

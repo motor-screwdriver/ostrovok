@@ -12,6 +12,8 @@ from odin_data.infrastructure.http import UA, SourceUnavailable
 API = "https://commons.wikimedia.org/w/api.php"
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 PHOTO_EXT = (".jpg", ".jpeg", ".png")
+#: webm играет в Chrome/Android, но не в iOS Safari — рилс тогда показывает слайдшоу из фото.
+VIDEO_EXT = (".webm", ".ogv")
 PROPS = {
     "prop": "imageinfo|coordinates|categories", "iiprop": "url|extmetadata", "iiurlwidth": 320,
     "iiextmetadatafilter": "ImageDescription|Artist|LicenseShortName", "cllimit": "max", "colimit": "max",
@@ -28,8 +30,8 @@ def parse_pages(doc: dict[str, Any], via: str) -> list[Photo]:
     for page in (doc.get("query") or {}).get("pages", {}).values():
         info = (page.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata") or {}
-        if not info.get("url", "").split("?")[0].lower().endswith(PHOTO_EXT):
-            continue
+        if not info.get("url", "").split("?")[0].lower().endswith(PHOTO_EXT + VIDEO_EXT):
+            continue  # фото и видео (для рилса); прочие форматы — мимо
         co = (page.get("coordinates") or [{}])[0]
         out.append(Photo(
             info["url"], info.get("thumburl"), page.get("title", ""),

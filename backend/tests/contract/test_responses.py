@@ -19,6 +19,8 @@ CASES = [
     ("POST", "/api/v1/search", "/api/v1/search", {"query": "тихий номер с видом на закат недалеко от моря"}, 200),
     ("POST", "/api/v1/search", "/api/v1/search", {"query": "тихо, ледяной каток", "limit": 2}, 200),
     ("POST", "/api/v1/search", "/api/v1/search", {"query": ""}, 422),
+    ("POST", "/api/v1/search/reels", "/api/v1/search/reels", {"query": "тихий номер"}, 200),
+    ("POST", "/api/v1/search/reels", "/api/v1/search/reels", {"query": ""}, 422),
     ("GET", "/api/v1/locations", "/api/v1/locations", None, 200),
     ("GET", "/api/v1/hotels", "/api/v1/hotels?limit=3", None, 200),
     ("GET", "/api/v1/hotels", "/api/v1/hotels?limit=0", None, 422),

@@ -5,6 +5,7 @@ import 'package:odin_app/features/catalog/new_feature_screen.dart';
 import 'package:odin_app/features/compare/compare_screen.dart';
 import 'package:odin_app/features/hotel/hotel_screen.dart';
 import 'package:odin_app/features/hotelier/hotelier_screen.dart';
+import 'package:odin_app/features/reels/reels_screen.dart';
 import 'package:odin_app/features/search/search_screen.dart';
 import 'package:odin_app/widgets/states.dart';
 
@@ -20,6 +21,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(
           path: '/',
           pageBuilder: (c, s) => _page(s, SearchScreen(initialQuery: s.uri.queryParameters['q'])),
+        ),
+        GoRoute(
+          path: '/reels',
+          pageBuilder: (c, s) => _page(s, ReelsScreen(initialQuery: s.uri.queryParameters['q'])),
         ),
         GoRoute(
           path: '/hotel/:id',

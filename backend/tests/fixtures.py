@@ -105,6 +105,11 @@ async def seed(engine: AsyncEngine, catalog_dir: Any) -> None:
         await _conflict(conn)
         await conn.execute(hotel_media.insert().values(hotel_id=uid("h1"), url="https://img/h1.jpg",
                                                        thumb_url="https://img/h1_t.jpg", source="commons"))  # fmt: skip
+        for i in range(11):  # больше потолка рилса (10): проверяем отсечение
+            await conn.execute(hotel_media.insert().values(hotel_id=uid("h2"), url=f"https://img/h2_{i:02}.jpg",
+                                                           thumb_url=f"https://img/h2_{i:02}_t.jpg", source="commons"))  # fmt: skip
+        await conn.execute(hotel_media.insert().values(hotel_id=uid("h2"), url="https://img/h2.webm",
+                                                       thumb_url="https://img/h2_t.jpg", source="commons"))  # fmt: skip
         await conn.execute(hotel_source_links.insert().values(hotel_id=uid("h1"), source="osm", source_id="n1",
                                                               name="Marina Sunset", distance_m=3.0, match_score=0.97))  # fmt: skip
 

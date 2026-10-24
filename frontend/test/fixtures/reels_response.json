@@ -1,0 +1,253 @@
+{
+  "query_id": "7a5a5169-2f28-5dde-bc62-42955976ab0b",
+  "query": "тихий номер с видом на закат недалеко от моря",
+  "parsed": {
+    "must": [
+      {
+        "feature_code": "quiet_side",
+        "op": "eq",
+        "value": true,
+        "source_text": "тихий номер"
+      },
+      {
+        "feature_code": "sunset_view",
+        "op": "eq",
+        "value": true,
+        "source_text": "с видом на закат"
+      }
+    ],
+    "nice": [
+      {
+        "feature_code": "walk_to_beach",
+        "op": "lte",
+        "value": 15,
+        "source_text": "недалеко от моря"
+      }
+    ],
+    "location": null,
+    "unmapped": [],
+    "parsed_by": "cassette"
+  },
+  "results": [
+    {
+      "hotel": {
+        "id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+        "name": "Hotel Miramar Barcelona",
+        "lat": 41.3707,
+        "lon": 2.1735,
+        "address": "Plaça de Carlos Ibáñez, 3",
+        "district": "Sants-Montjuïc",
+        "photo_url": null,
+        "stars": 5
+      },
+      "score": 0.91,
+      "matches": [
+        {
+          "feature_code": "quiet_side",
+          "title": "Тихая сторона",
+          "status": "match",
+          "required": true,
+          "value": true,
+          "details": {
+            "db": 44
+          },
+          "unit": null,
+          "confidence": 0.9,
+          "unit_id": "5f7411a0-c376-53d5-9cdf-a991b0a637f7",
+          "unit_label": "западный фасад",
+          "observation_ids": [
+            "524bc729-3dc9-5dc7-9e73-85835c54065b"
+          ]
+        },
+        {
+          "feature_code": "sunset_view",
+          "title": "Закат из окна",
+          "status": "match",
+          "required": true,
+          "value": true,
+          "details": {
+            "from_floor": 2,
+            "months": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "over_sea": false
+          },
+          "unit": null,
+          "confidence": 0.8,
+          "unit_id": "5f7411a0-c376-53d5-9cdf-a991b0a637f7",
+          "unit_label": "западный фасад",
+          "observation_ids": [
+            "42bf4e0e-01bc-5bb5-97f1-65cc96b71dae"
+          ]
+        },
+        {
+          "feature_code": "walk_to_beach",
+          "title": "Пешком до пляжа",
+          "status": "mismatch",
+          "required": false,
+          "value": 17,
+          "details": {
+            "distance_m": 1360,
+            "ascend_m": 41,
+            "crosses_major_road": false,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "unit": "min",
+          "confidence": 0.85,
+          "unit_id": null,
+          "unit_label": null,
+          "observation_ids": [
+            "7e0b46e2-4e8b-5bf4-9f46-d33ab676588c"
+          ]
+        }
+      ],
+      "explanation": {
+        "text": "Тихо ночью у западного фасада (44 дБ), закат из окон западной стороны со 2-го этажа, апрель — август; до пляжа 17 минут пешком — дальше, чем хотелось бы.",
+        "sentences": [
+          {
+            "text": "Тихо ночью у западного фасада (44 дБ), закат из окон западной стороны со 2-го этажа, апрель — август; до пляжа 17 минут пешком — дальше, чем хотелось бы.",
+            "observation_ids": [
+              "524bc729-3dc9-5dc7-9e73-85835c54065b",
+              "42bf4e0e-01bc-5bb5-97f1-65cc96b71dae"
+            ]
+          }
+        ],
+        "generated_by": "cassette"
+      },
+      "video_url": null,
+      "photos": [
+        {
+          "url": "https://upload.wikimedia.org/w/commons/miramar_1.jpg",
+          "thumb_url": "https://upload.wikimedia.org/w/commons/miramar_1_t.jpg",
+          "source": "wikimedia_commons",
+          "license": "CC BY-SA 4.0",
+          "author": "Wikimedia author",
+          "title": "Фасад отеля"
+        },
+        {
+          "url": "https://upload.wikimedia.org/w/commons/miramar_2.jpg",
+          "thumb_url": "https://upload.wikimedia.org/w/commons/miramar_2_t.jpg",
+          "source": "wikimedia_commons",
+          "license": "CC BY-SA 4.0",
+          "author": "Wikimedia author",
+          "title": "Фасад отеля"
+        },
+        {
+          "url": "https://upload.wikimedia.org/w/commons/miramar_3.jpg",
+          "thumb_url": "https://upload.wikimedia.org/w/commons/miramar_3_t.jpg",
+          "source": "wikimedia_commons",
+          "license": "CC BY-SA 4.0",
+          "author": "Wikimedia author",
+          "title": "Фасад отеля"
+        }
+      ]
+    },
+    {
+      "hotel": {
+        "id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+        "name": "W Barcelona",
+        "lat": 41.3685,
+        "lon": 2.1899,
+        "address": "Plaça Rosa dels Vents, 1",
+        "district": "Ciutat Vella",
+        "photo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/W_Barcelona_2013.jpg/960px-W_Barcelona_2013.jpg",
+        "stars": 5
+      },
+      "score": 0.84,
+      "matches": [
+        {
+          "feature_code": "quiet_side",
+          "title": "Тихая сторона",
+          "status": "match",
+          "required": true,
+          "value": true,
+          "details": {
+            "db": 47
+          },
+          "unit": null,
+          "confidence": 0.9,
+          "unit_id": "4a4f149c-f193-5624-a450-caf314c326fb",
+          "unit_label": "юго-восточный фасад",
+          "observation_ids": [
+            "281c0dd7-6fe6-5e86-8647-73b1499808b0"
+          ]
+        },
+        {
+          "feature_code": "sunset_view",
+          "title": "Закат из окна",
+          "status": "match",
+          "required": true,
+          "value": true,
+          "details": {
+            "from_floor": 5,
+            "months": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "over_sea": false
+          },
+          "unit": null,
+          "confidence": 0.8,
+          "unit_id": "55e9b59b-4550-5114-9fdb-e813309122d7",
+          "unit_label": "западный фасад",
+          "observation_ids": [
+            "a5ba604f-5d05-50f6-9b8f-5fe283ab4961"
+          ]
+        },
+        {
+          "feature_code": "walk_to_beach",
+          "title": "Пешком до пляжа",
+          "status": "match",
+          "required": false,
+          "value": 2,
+          "details": {
+            "distance_m": 160,
+            "ascend_m": 2,
+            "crosses_major_road": false,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "unit": "min",
+          "confidence": 0.85,
+          "unit_id": null,
+          "unit_label": null,
+          "observation_ids": [
+            "2ad3a4b2-836c-55cb-963d-13dc8cfe5b54"
+          ]
+        }
+      ],
+      "explanation": {
+        "text": "Юго-восточный фасад тихий (47 дБ), закат виден с западной стороны с 5-го этажа, до пляжа 2 минуты.",
+        "sentences": [
+          {
+            "text": "Юго-восточный фасад тихий (47 дБ), закат виден с западной стороны с 5-го этажа, до пляжа 2 минуты.",
+            "observation_ids": [
+              "281c0dd7-6fe6-5e86-8647-73b1499808b0",
+              "a5ba604f-5d05-50f6-9b8f-5fe283ab4961"
+            ]
+          }
+        ],
+        "generated_by": "cassette"
+      },
+      "video_url": "https://upload.wikimedia.org/w/commons/w_barcelona_facade.webm",
+      "photos": [
+        {
+          "url": "https://upload.wikimedia.org/w/commons/w1.jpg",
+          "thumb_url": "https://upload.wikimedia.org/w/commons/w1_t.jpg",
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "author": "Wikimedia author",
+          "title": "Фасад отеля"
+        }
+      ]
+    }
+  ],
+  "pending_features": [],
+  "degraded": []
+}

@@ -11,7 +11,7 @@
 - `lib/features/{search,hotel,compare,hotelier,catalog,status}` — экраны (`*_providers.dart` + виджеты).
 - `packages/api_client` — СГЕНЕРИРОВАН из `contracts/openapi.yaml` (`make gen-api`, нужен docker). Руками не править.
   Имена enum приходят в camelCase (`geoCompute`) — для подписей использовать `snake()`.
-- Роуты (go_router, hash-URL в web): `/` (`?q=` запрос), `/hotel/:id`, `/compare?ids=`, `/hotelier?hotel=`, `/features/new?request=`.
+- Роуты (go_router, hash-URL в web): `/` (`?q=` запрос), `/reels` (`?q=` — свайп-лента по запросу), `/hotel/:id`, `/compare?ids=`, `/hotelier?hotel=`, `/features/new?request=`.
 
 ## Конфигурация (`--dart-define`)
 - `API_BASE_URL` (по умолчанию `http://localhost:8000`; `/` — тот же origin, для сборки за nginx).
