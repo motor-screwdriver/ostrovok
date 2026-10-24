@@ -1,0 +1,10 @@
+name: tourism_registry
+url: https://analisi.transparenciacatalunya.cat/resource/t2h3-cgys.json
+license: CC BY 4.0 (Dades obertes Generalitat de Catalunya)
+attribution: Generalitat de Catalunya, Registre de Turisme
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежедневно
+source_version: дата запроса
+notes: 'Socrata SODA; фильтр municipi=''Barcelona'', tipus_establiment=''Hotels'', estat=''Alta''; без координат — сведение
+  по адресу и имени. Лимит без токена: ~1000 запросов/ч'

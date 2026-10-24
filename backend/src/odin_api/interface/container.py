@@ -1,0 +1,24 @@
+"""Контейнер зависимостей, который bootstrap передаёт приложению."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from odin_api.application.catalog import CatalogService
+from odin_api.application.hotelier import HotelierService
+from odin_api.application.hotels import HotelService
+from odin_api.application.search import SearchService
+from odin_api.application.status import StatusService
+
+
+@dataclass
+class Container:
+    search: SearchService
+    hotels: HotelService
+    catalog: CatalogService
+    hotelier: HotelierService
+    status: StatusService
+    openapi_path: Path
+    on_close: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
+    # Периодический сбор gauge-метрик из БД (None в тестах)
+    refresh_db_metrics: Callable[[], Awaitable[None]] | None = None

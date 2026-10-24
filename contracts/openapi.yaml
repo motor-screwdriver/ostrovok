@@ -1,0 +1,999 @@
+openapi: 3.0.3
+info:
+  title: О!дин шаг API
+  version: 1.0.0
+  description: |
+    Поиск отелей свободным текстом с объяснением, карточки отелей с доказательствами,
+    каталог признаков, кабинет отельера. Все ошибки — объект Error, никогда не 500 со стектрейсом.
+servers:
+  - url: http://localhost:8000
+tags:
+  - name: search
+  - name: hotels
+  - name: catalog
+  - name: hotelier
+  - name: system
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Состояние сервиса и зависимостей
+      responses:
+        '200':
+          description: OK (status=degraded, если часть зависимостей недоступна)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Health'}
+        '503':
+          description: Недоступна база
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Health'}
+  /api/v1/status:
+    get:
+      tags: [system]
+      operationId: getStatus
+      summary: Состояние источников и MCP-серверов для индикатора деградации в UI
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemStatus'}
+  /api/v1/search:
+    post:
+      tags: [search]
+      operationId: search
+      summary: Поиск свободным текстом
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchRequest'}
+      responses:
+        '200':
+          description: Выдача с объяснениями
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResponse'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/locations:
+    get:
+      tags: [search]
+      operationId: listLocations
+      summary: Районы и кварталы региона (enum для Query Understanding)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Location'}
+  /api/v1/hotels:
+    get:
+      tags: [hotels]
+      operationId: listHotels
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/HotelSummary'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotels/{hotel_id}:
+    get:
+      tags: [hotels]
+      operationId: getHotel
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      responses:
+        '200':
+          description: Отель со всеми признаками и доказательствами
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotelDetail'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotels/{hotel_id}/observations:
+    get:
+      tags: [hotels]
+      operationId: listObservations
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - {name: feature_code, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 500}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Наблюдения отеля (все юниты)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Observation'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/compare:
+    get:
+      tags: [hotels]
+      operationId: compareHotels
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: 2–3 id отелей через запятую
+          schema: {type: string, pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}){1,2}$'}
+      responses:
+        '200':
+          description: Таблица сравнения
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompareResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/catalog/features:
+    get:
+      tags: [catalog]
+      operationId: listFeatures
+      responses:
+        '200':
+          description: Каталог признаков с покрытием
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/FeatureInfo'}
+    post:
+      tags: [catalog]
+      operationId: createFeature
+      summary: Новый признак из текстового описания (агент нового признака, асинхронно)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewFeatureRequest'}
+      responses:
+        '202':
+          description: Задача поставлена (или найден существующий признак — reused=true)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewFeatureAccepted'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/catalog/features/{code}:
+    get:
+      tags: [catalog]
+      operationId: getFeature
+      parameters:
+        - $ref: '#/components/parameters/FeatureCode'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeatureInfo'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/catalog/requests/{request_id}:
+    get:
+      tags: [catalog]
+      operationId: getFeatureRequest
+      summary: Прогресс создания и расчёта нового признака
+      parameters:
+        - {name: request_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeatureProgress'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/hotelier/hotels:
+    get:
+      tags: [hotelier]
+      operationId: listHotelierHotels
+      summary: Отели для выбора в демо-кабинете (с числом открытых вопросов)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/HotelierHotel'}
+  /api/v1/hotelier/{hotel_id}/questions:
+    get:
+      tags: [hotelier]
+      operationId: listQuestions
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - {name: status, in: query, schema: {type: string, enum: [open, parsing, answered, closed]}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/HotelierQuestion'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotelier/questions/{question_id}:
+    get:
+      tags: [hotelier]
+      operationId: getQuestion
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotelierQuestion'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotelier/questions/{question_id}/answer:
+    post:
+      tags: [hotelier]
+      operationId: answerQuestion
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HotelierAnswer'}
+      responses:
+        '202':
+          description: Ответ принят, агент раскладывает его по полям (status=parsing)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotelierQuestion'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotelier/{hotel_id}/facts:
+    get:
+      tags: [hotelier]
+      operationId: listFacts
+      summary: Что система знает об отеле
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/FeatureValueView'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotelier/{hotel_id}/facts/{feature_code}:
+    post:
+      tags: [hotelier]
+      operationId: reviewFact
+      summary: Отельер подтверждает или исправляет значение (становится наблюдением hotelier)
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - {name: feature_code, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_]{2,47}$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FactReview'}
+      responses:
+        '202':
+          description: Принято, пересчёт итогового значения поставлен в очередь
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Accepted'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+components:
+  parameters:
+    HotelId:
+      {name: hotel_id, in: path, required: true, schema: {type: string, format: uuid}}
+    QuestionId:
+      {name: question_id, in: path, required: true, schema: {type: string, format: uuid}}
+    FeatureCode:
+      {name: code, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_]{2,47}$'}}
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Invalid:
+      description: Некорректный ввод
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Конфликт версий (значение изменилось с момента чтения) или вопрос уже закрыт
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: Зависимость недоступна
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string, description: 'not_found | invalid_input | version_conflict | unavailable | internal'}
+            message: {type: string, description: Понятный человеку текст без технических деталей}
+            request_id: {type: string}
+            details: {type: object, additionalProperties: true}
+    Health:
+      type: object
+      required: [status, deps]
+      properties:
+        status: {type: string, enum: [ok, degraded, down]}
+        deps:
+          type: object
+          additionalProperties: {type: string, enum: [ok, down, disabled]}
+    SystemStatus:
+      type: object
+      required: [llm_mode, components, generated_at]
+      properties:
+        llm_mode: {type: string, enum: [live, record, replay]}
+        components:
+          type: array
+          items:
+            type: object
+            required: [name, kind, status]
+            properties:
+              name: {type: string, example: noise-mcp}
+              kind: {type: string, enum: [mcp, source, dependency]}
+              status: {type: string, enum: [ok, degraded, down]}
+              message: {type: string}
+        generated_at: {type: string, format: date-time}
+    Scalar:
+      description: Скаляр значения признака (bool | number | string) или null
+      nullable: true
+    Location:
+      type: object
+      required: [code, name, kind]
+      properties:
+        code: {type: string, example: 'd:01'}
+        name: {type: string, example: Ciutat Vella}
+        kind: {type: string, enum: [district, neighbourhood]}
+        parent_code: {type: string, nullable: true}
+    Condition:
+      type: object
+      additionalProperties: false
+      required: [feature_code, op]
+      properties:
+        feature_code: {type: string}
+        op: {type: string, enum: [eq, neq, lte, gte, in]}
+        value: {$ref: '#/components/schemas/Scalar'}
+        detail:
+          type: string
+          nullable: true
+          description: 'Сравнивать не скаляр, а details[detail] (напр. pets_allowed.max_weight_kg >= 10)'
+        values:
+          type: array
+          items: {type: string}
+          description: Для op=in
+        source_text: {type: string, description: 'Фрагмент запроса, из которого взято условие'}
+        group:
+          type: string
+          nullable: true
+          description: >-
+            Группа альтернатив («бассейн или завтрак»): условия с одним group (в одном списке must/nice) — достаточно
+            выполнить любое. Старые клиенты без поддержки читают их как обычные условия.
+    ParsedQuery:
+      type: object
+      additionalProperties: false
+      required: [must, nice, unmapped]
+      properties:
+        must:
+          type: array
+          items: {$ref: '#/components/schemas/Condition'}
+        nice:
+          type: array
+          items: {$ref: '#/components/schemas/Condition'}
+        location: {type: string, nullable: true, description: Код района/квартала из /locations}
+        unmapped:
+          type: array
+          items: {type: string}
+          description: Части запроса, которые не легли в каталог
+        unit_filter:
+          allOf: [{$ref: '#/components/schemas/UnitFilter'}]
+          nullable: true
+          description: >-
+            Ограничение на юниты для признаков уровня фасада: «с 5 этажа, западная сторона». Нумерация этажей —
+            как в Unit.floor_from/floor_to (0 — первый уровень над улицей)
+        parsed_by: {type: string, enum: [llm, cassette, rules]}
+    UnitFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        floor_from: {type: integer, nullable: true, description: Не ниже этого этажа}
+        floor_to: {type: integer, nullable: true, description: Не выше этого этажа}
+        sides:
+          type: array
+          items: {type: string, enum: [N, NE, E, SE, S, SW, W, NW]}
+          description: Любая из сторон; пусто — любая
+        source_text: {type: string, nullable: true}
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: {type: string, minLength: 1, maxLength: 500, pattern: '[^\s\u0000-\u001f\u007f]'}
+        limit: {type: integer, minimum: 1, maximum: 50, default: 10}
+        date_from:
+          type: string
+          format: date
+          nullable: true
+          description: >-
+            Даты поездки. Влияют на «события рядом» (считаются на даты через MCP для лучших кандидатов; при сбое MCP —
+            сохранённое значение и degraded mcp:city) и на сезонные признаки (море, закат, климат по месяцам поездки).
+            Одна дата — поездка на один день.
+        date_to: {type: string, format: date, nullable: true}
+        create_missing_features:
+          type: boolean
+          default: false
+          description: >-
+            false (по умолчанию) — непонятые части запроса возвращаются в pending_features со статусом proposed
+            как предложение создать признак (создание — POST /features/request). true — поиск сам ставит задачи
+            агенту нового признака.
+    HotelSummary:
+      type: object
+      required: [id, name, lat, lon]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        lat: {type: number}
+        lon: {type: number}
+        address: {type: string, nullable: true}
+        district: {type: string, nullable: true}
+        photo_url: {type: string, nullable: true}
+        stars: {type: number, nullable: true}
+    FeatureMatch:
+      type: object
+      required: [feature_code, title, status, confidence, observation_ids]
+      properties:
+        feature_code: {type: string}
+        title: {type: string}
+        status: {type: string, enum: [match, mismatch, unknown, conflict]}
+        required: {type: boolean, description: true для must-условий}
+        value: {$ref: '#/components/schemas/Scalar'}
+        details: {type: object, additionalProperties: true}
+        unit: {type: string, nullable: true, description: Единицы значения}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        unit_id: {type: string, format: uuid, nullable: true}
+        unit_label: {type: string, nullable: true, description: 'Например: западный фасад, с 5-го этажа'}
+        observation_ids:
+          type: array
+          items: {type: string, format: uuid}
+    ExplanationSentence:
+      type: object
+      required: [text, observation_ids]
+      properties:
+        text: {type: string}
+        observation_ids:
+          type: array
+          minItems: 1
+          items: {type: string, format: uuid}
+    Explanation:
+      type: object
+      required: [text, sentences, generated_by]
+      properties:
+        text: {type: string}
+        sentences:
+          type: array
+          items: {$ref: '#/components/schemas/ExplanationSentence'}
+        generated_by: {type: string, enum: [llm, cassette, template]}
+    SearchResult:
+      type: object
+      required: [hotel, score, matches, explanation]
+      properties:
+        hotel: {$ref: '#/components/schemas/HotelSummary'}
+        score: {type: number}
+        matches:
+          type: array
+          items: {$ref: '#/components/schemas/FeatureMatch'}
+        explanation: {$ref: '#/components/schemas/Explanation'}
+    PendingFeature:
+      type: object
+      required: [text, status]
+      properties:
+        text: {type: string, description: Нераспознанная часть запроса}
+        request_id: {type: string, nullable: true}
+        feature_code: {type: string, nullable: true}
+        status: {type: string, enum: [proposed, creating, computing, ready, rejected]}
+        message: {type: string, nullable: true}
+    SearchResponse:
+      type: object
+      required: [query_id, query, parsed, results, pending_features, degraded]
+      properties:
+        query_id: {type: string, format: uuid}
+        query: {type: string}
+        parsed: {$ref: '#/components/schemas/ParsedQuery'}
+        results:
+          type: array
+          items: {$ref: '#/components/schemas/SearchResult'}
+        pending_features:
+          type: array
+          items: {$ref: '#/components/schemas/PendingFeature'}
+        degraded:
+          type: array
+          items: {type: string}
+          description: Что работало в деградации (llm, mcp:noise, ...)
+    Unit:
+      type: object
+      required: [id, level, label]
+      properties:
+        id: {type: string, format: uuid}
+        level: {type: string, enum: [hotel, facade, floor_band, room]}
+        label: {type: string}
+        facade_side: {type: string, nullable: true, enum: [N, NE, E, SE, S, SW, W, NW, null]}
+        azimuth_deg: {type: number, nullable: true}
+        floor_from: {type: integer, nullable: true}
+        floor_to: {type: integer, nullable: true}
+    Evidence:
+      type: object
+      additionalProperties: true
+      description: 'Доказательство: quote (дословная цитата), url, params (параметры расчёта), record_id'
+      properties:
+        quote: {type: string}
+        url: {type: string}
+        params: {type: object, additionalProperties: true}
+        record_id: {type: string}
+    Observation:
+      type: object
+      required: [id, unit_id, feature_code, source, source_version, method, confidence, evidence, observed_at]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        feature_code: {type: string}
+        value: {$ref: '#/components/schemas/Scalar'}
+        details: {type: object, additionalProperties: true}
+        source: {type: string, example: bcn_noise_map}
+        source_version: {type: string}
+        method: {type: string, enum: [geo_compute, official_dataset, osm_tag, text_extract, hotelier, composite]}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        evidence: {$ref: '#/components/schemas/Evidence'}
+        observed_at: {type: string, format: date-time}
+    ConflictValue:
+      type: object
+      required: [source, method, confidence, observation_id]
+      properties:
+        value: {$ref: '#/components/schemas/Scalar'}
+        source: {type: string}
+        method: {type: string}
+        confidence: {type: number}
+        observation_id: {type: string, format: uuid}
+    Conflict:
+      type: object
+      required: [values]
+      properties:
+        values:
+          type: array
+          minItems: 2
+          items: {$ref: '#/components/schemas/ConflictValue'}
+        question_id: {type: string, format: uuid, nullable: true}
+    FeatureValue:
+      type: object
+      required: [unit_id, feature_code, confidence, status, has_conflict, observation_ids, version]
+      properties:
+        unit_id: {type: string, format: uuid}
+        feature_code: {type: string}
+        value: {$ref: '#/components/schemas/Scalar'}
+        details: {type: object, additionalProperties: true}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        status: {type: string, enum: [known, unknown, conflict, stale]}
+        has_conflict: {type: boolean}
+        conflict:
+          allOf: [{$ref: '#/components/schemas/Conflict'}]
+          nullable: true
+        observation_ids:
+          type: array
+          items: {type: string, format: uuid}
+        next_check_at: {type: string, format: date-time, nullable: true}
+        version: {type: integer}
+        updated_at: {type: string, format: date-time}
+    FeatureValueView:
+      allOf:
+        - $ref: '#/components/schemas/FeatureValue'
+        - type: object
+          required: [title, group, unit_label, level, observations]
+          properties:
+            title: {type: string}
+            group: {type: string}
+            level: {type: string}
+            value_unit: {type: string, nullable: true}
+            higher_is_better:
+              type: boolean
+              nullable: true
+              description: 'Какое значение лучше для гостя (true — больше/«да»); null — не определено'
+            unit_label: {type: string}
+            observations:
+              type: array
+              items: {$ref: '#/components/schemas/Observation'}
+    Media:
+      type: object
+      required: [url, source]
+      properties:
+        url: {type: string}
+        thumb_url: {type: string, nullable: true}
+        source: {type: string}
+        license: {type: string, nullable: true}
+        author: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+    HotelDetail:
+      type: object
+      required: [hotel, units, features, media, sources]
+      properties:
+        hotel: {$ref: '#/components/schemas/HotelSummary'}
+        website: {type: string, nullable: true}
+        units:
+          type: array
+          items: {$ref: '#/components/schemas/Unit'}
+        features:
+          type: array
+          items: {$ref: '#/components/schemas/FeatureValueView'}
+        media:
+          type: array
+          items: {$ref: '#/components/schemas/Media'}
+        sources:
+          type: array
+          items: {type: object, additionalProperties: true}
+          description: Записи сведения отеля из источников (osm, overture, tourism_registry)
+    CompareRow:
+      type: object
+      required: [feature_code, title, cells, differs]
+      properties:
+        feature_code: {type: string}
+        title: {type: string}
+        value_unit: {type: string, nullable: true}
+        differs: {type: boolean}
+        cells:
+          type: array
+          description: По одной ячейке на отель, в порядке hotels
+          items:
+            type: object
+            required: [hotel_id, status, confidence]
+            properties:
+              hotel_id: {type: string, format: uuid}
+              value: {$ref: '#/components/schemas/Scalar'}
+              details: {type: object, additionalProperties: true}
+              status: {type: string, enum: [known, unknown, conflict, stale]}
+              confidence: {type: number}
+              unit_label: {type: string, nullable: true}
+              units_total: {type: integer, description: 'Булев признак по нескольким юнитам: сколько юнитов всего'}
+              units_positive: {type: integer, description: 'Из них со значением true («2 из 4 сторон»)'}
+    CompareResponse:
+      type: object
+      required: [hotels, rows]
+      properties:
+        hotels:
+          type: array
+          items: {$ref: '#/components/schemas/HotelSummary'}
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/CompareRow'}
+    FeatureInfo:
+      type: object
+      required: [spec, coverage]
+      properties:
+        spec: {$ref: '#/components/schemas/FeatureSpec'}
+        coverage:
+          type: object
+          required: [units_total, known, unknown, conflict, stale]
+          properties:
+            units_total: {type: integer}
+            known: {type: integer}
+            unknown: {type: integer}
+            conflict: {type: integer}
+            stale: {type: integer}
+    NewFeatureRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string, minLength: 3, maxLength: 300, pattern: '[^\s\u0000-\u001f\u007f]', example: рядом зарядка для электромобиля}
+    NewFeatureAccepted:
+      type: object
+      required: [request_id, reused]
+      properties:
+        request_id: {type: string}
+        reused: {type: boolean}
+        feature_code: {type: string, nullable: true}
+    FeatureProgress:
+      type: object
+      required: [request_id, status, total, done, failed]
+      properties:
+        request_id: {type: string}
+        status: {type: string, enum: [creating, computing, ready, rejected]}
+        feature_code: {type: string, nullable: true}
+        spec: {allOf: [{$ref: '#/components/schemas/FeatureSpec'}], nullable: true}
+        reason: {type: string, nullable: true, description: Почему отказано (rejected)}
+        total: {type: integer}
+        done: {type: integer}
+        failed: {type: integer}
+        coverage: {type: number, minimum: 0, maximum: 1}
+    HotelierHotel:
+      type: object
+      required: [hotel, open_questions, conflicts]
+      properties:
+        hotel: {$ref: '#/components/schemas/HotelSummary'}
+        open_questions: {type: integer}
+        conflicts: {type: integer}
+    HotelierQuestion:
+      type: object
+      required: [id, hotel_id, feature_code, reason, question, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        hotel_id: {type: string, format: uuid}
+        feature_code: {type: string}
+        feature_title: {type: string}
+        unit_id: {type: string, format: uuid, nullable: true}
+        unit_label: {type: string, nullable: true, description: 'Подпись юнита: «северо-западный фасад», «весь отель»'}
+        reason: {type: string, enum: [missing, low_confidence, conflict, manual, stale]}
+        question: {type: string}
+        context: {type: object, additionalProperties: true}
+        status: {type: string, enum: [open, parsing, answered, closed]}
+        answer_text: {type: string, nullable: true}
+        parsed:
+          type: object
+          nullable: true
+          description: 'Как агент разложил ответ: {understood, value, details, fields, note}'
+          additionalProperties: true
+        answered_by: {type: string, nullable: true, enum: [hotelier, simulator, null]}
+        created_at: {type: string, format: date-time}
+        answered_at: {type: string, format: date-time, nullable: true}
+    HotelierAnswer:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string, minLength: 1, maxLength: 2000, pattern: '[^\s\u0000-\u001f\u007f]'}
+    FactReview:
+      type: object
+      additionalProperties: false
+      required: [action, expected_version]
+      properties:
+        action: {type: string, enum: [confirm, correct]}
+        unit_id: {type: string, format: uuid, nullable: true}
+        expected_version: {type: integer, description: version из FeatureValue; не совпало -> 409}
+        value: {$ref: '#/components/schemas/Scalar'}
+        text: {type: string, nullable: true, description: Исправление свободным текстом (разберёт агент)}
+    Accepted:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [accepted]}
+        job_id: {type: integer, nullable: true}
+    FeatureSpec:
+      additionalProperties: false
+      properties:
+        code:
+          pattern: ^[a-z][a-z0-9_]{2,47}$
+          type: string
+        title_ru:
+          minLength: 2
+          type: string
+        description_ru:
+          description: Естественный язык — его читает агент сбора
+          minLength: 10
+          type: string
+        group:
+          enum:
+          - view_light
+          - noise
+          - access
+          - night_family
+          - environment
+          - connectivity
+          - building
+          - hotelier
+          - composite
+          type: string
+        value_schema:
+          additionalProperties: false
+          properties:
+            type:
+              enum:
+              - boolean
+              - number
+              - integer
+              - enum
+              - string
+              type: string
+            unit:
+              type: string
+              default: null
+              description: 'Единицы: m, min, dB, µg/m3, °C, floors, ...'
+              nullable: true
+            enum_values:
+              items:
+                type: string
+              type: array
+              default: null
+              nullable: true
+            tolerance:
+              default: 0
+              description: Допустимое расхождение источников (для чисел)
+              minimum: 0
+              type: number
+            higher_is_better:
+              type: boolean
+              default: null
+              nullable: true
+            details_schema:
+              additionalProperties: true
+              type: object
+              default: null
+              description: JSON Schema для details
+              nullable: true
+          required:
+          - type
+          type: object
+        level:
+          enum:
+          - region
+          - area
+          - hotel
+          - facade
+          - floor_band
+          - room
+          type: string
+        ttl_days:
+          minimum: 0
+          type: integer
+        tool_hints:
+          items:
+            additionalProperties: false
+            properties:
+              tool:
+                description: server.tool из contracts/mcp-tools.yaml, напр. geo.nearest
+                type: string
+              args:
+                additionalProperties: true
+                description: Параметры; {unit_id}, {hotel_id} подставляются
+                type: object
+              value_path:
+                description: Путь к скаляру в ответе, напр. result.distance_m
+                type: string
+              details_paths:
+                additionalProperties:
+                  type: string
+                description: Поля details из ответа
+                type: object
+              transform:
+                type: string
+                default: null
+                description: Имя детерминированного преобразования, напр. lte:500
+                nullable: true
+              if_none:
+                additionalProperties: false
+                description: Замена null из value_path при успешном ответе инструмента
+                properties:
+                  value:
+                    anyOf:
+                    - type: boolean
+                    - type: integer
+                    - type: number
+                    - type: string
+                    description: Значение вместо null, напр. радиус поиска в метрах
+                  details:
+                    additionalProperties: true
+                    description: 'Доп. details, напр. {beyond_radius: true}'
+                    type: object
+                required:
+                - value
+                type: object
+                default: null
+                nullable: true
+              note:
+                type: string
+                default: null
+                nullable: true
+            required:
+            - tool
+            - value_path
+            type: object
+          type: array
+        ask_hotelier:
+          additionalProperties: false
+          properties:
+            template_ru:
+              type: string
+            fields:
+              additionalProperties:
+                type: string
+              description: Поле -> тип/описание для разбора ответа
+              type: object
+            value_field:
+              description: Поле разбора, которое становится значением признака
+              type: string
+          required:
+          - template_ru
+          - value_field
+          type: object
+          default: null
+          nullable: true
+        composite_of:
+          items:
+            type: string
+          type: array
+        query:
+          additionalProperties: false
+          properties:
+            synonyms_ru:
+              items:
+                type: string
+              type: array
+            default_op:
+              default: eq
+              enum:
+              - eq
+              - neq
+              - lte
+              - gte
+              - in
+              type: string
+            default_value:
+              anyOf:
+              - type: boolean
+              - type: number
+              - type: string
+              default: true
+              nullable: true
+            negation_op:
+              enum:
+              - eq
+              - neq
+              - lte
+              - gte
+              - in
+              type: string
+              default: null
+              nullable: true
+          type: object
+        status:
+          default: stable
+          enum:
+          - stable
+          - experimental
+          type: string
+        created_by:
+          default: seed
+          enum:
+          - seed
+          - agent
+          - human
+          type: string
+        version:
+          default: 1
+          minimum: 1
+          type: integer
+      required:
+      - code
+      - title_ru
+      - description_ru
+      - group
+      - value_schema
+      - level
+      - ttl_days
+      type: object

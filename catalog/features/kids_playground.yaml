@@ -1,0 +1,32 @@
+code: kids_playground
+title_ru: Детская площадка рядом
+description_ru: Расстояние до ближайшей детской площадки по данным OSM (leisure=playground), метры.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {leisure: playground}
+    radius_m: 2000
+  value_path: result.distance_m
+  if_none: {value: 2000, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 2000 м»
+  details_paths: {name: result.name}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [детская площадка, площадка для детей, с детьми площадка рядом, игровая площадка]
+  default_op: lte
+  default_value: 300

@@ -1,0 +1,22 @@
+{
+  "llm_mode": "replay",
+  "components": [
+    {
+      "name": "geo-mcp",
+      "kind": "mcp",
+      "status": "ok"
+    },
+    {
+      "name": "noise-mcp",
+      "kind": "mcp",
+      "status": "down",
+      "message": "нет ответа 30 с"
+    },
+    {
+      "name": "open_meteo",
+      "kind": "source",
+      "status": "degraded"
+    }
+  ],
+  "generated_at": "2026-10-20T03:12:00Z"
+}

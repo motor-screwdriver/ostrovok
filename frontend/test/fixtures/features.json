@@ -1,0 +1,185 @@
+[
+  {
+    "spec": {
+      "code": "sea_view",
+      "title_ru": "Вид на море",
+      "description_ru": "Описание признака Вид на море для агента сбора.",
+      "group": "view_light",
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "facade",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 1236,
+      "known": 1104,
+      "unknown": 120,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "sunset_view",
+      "title_ru": "Закат из окна",
+      "description_ru": "Описание признака Закат из окна для агента сбора.",
+      "group": "view_light",
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "facade",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 1236,
+      "known": 1104,
+      "unknown": 120,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "quiet_side",
+      "title_ru": "Тихая сторона",
+      "description_ru": "Описание признака Тихая сторона для агента сбора.",
+      "group": "noise",
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "facade",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 1236,
+      "known": 1104,
+      "unknown": 120,
+      "conflict": 12,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "walk_to_beach",
+      "title_ru": "Пешком до пляжа",
+      "description_ru": "Описание признака Пешком до пляжа для агента сбора.",
+      "group": "access",
+      "value_schema": {
+        "type": "number",
+        "unit": "min"
+      },
+      "level": "hotel",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 412,
+      "known": 1104,
+      "unknown": 120,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "pets_allowed",
+      "title_ru": "Можно с питомцами",
+      "description_ru": "Описание признака Можно с питомцами для агента сбора.",
+      "group": "hotelier",
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "hotel",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 412,
+      "known": 61,
+      "unknown": 351,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "air_quality",
+      "title_ru": "Качество воздуха",
+      "description_ru": "Описание признака Качество воздуха для агента сбора.",
+      "group": "environment",
+      "value_schema": {
+        "type": "number",
+        "unit": "EAQI"
+      },
+      "level": "hotel",
+      "ttl_days": 365,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 412,
+      "known": 1104,
+      "unknown": 120,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "ev_charger_nearby",
+      "title_ru": "Зарядка для электромобиля рядом",
+      "description_ru": "Есть ли публичная зарядная станция для электромобилей в радиусе 500 м от отеля по данным OSM (amenity=charging_station).",
+      "group": "access",
+      "value_schema": {
+        "type": "boolean",
+        "unit": null,
+        "tolerance": 0
+      },
+      "level": "hotel",
+      "ttl_days": 90,
+      "tool_hints": [
+        {
+          "tool": "geo.nearest",
+          "args": {
+            "unit_id": "{unit_id}",
+            "filter": {
+              "amenity": "charging_station"
+            },
+            "radius": 500
+          },
+          "value_path": "result.found"
+        }
+      ],
+      "ask_hotelier": null,
+      "status": "experimental",
+      "created_by": "agent",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 412,
+      "known": 158,
+      "unknown": 254,
+      "conflict": 0,
+      "stale": 0
+    }
+  }
+]

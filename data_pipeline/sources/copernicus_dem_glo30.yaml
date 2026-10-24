@@ -1,0 +1,10 @@
+name: copernicus_dem_glo30
+url: https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E002_00_DEM/Copernicus_DSM_COG_10_N41_00_E002_00_DEM.tif
+license: 'Copernicus DEM: free, full and open'
+attribution: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+  Union and ESA
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: не обновляется
+source_version: '2021_1'
+notes: Шаг 30 м, билинейно до 2 м; поверх — здания Catastro. ICGC 50 см не использован; GraphHopper — этап hgt пишет тот же тайл как N41E002.hgt.gz (SRTMGL1-раскладка) для elevation.provider skadi

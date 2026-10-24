@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Accepted.json",
+  "type": "object",
+  "required": [
+    "status"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "accepted"
+      ]
+    },
+    "job_id": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

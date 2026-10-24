@@ -1,0 +1,34 @@
+code: pediatric_hospital
+title_ru: Детская больница рядом
+description_ru: >-
+  Расстояние до ближайшей больницы с педиатрическим профилем (OSM amenity=hospital + healthcare:speciality=paediatrics),
+  метры.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: m
+  tolerance: 100
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {amenity: hospital, 'healthcare:speciality': paediatrics}
+    radius_m: 5000
+  value_path: result.distance_m
+  if_none: {value: 5000, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 5000 м»
+  details_paths: {name: result.name}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [детская больница, педиатр рядом, детская клиника, больница для детей]
+  default_op: lte
+  default_value: 2000

@@ -1,0 +1,31 @@
+import 'package:test/test.dart';
+import 'package:odin_api/odin_api.dart';
+
+
+/// tests for HotelsApi
+void main() {
+  final instance = OdinApi().getHotelsApi();
+
+  group(HotelsApi, () {
+    //Future<CompareResponse> compareHotels(String ids) async
+    test('test compareHotels', () async {
+      // TODO
+    });
+
+    //Future<HotelDetail> getHotel(String hotelId) async
+    test('test getHotel', () async {
+      // TODO
+    });
+
+    //Future<BuiltList<HotelSummary>> listHotels({ int limit, int offset }) async
+    test('test listHotels', () async {
+      // TODO
+    });
+
+    //Future<BuiltList<Observation>> listObservations(String hotelId, { String featureCode, int limit, int offset }) async
+    test('test listObservations', () async {
+      // TODO
+    });
+
+  });
+}

@@ -1,0 +1,35 @@
+code: walk_to_beach
+title_ru: Пешком до пляжа
+description_ru: >
+  Сколько минут идти пешком до ближайшего пляжа по реальному пешеходному маршруту с учётом перепада
+  высот, сколько набора высоты и нужно ли пересекать магистраль. Считается маршрутизатором по графу
+  дорог OSM, а не по прямой.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: min
+  tolerance: 3
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      distance_m: {type: number}
+      ascend_m: {type: number}
+      crosses_major_road: {type: boolean}
+      beach: {type: [string, "null"]}
+tool_hints:
+  - tool: route.walk_route
+    args: {unit_id: "{unit_id}", to_nearest: {layer: osm, kind: beach}}
+    value_path: result.minutes
+    details_paths:
+      distance_m: result.distance_m
+      ascend_m: result.ascend_m
+      crosses_major_road: result.crosses_major_road
+      beach: result.target_name
+ask_hotelier: null
+query:
+  synonyms_ru: [недалеко от моря, у моря, рядом с морем, рядом с пляжем, близко к пляжу, до пляжа, у пляжа, near the beach]
+  default_op: lte
+  default_value: 15

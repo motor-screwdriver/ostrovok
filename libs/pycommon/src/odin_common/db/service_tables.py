@@ -1,0 +1,91 @@
+"""Служебные таблицы: очередь, кэш источников, версии источников, лог поиска, разметка."""
+
+from geoalchemy2 import Geometry  # noqa: F401
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from odin_common.db.base import _ts, _uuid_pk, metadata
+
+# ---------- служебное ----------
+
+jobs = Table(
+    "jobs",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("kind", Text, nullable=False),
+    Column("payload", JSONB, nullable=False),
+    Column("idempotency_key", Text, nullable=False, unique=True),
+    Column("status", Text, nullable=False, server_default="queued"),
+    Column("attempts", Integer, nullable=False, server_default="0"),
+    Column("max_attempts", Integer, nullable=False, server_default="5"),
+    Column("priority", Integer, nullable=False, server_default="100"),  # меньше = раньше
+    Column("run_after", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("locked_by", Text),
+    Column("locked_at", DateTime(timezone=True)),
+    Column("last_error", Text),
+    Column("result", JSONB),
+    _ts("created_at"),
+    _ts("updated_at"),
+    CheckConstraint("status IN ('queued','running','done','failed','dead')", name="jobs_status_chk"),
+    Index("ix_jobs_pick", "status", "priority", "run_after"),
+)
+
+source_cache = Table(
+    "source_cache",
+    metadata,
+    Column("source", Text, nullable=False),
+    Column("key", Text, nullable=False),
+    Column("response", JSONB, nullable=False),
+    Column("source_version", Text),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    PrimaryKeyConstraint("source", "key"),
+)
+
+source_versions = Table(
+    "source_versions",
+    metadata,
+    Column("source", Text, primary_key=True),
+    Column("version", Text, nullable=False),
+    Column("meta", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
+    _ts("updated_at"),
+)
+
+search_log = Table(
+    "search_log",
+    metadata,
+    _uuid_pk(),
+    Column("query", Text, nullable=False),
+    Column("parsed", JSONB, nullable=False),
+    Column("unmapped", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    Column("result_count", Integer, nullable=False, server_default="0"),
+    Column("latency_ms", Float),
+    _ts("created_at"),
+)
+
+labels = Table(
+    "labels",
+    metadata,
+    Column("hotel_id", UUID(as_uuid=True), ForeignKey("hotels.id", ondelete="CASCADE"), nullable=False),
+    Column("unit", Text, nullable=False),  # "hotel" или сторона фасада "W"
+    Column("feature_code", Text, nullable=False),
+    Column("true_value", JSONB),
+    Column("label_source", Text, nullable=False),
+    Column("needs_human_check", Boolean, nullable=False),
+    PrimaryKeyConstraint("hotel_id", "unit", "feature_code"),
+)

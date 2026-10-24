@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactReview.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "expected_version"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "confirm",
+        "correct"
+      ]
+    },
+    "unit_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "expected_version": {
+      "type": "integer",
+      "description": "version из FeatureValue; не совпало -> 409"
+    },
+    "value": {
+      "$ref": "#/$defs/Scalar"
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Исправление свободным текстом (разберёт агент)"
+    }
+  },
+  "$defs": {
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

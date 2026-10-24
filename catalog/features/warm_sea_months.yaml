@@ -1,0 +1,25 @@
+code: warm_sea_months
+title_ru: Тёплое море
+description_ru: >-
+  Сколько месяцев в году температура воды у побережья выше 21 °C (Open-Meteo Marine, многолетние данные) и какие это месяцы.
+group: environment
+level: area
+ttl_days: 365
+value_schema:
+  type: integer
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      months: {type: array}
+tool_hints:
+- tool: env.sea_temp_monthly
+  args: {unit_id: '{unit_id}', threshold_c: 21}
+  value_path: result.warm_count
+  details_paths: {months: result.warm_months}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [тёплое море, купаться, тёплая вода, сезон купания, море тёплое]
+  default_op: gte
+  default_value: 4

@@ -1,0 +1,9 @@
+name: bcn_playground
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=culturailleure-espaisinfantils
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежегодно
+source_version: metadata_modified пакета
+notes: city_points dataset=playground (дубли по возрастным группам схлопнуты)

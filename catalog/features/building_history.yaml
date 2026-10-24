@@ -1,0 +1,21 @@
+code: building_history
+title_ru: История здания
+description_ru: >-
+  Что известно об истории здания: модерн, архитектор, бывшая фабрика, памятник. Значение — короткая фраза из текста сайта
+  отеля с дословной цитатой; Wikidata даёт подтверждение.
+group: building
+level: hotel
+ttl_days: 365
+value_schema: {type: string}
+tool_hints:
+- tool: text.extract
+  args:
+    unit_id: '{unit_id}'
+    feature_codes: [building_history]
+  value_path: result.items
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [историческое здание, модерн, старинный дом, бывшая фабрика, здание с историей, архитектурный памятник]
+  default_op: eq
+  default_value: modernisme

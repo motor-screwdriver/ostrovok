@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "Отель не найден",
+    "request_id": "r-1"
+  }
+}

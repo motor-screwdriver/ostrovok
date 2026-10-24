@@ -1,0 +1,101 @@
+"""Тела запросов. Форма ответов задана контрактом openapi.yaml и собирается в application/infrastructure."""
+
+import math
+import re
+from datetime import date
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
+
+# Как pattern в контракте: хотя бы один печатный непробельный символ.
+MEANINGFUL = re.compile(r"[^\s\x00-\x1f\x7f]")
+
+
+def clean_text(value: str) -> str:
+    """NUL не хранится ни в text, ни в jsonb: вырезаем молча."""
+    return value.replace("\x00", "")
+
+
+def scalar(value: Any) -> Any:
+    """Значение признака. Схема Scalar в контракте не ограничивает тип, поэтому принимаем любой JSON,
+    но без NaN/inf и NUL (их не положить в jsonb) — агент отельера сам разберёт нескалярное значение."""
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("число должно быть конечным")
+    if isinstance(value, str):
+        return clean_text(value)
+    if isinstance(value, list):
+        return [scalar(v) for v in value]
+    if isinstance(value, dict):
+        return {clean_text(str(k)): scalar(v) for k, v in value.items()}
+    return value
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: StrictStr = Field(min_length=1, max_length=500)
+    limit: StrictInt = Field(10, ge=1, le=50)
+    date_from: StrictStr | None = None
+    date_to: StrictStr | None = None
+    create_missing_features: StrictBool = False  # False: unmapped — только предложение (proposed)
+
+    _text = field_validator("query")(clean_text)
+
+    @field_validator("query")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not MEANINGFUL.search(v):
+            raise ValueError("запрос пустой")
+        return " ".join(v.split())
+
+    @field_validator("date_from", "date_to")
+    @classmethod
+    def iso_date(cls, v: str | None) -> str | None:
+        if v is not None and not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) and date.fromisoformat(v)):
+            raise ValueError("дата в формате ГГГГ-ММ-ДД")
+        return v
+
+
+class NewFeatureRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: StrictStr = Field(min_length=3, max_length=300)
+
+    _text = field_validator("text")(clean_text)
+
+    @field_validator("text")
+    @classmethod
+    def long_enough(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 3 or not MEANINGFUL.search(v):
+            raise ValueError("слишком короткое описание")
+        return v
+
+
+class HotelierAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: StrictStr = Field(min_length=1, max_length=2000)
+
+    _text = field_validator("text")(clean_text)
+
+    @field_validator("text")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not MEANINGFUL.search(v):
+            raise ValueError("ответ пустой")
+        return v
+
+
+class FactReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["confirm", "correct"]
+    unit_id: UUID | None = None
+    expected_version: StrictInt
+    value: Any = None
+    text: StrictStr | None = None
+
+    _value = field_validator("value")(scalar)
+
+    @field_validator("text")
+    @classmethod
+    def text_clean(cls, v: str | None) -> str | None:
+        return clean_text(v) if v is not None else None

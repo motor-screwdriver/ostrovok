@@ -1,0 +1,23 @@
+code: pedestrian_streets
+title_ru: Пешеходные улицы рядом
+description_ru: >-
+  Сколько пешеходных улиц и площадей (OSM highway=pedestrian) в радиусе 300 м: показатель спокойной среды для прогулок.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema: {type: integer, higher_is_better: true}
+tool_hints:
+- tool: geo.count_within
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {highway: pedestrian}
+    radius_m: 300
+  value_path: result.count
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [пешеходные улицы, пешеходная зона, без машин, для прогулок]
+  default_op: gte
+  default_value: 3

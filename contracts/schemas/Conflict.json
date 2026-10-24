@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Conflict.json",
+  "type": "object",
+  "required": [
+    "values"
+  ],
+  "properties": {
+    "values": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/ConflictValue"
+      }
+    },
+    "question_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "$defs": {
+    "ConflictValue": {
+      "type": "object",
+      "required": [
+        "source",
+        "method",
+        "confidence",
+        "observation_id"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "source": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "observation_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

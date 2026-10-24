@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/search/example_chips.dart';
+import 'package:odin_app/features/search/search_providers.dart';
+
+/// Поле запроса, кнопка «Найти» и чипы-примеры.
+/// [band] — зелёная полоса поиска на широком экране; иначе плавающая панель над картой.
+class QueryBar extends ConsumerStatefulWidget {
+  const QueryBar({super.key, this.band = true});
+
+  final bool band;
+
+  @override
+  ConsumerState<QueryBar> createState() => _QueryBarState();
+}
+
+class _QueryBarState extends ConsumerState<QueryBar> {
+  late final _controller = TextEditingController(text: ref.read(queryProvider));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit([String? text]) {
+    if (text != null) _controller.text = text;
+    ref.read(queryProvider.notifier).submit(_controller.text);
+    FocusScope.of(context).unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(queryProvider, (_, q) {
+      if (q != null && q != _controller.text) _controller.text = q;
+    });
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _field(),
+        const SizedBox(height: 12),
+        ExampleChips(onPick: _submit, scroll: !widget.band, onBand: widget.band),
+      ],
+    );
+    if (widget.band) {
+      return ColoredBox(
+        color: Palette.green,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Padding(padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), child: content),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Palette.surface,
+          borderRadius: Radii.m,
+          boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))],
+        ),
+        child: Padding(padding: const EdgeInsets.all(8), child: content),
+      ),
+    );
+  }
+
+  Widget _field() {
+    final h = widget.band ? 52.0 : 48.0;
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: h,
+            child: Semantics(
+              textField: true,
+              label: 'Опишите отель своими словами',
+              child: TextField(
+                controller: _controller,
+                maxLength: 500,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  hintText: 'Опишите отель своими словами',
+                  counterText: '',
+                  prefixIcon: const Icon(Icons.search_rounded, color: Palette.ink3, size: 24),
+                  contentPadding: EdgeInsets.zero,
+                  border: widget.band
+                      ? const OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none)
+                      : null,
+                  enabledBorder: widget.band
+                      ? const OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          height: h,
+          child: FilledButton(onPressed: _submit, child: const Text('Найти')),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,11 @@
+name: wikimedia_commons
+url: https://commons.wikimedia.org/w/api.php
+license: по каждому файлу (CC BY / CC BY-SA / CC0), хранится в hotel_media.license
+attribution: автор файла, hotel_media.author
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: постоянно
+source_version: дата выгрузки
+notes: кандидаты — geosearch ≤80 м, полнотекстовый поиск по имени, категории Commons, P18/P373 из Wikidata; фото берётся
+  только если имя отеля есть в названии/категории (и геометка ≤400 м либо Barcelona в названии), иначе отеля без фото; нужен
+  описательный User-Agent с URL, иначе 403

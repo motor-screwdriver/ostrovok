@@ -1,0 +1,44 @@
+[
+  {
+    "hotel": {
+      "id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+      "name": "W Barcelona",
+      "lat": 41.3685,
+      "lon": 2.1899,
+      "address": "Plaça Rosa dels Vents, 1",
+      "district": "Ciutat Vella",
+      "photo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/W_Barcelona_2013.jpg/960px-W_Barcelona_2013.jpg",
+      "stars": 5
+    },
+    "open_questions": 1,
+    "conflicts": 0
+  },
+  {
+    "hotel": {
+      "id": "5e5a4f77-d655-55a8-b906-ca026a14a3eb",
+      "name": "Hotel 1898",
+      "lat": 41.3823,
+      "lon": 2.1716,
+      "address": "La Rambla, 109",
+      "district": "Ciutat Vella",
+      "photo_url": null,
+      "stars": 4
+    },
+    "open_questions": 2,
+    "conflicts": 1
+  },
+  {
+    "hotel": {
+      "id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+      "name": "Hotel Miramar Barcelona",
+      "lat": 41.3707,
+      "lon": 2.1735,
+      "address": "Plaça de Carlos Ibáñez, 3",
+      "district": "Sants-Montjuïc",
+      "photo_url": null,
+      "stars": 5
+    },
+    "open_questions": 0,
+    "conflicts": 0
+  }
+]

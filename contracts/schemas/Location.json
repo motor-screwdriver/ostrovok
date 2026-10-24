@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Location.json",
+  "type": "object",
+  "required": [
+    "code",
+    "name",
+    "kind"
+  ],
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "district",
+        "neighbourhood"
+      ]
+    },
+    "parent_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

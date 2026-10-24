@@ -1,0 +1,9 @@
+name: protomaps_basemap
+url: https://build.protomaps.com/<YYYYMMDD>.pmtiles
+license: ODbL 1.0
+attribution: © OpenStreetMap contributors, Protomaps
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежедневно
+source_version: дата сборки
+notes: go-pmtiles extract по bbox, maxzoom 15 -> data/demo/tiles/barcelona.pmtiles

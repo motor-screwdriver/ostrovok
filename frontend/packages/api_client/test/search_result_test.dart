@@ -1,0 +1,31 @@
+import 'package:test/test.dart';
+import 'package:odin_api/odin_api.dart';
+
+// tests for SearchResult
+void main() {
+  final instance = SearchResultBuilder();
+  // TODO add properties to the builder and call build()
+
+  group(SearchResult, () {
+    // HotelSummary hotel
+    test('to test the property `hotel`', () async {
+      // TODO
+    });
+
+    // num score
+    test('to test the property `score`', () async {
+      // TODO
+    });
+
+    // BuiltList<FeatureMatch> matches
+    test('to test the property `matches`', () async {
+      // TODO
+    });
+
+    // Explanation explanation
+    test('to test the property `explanation`', () async {
+      // TODO
+    });
+
+  });
+}

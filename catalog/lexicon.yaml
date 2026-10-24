@@ -1,0 +1,96 @@
+# Лексикон агента нового признака (фолбэк без LLM): фраза запроса → OSM-фильтр и порог.
+# Для каждой записи агент строит признак «расстояние до ближайшего, м» (geo.nearest, радиус 2000 м),
+# в поиске по умолчанию — «не дальше threshold_m». Совпадение — по основам слов (см. application/lexicon.py).
+# Поля: code, title_ru, phrases (любая из них), tags (OSM-теги фильтра), threshold_m;
+# необязательно: layer (osm), tool (geo.nearest | geo.nearest_open), at (для nearest_open), group (access).
+# Удобства самого отеля — kind: amenity (см. конец файла).
+- {code: ev_charging_nearby, title_ru: Рядом зарядка для электромобиля, tags: {amenity: charging_station}, threshold_m: 500,
+   phrases: [зарядка для электромобиля, зарядная станция, зарядка электрокара, зарядка для электрокара, электрозаправка, ev charging, charging station, зарядить электромобиль]}
+- {code: pharmacy_nearby, title_ru: Рядом аптека, tags: {amenity: pharmacy}, threshold_m: 300,
+   phrases: [аптека, аптеку, pharmacy, farmacia]}
+- {code: gym_nearby, title_ru: Рядом спортзал, tags: {leisure: fitness_centre}, threshold_m: 600,
+   phrases: [спортзал, тренажерный зал, фитнес зал, фитнес клуб, фитнес, gym, fitness]}
+- {code: park_nearby, title_ru: Рядом парк, tags: {leisure: park}, threshold_m: 500,
+   phrases: [парк, сквер, зелёная зона, park]}
+- {code: playground_nearby, title_ru: Рядом детская площадка, tags: {leisure: playground}, threshold_m: 400,
+   phrases: [детская площадка, площадка для детей, детская игровая площадка, playground]}
+- {code: supermarket_nearby, title_ru: Рядом супермаркет, tags: {shop: supermarket}, threshold_m: 400,
+   phrases: [супермаркет, продуктовый магазин, продукты, supermarket, grocery]}
+- {code: metro_nearby, title_ru: Рядом метро, tags: {station: subway}, threshold_m: 500, group: access,
+   phrases: [метро, станция метро, подземка, subway, metro]}
+- {code: bike_rental_nearby, title_ru: Рядом прокат велосипедов, tags: {amenity: bicycle_rental}, threshold_m: 300, group: access,
+   phrases: [велопрокат, прокат велосипедов, прокат великов, арендовать велосипед, bicing, bike rental]}
+- {code: coworking_nearby, title_ru: Рядом коворкинг, tags: {office: coworking}, threshold_m: 800,
+   phrases: [коворкинг, место для работы, coworking]}
+- {code: laundry_nearby, title_ru: Рядом прачечная, tags: {shop: laundry}, threshold_m: 500,
+   phrases: [прачечная, прачечную, постирать вещи, химчистка, laundry, launderette]}
+- {code: atm_nearby, title_ru: Рядом банкомат, tags: {amenity: atm}, threshold_m: 200,
+   phrases: [банкомат, снять наличные, atm, cash machine]}
+- {code: late_night_shop, title_ru: Рядом круглосуточный магазин, tool: geo.nearest_open, at: "02:00", tags: {shop: convenience}, threshold_m: 800, group: night_family,
+   phrases: [круглосуточный магазин, магазин ночью, открытый ночью магазин, круглосуточный продуктовый, 24 часа магазин, 24/7 магазин]}
+- {code: bakery_nearby, title_ru: Рядом пекарня, tags: {shop: bakery}, threshold_m: 300,
+   phrases: [пекарня, булочная, свежий хлеб, bakery]}
+- {code: cafe_nearby, title_ru: Рядом кафе, tags: {amenity: cafe}, threshold_m: 200,
+   phrases: [кафе, кофейня, кофе рядом, cafe, coffee shop]}
+- {code: restaurant_nearby, title_ru: Рядом ресторан, tags: {amenity: restaurant}, threshold_m: 300,
+   phrases: [ресторан, где поесть, поужинать, restaurant]}
+- {code: bar_nearby, title_ru: Рядом бар, tags: {amenity: bar}, threshold_m: 300,
+   phrases: [бар, паб, вечерний бар, bar, pub]}
+- {code: museum_nearby, title_ru: Рядом музей, tags: {tourism: museum}, threshold_m: 800,
+   phrases: [музей, museum]}
+- {code: hospital_nearby, title_ru: Рядом больница, tags: {amenity: hospital}, threshold_m: 1500,
+   phrases: [больница, больницу, госпиталь, hospital]}
+- {code: clinic_nearby, title_ru: Рядом поликлиника или врач, tags: {amenity: clinic}, threshold_m: 800,
+   phrases: [поликлиника, клиника, врач рядом, clinic]}
+- {code: bus_stop_nearby, title_ru: Рядом остановка автобуса, tags: {highway: bus_stop}, threshold_m: 200, group: access,
+   phrases: [остановка автобуса, автобусная остановка, автобус, bus stop]}
+- {code: tram_stop_nearby, title_ru: Рядом трамвай, tags: {railway: tram_stop}, threshold_m: 300, group: access,
+   phrases: [трамвай, остановка трамвая, tram]}
+- {code: train_station_nearby, title_ru: Рядом ж/д вокзал, tags: {railway: station}, threshold_m: 1000, group: access,
+   phrases: [вокзал, железнодорожная станция, поезд, train station]}
+- {code: parking_nearby, title_ru: Рядом парковка, tags: {amenity: parking}, threshold_m: 300, group: access,
+   phrases: [парковка, припарковать машину, стоянка, паркинг, parking]}
+- {code: fuel_station_nearby, title_ru: Рядом заправка, tags: {amenity: fuel}, threshold_m: 1000, group: access,
+   phrases: [заправка, автозаправка, бензин, gas station, fuel]}
+- {code: bank_nearby, title_ru: Рядом банк, tags: {amenity: bank}, threshold_m: 400,
+   phrases: [банк, отделение банка, bank]}
+- {code: post_office_nearby, title_ru: Рядом почта, tags: {amenity: post_office}, threshold_m: 600,
+   phrases: [почта, почтовое отделение, post office]}
+- {code: library_nearby, title_ru: Рядом библиотека, tags: {amenity: library}, threshold_m: 800,
+   phrases: [библиотека, library]}
+- {code: cinema_nearby, title_ru: Рядом кинотеатр, tags: {amenity: cinema}, threshold_m: 800,
+   phrases: [кинотеатр, кино, cinema]}
+- {code: theatre_nearby, title_ru: Рядом театр, tags: {amenity: theatre}, threshold_m: 800,
+   phrases: [театр, theatre, theater]}
+- {code: public_pool_nearby, title_ru: Рядом бассейн, tags: {leisure: swimming_pool}, threshold_m: 800,
+   phrases: [бассейн рядом, общественный бассейн, плавать в бассейне, swimming pool]}
+- {code: dog_park_nearby, title_ru: Рядом площадка для выгула собак, tags: {leisure: dog_park}, threshold_m: 500, group: night_family,
+   phrases: [площадка для собак, выгул собак, собачья площадка, dog park]}
+- {code: market_nearby, title_ru: Рядом рынок, tags: {amenity: marketplace}, threshold_m: 600,
+   phrases: [рынок, рынок рядом, market, mercat]}
+- {code: taxi_stand_nearby, title_ru: Рядом стоянка такси, tags: {amenity: taxi}, threshold_m: 300, group: access,
+   phrases: [стоянка такси, такси рядом, taxi]}
+- {code: car_sharing_nearby, title_ru: Рядом каршеринг, tags: {amenity: car_sharing}, threshold_m: 400, group: access,
+   phrases: [каршеринг, car sharing, carsharing]}
+- {code: nightclub_nearby, title_ru: Рядом ночной клуб, tags: {amenity: nightclub}, threshold_m: 500, group: night_family,
+   phrases: [ночной клуб, клуб, дискотека, nightclub]}
+- {code: viewpoint_nearby, title_ru: Рядом смотровая площадка, tags: {tourism: viewpoint}, threshold_m: 800,
+   phrases: [смотровая площадка, видовая площадка, viewpoint]}
+- {code: hairdresser_nearby, title_ru: Рядом парикмахерская, tags: {shop: hairdresser}, threshold_m: 400,
+   phrases: [парикмахерская, барбершоп, салон красоты, hairdresser, barbershop]}
+- {code: convenience_store_nearby, title_ru: Рядом магазин у дома, tags: {shop: convenience}, threshold_m: 250,
+   phrases: [магазин у дома, минимаркет, convenience store]}
+- {code: ice_cream_nearby, title_ru: Рядом мороженое, tags: {amenity: ice_cream}, threshold_m: 300,
+   phrases: [мороженое, джелато, ice cream, gelato]}
+- {code: church_nearby, title_ru: Рядом церковь, tags: {amenity: place_of_worship}, threshold_m: 500,
+   phrases: [церковь, храм, собор, church]}
+# kind: amenity — удобство самого отеля, а не объект рядом: тег OSM osm_key на отеле (osm_yesno), без тега — вопрос
+# отельеру (поле ask — как назвать в вопросе «Есть ли в отеле: …?»). Слоёв OSM/Overture для джакузи и сауны в отеле нет.
+- {code: hot_tub, title_ru: Джакузи в отеле, kind: amenity, osm_key: hot_tub, ask: джакузи, group: building,
+   phrases: [джакузи, гидромассажная ванна, хот тап, whirlpool, hot tub, jacuzzi]}
+- {code: hotel_sauna, title_ru: Сауна в отеле, kind: amenity, osm_key: sauna, ask: сауна, group: building,
+   phrases: [сауна, сауной, сауну, сауны, сауна в отеле, финская сауна, hotel sauna]}
+- {code: hotel_gym, title_ru: Спортзал в отеле, kind: amenity, osm_key: gym, ask: тренажёрный зал, group: building,
+   phrases: [спортзал в отеле, тренажерный зал в отеле, фитнес в отеле, hotel gym]}
+- {code: hotel_spa, title_ru: Спа в отеле, kind: amenity, osm_key: spa, ask: спа-центр, group: building,
+   phrases: [спа центр, спа-центр, спа салон, wellness]}

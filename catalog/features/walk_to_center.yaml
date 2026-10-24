@@ -1,0 +1,29 @@
+code: walk_to_center
+title_ru: Пешком до центра
+description_ru: >-
+  Сколько минут идти пешком до площади Каталунья (центр города) по реальному маршруту с учётом перепада высот.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: min
+  tolerance: 3
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      distance_m: {type: number}
+tool_hints:
+- tool: route.walk_route
+  args:
+    unit_id: '{unit_id}'
+    to: {lat: 41.387, lon: 2.1701}
+  value_path: result.minutes
+  details_paths: {distance_m: result.distance_m}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [рядом с центром, в центре, близко к центру, пешком до центра, до площади Каталунья]
+  default_op: lte
+  default_value: 15

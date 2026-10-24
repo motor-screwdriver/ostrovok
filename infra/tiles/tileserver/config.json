@@ -1,0 +1,17 @@
+{
+  "options": {
+    "minRendererPoolSizes": [1, 1],
+    "maxRendererPoolSizes": [4, 2],
+    "maxScaleFactor": 2,
+    "serveStaticMaps": false,
+    "serveAllStyles": false,
+    "paths": {
+      "root": "/config",
+      "styles": "",
+      "pmtiles": "/data/tiles",
+      "fonts": "/usr/src/app/node_modules/tileserver-gl-styles/fonts"
+    }
+  },
+  "styles": {"light": {"style": "light.json"}},
+  "data": {"barcelona": {"pmtiles": "barcelona.pmtiles"}}
+}

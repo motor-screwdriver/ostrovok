@@ -1,0 +1,30 @@
+code: pool
+title_ru: Бассейн
+description_ru: >-
+  Есть ли у отеля бассейн: тег OSM swimming_pool или leisure=swimming_pool и подтверждение из текста сайта отеля с дословной
+  цитатой; если данных нет, вопрос отельеру.
+group: building
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints:
+- tool: knowledge.hotel_tags
+  args:
+    unit_id: '{unit_id}'
+    keys: [swimming_pool, pool]
+  value_path: result.tags.swimming_pool
+  transform: osm_yesno
+- tool: text.extract
+  args:
+    unit_id: '{unit_id}'
+    feature_codes: [pool]
+  value_path: result.items
+ask_hotelier:
+  template_ru: Есть ли в отеле бассейн для гостей? Открытый или закрытый, работает ли круглый год?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [бассейн, с бассейном, есть бассейн, pool]
+  default_op: eq
+  default_value: true

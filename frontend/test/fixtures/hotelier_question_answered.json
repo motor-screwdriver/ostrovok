@@ -1,0 +1,35 @@
+{
+  "id": "70521d27-1657-5531-9b7c-60dde1e654e8",
+  "hotel_id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+  "feature_code": "pets_allowed",
+  "feature_title": "Можно с питомцами",
+  "unit_id": "1d43ccc5-c0f7-549f-badf-292a51fc0a36",
+  "reason": "missing",
+  "question": "Можно ли остановиться у вас с животными? Каких (собаки, кошки), до какого веса и сколько это стоит?",
+  "context": {},
+  "status": "answered",
+  "answer_text": "Да, но только маленькие собаки до 8 кг, 15 € в сутки",
+  "parsed": {
+    "understood": true,
+    "value": true,
+    "details": {
+      "species": [
+        "dog"
+      ],
+      "max_weight_kg": 8,
+      "fee_eur_per_night": 15
+    },
+    "fields": {
+      "allowed": true,
+      "species": [
+        "dog"
+      ],
+      "max_weight_kg": 8,
+      "fee_eur_per_night": 15
+    },
+    "note": "Только маленькие собаки"
+  },
+  "answered_by": "hotelier",
+  "created_at": "2026-10-20T03:12:00Z",
+  "answered_at": "2026-10-24T10:02:00Z"
+}

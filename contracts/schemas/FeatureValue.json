@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FeatureValue.json",
+  "type": "object",
+  "required": [
+    "unit_id",
+    "feature_code",
+    "confidence",
+    "status",
+    "has_conflict",
+    "observation_ids",
+    "version"
+  ],
+  "properties": {
+    "unit_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "feature_code": {
+      "type": "string"
+    },
+    "value": {
+      "$ref": "#/$defs/Scalar"
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "known",
+        "unknown",
+        "conflict",
+        "stale"
+      ]
+    },
+    "has_conflict": {
+      "type": "boolean"
+    },
+    "conflict": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Conflict"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "next_check_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "Conflict": {
+      "type": "object",
+      "required": [
+        "values"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/ConflictValue"
+          }
+        },
+        "question_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      }
+    },
+    "ConflictValue": {
+      "type": "object",
+      "required": [
+        "source",
+        "method",
+        "confidence",
+        "observation_id"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "source": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "observation_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+name: overture_places
+url: s3://overturemaps-us-west-2/release/2026-10-21.0/theme=places/type=place/
+license: CDLA Permissive 2.0
+attribution: Overture Maps Foundation
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежемесячно
+source_version: релиз Overture (2026-10-21.0)
+notes: DuckDB + httpfs по bbox; в БД только confidence >= 0.5

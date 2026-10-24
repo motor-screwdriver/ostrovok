@@ -1,0 +1,45 @@
+/* Палитра и шрифт приложения (frontend/lib/app/theme.dart, Palette): ультрамарин, светлый серый фон, закатный акцент.
+   PT Root UI подключается, если установлен в системе; иначе системный шрифт. Файлы шрифтов в docs не кладём. */
+:root {
+  --ifm-color-primary: #0a4fec;
+  --ifm-color-primary-dark: #0946d4;
+  --ifm-color-primary-darker: #0942c8;
+  --ifm-color-primary-darkest: #0736a5;
+  --ifm-color-primary-light: #1d5dee;
+  --ifm-color-primary-lighter: #2864ef;
+  --ifm-color-primary-lightest: #4a7ef1;
+  --ifm-background-color: #ffffff;
+  --ifm-background-surface-color: #ffffff;
+  --ifm-font-color-base: #111111;
+  --ifm-font-family-base: 'PT Root UI', 'PTRootUI', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ifm-global-radius: 8px;
+  --ifm-global-shadow-lw: none;
+  --ifm-table-border-color: #e8e8e8;
+  --ifm-toc-border-color: #e8e8e8;
+  --ifm-code-font-size: 90%;
+  --odin-page: #f4f4f4;
+  --odin-sunset: #f27a1a;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #7da2ff;
+  --ifm-color-primary-dark: #6a93ff;
+  --ifm-color-primary-darker: #5f8bff;
+  --ifm-color-primary-darkest: #3b6dff;
+  --ifm-color-primary-light: #90b0ff;
+  --ifm-color-primary-lighter: #9bb8ff;
+  --ifm-color-primary-lightest: #b8cdff;
+  --ifm-background-color: #111111;
+  --ifm-background-surface-color: #1a1a1a;
+  --ifm-font-color-base: #f4f4f4;
+  --ifm-table-border-color: #2c2c2c;
+  --ifm-toc-border-color: #2c2c2c;
+  --odin-page: #1a1a1a;
+}
+
+.navbar, .footer--light { background: var(--ifm-background-color); border-bottom: 1px solid var(--ifm-toc-border-color); box-shadow: none; }
+table { font-size: 0.9rem; }
+td code, th code { white-space: nowrap; }
+.docusaurus-mermaid-container { overflow-x: auto; }
+code { background: var(--odin-page); }

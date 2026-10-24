@@ -1,0 +1,96 @@
+"""Остаток запроса, не легший в каталог → unmapped, по фрагментам между запятыми и «и»/«чтобы»/«с»."""
+
+from odin_api.domain.qu_text import Token, stem
+
+_SPLIT = frozenset(["и", "чтобы", "а", "но", "или", "либо", "and", "or"])
+_WITH = frozenset(["с", "со", "with"])
+_LINKED = frozenset(["рядом", "вместе", "недалеко", "поблизости", "близко", "наряду", "near"])
+_FILLER = frozenset(
+    stem(w)
+    for w in [
+        "отель",
+        "отели",
+        "отеля",
+        "гостиница",
+        "гостиницу",
+        "номер",
+        "номера",
+        "хочу",
+        "обязательно",
+        "еще",
+        "пешком",
+        "хотим",
+        "хотелось",
+        "нужен",
+        "нужна",
+        "нужно",
+        "нужны",
+        "ищу",
+        "ищем",
+        "найди",
+        "найти",
+        "подбери",
+        "подберите",
+        "пожалуйста",
+        "был",
+        "была",
+        "было",
+        "были",
+        "будет",
+        "где",
+        "который",
+        "которая",
+        "которое",
+        "есть",
+        "очень",
+        "барселона",
+        "барселоне",
+        "район",
+        "районе",
+        "квартал",
+        "квартале",
+        "город",
+        "городе",
+        "можно",
+        "please",
+        "hotel",
+        "room",
+        "want",
+        "need",
+        "find",
+        "looking",
+    ]
+)
+MAX_FRAGMENT = 300
+
+
+def _fragments(tokens: list[Token], consumed: set[int]) -> list[list[int]]:
+    out: list[list[int]] = [[]]
+    for i, t in enumerate(tokens):
+        boundary = i in consumed or t.kind == "sep" or t.text in _SPLIT
+        if boundary:
+            out.append([])
+            continue
+        prev = tokens[i - 1].text if i else ""
+        if t.text in _WITH and out[-1] and prev not in _LINKED:
+            out.append([])
+        out[-1].append(i)
+    return [f for f in out if f]
+
+
+def _meaningful(tokens: list[Token], frag: list[int], stop: frozenset[str]) -> bool:
+    return any(tokens[i].kind == "word" and tokens[i].text not in stop and tokens[i].stem not in _FILLER for i in frag)
+
+
+def leftover_fragments(tokens: list[Token], consumed: set[int], stop: frozenset[str]) -> list[str]:
+    out: list[str] = []
+    for frag in _fragments(tokens, consumed):
+        if not _meaningful(tokens, frag, stop):
+            continue
+        end = len(frag)
+        while end and tokens[frag[end - 1]].text in stop:
+            end -= 1
+        text = " ".join(tokens[i].text for i in frag[:end])[:MAX_FRAGMENT]
+        if text not in out:
+            out.append(text)
+    return out

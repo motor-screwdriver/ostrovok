@@ -1,0 +1,194 @@
+{
+  "hotels": [
+    {
+      "id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+      "name": "W Barcelona",
+      "lat": 41.3685,
+      "lon": 2.1899,
+      "address": "Plaça Rosa dels Vents, 1",
+      "district": "Ciutat Vella",
+      "photo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/W_Barcelona_2013.jpg/960px-W_Barcelona_2013.jpg",
+      "stars": 5
+    },
+    {
+      "id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+      "name": "Hotel Miramar Barcelona",
+      "lat": 41.3707,
+      "lon": 2.1735,
+      "address": "Plaça de Carlos Ibáñez, 3",
+      "district": "Sants-Montjuïc",
+      "photo_url": null,
+      "stars": 5
+    },
+    {
+      "id": "fc0cc45f-5678-5a1c-8b40-bd5386896a03",
+      "name": "Pullman Barcelona Skipper",
+      "lat": 41.3878,
+      "lon": 2.1962,
+      "address": "Av. del Litoral, 10",
+      "district": "Ciutat Vella",
+      "photo_url": null,
+      "stars": 5
+    }
+  ],
+  "rows": [
+    {
+      "feature_code": "sea_view",
+      "title": "Вид на море",
+      "value_unit": null,
+      "differs": false,
+      "cells": [
+        {
+          "hotel_id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+          "value": true,
+          "details": {
+            "share": 0.31,
+            "from_floor": 3
+          },
+          "status": "known",
+          "confidence": 0.82,
+          "unit_label": "юго-восточный фасад"
+        },
+        {
+          "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+          "value": true,
+          "details": {
+            "share": 0.31,
+            "from_floor": 2
+          },
+          "status": "known",
+          "confidence": 0.82,
+          "unit_label": "западный фасад"
+        },
+        {
+          "hotel_id": "fc0cc45f-5678-5a1c-8b40-bd5386896a03",
+          "value": true,
+          "details": {
+            "share": 0.31,
+            "from_floor": 4
+          },
+          "status": "known",
+          "confidence": 0.82,
+          "unit_label": "южный фасад"
+        }
+      ]
+    },
+    {
+      "feature_code": "quiet_side",
+      "title": "Тихая сторона",
+      "value_unit": null,
+      "differs": true,
+      "cells": [
+        {
+          "hotel_id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+          "value": true,
+          "details": {
+            "db": 47
+          },
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": "юго-восточный фасад"
+        },
+        {
+          "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+          "value": true,
+          "details": {
+            "db": 44
+          },
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": "западный фасад"
+        },
+        {
+          "hotel_id": "fc0cc45f-5678-5a1c-8b40-bd5386896a03",
+          "value": false,
+          "details": {
+            "db": 61
+          },
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": "южный фасад"
+        }
+      ]
+    },
+    {
+      "feature_code": "walk_to_beach",
+      "title": "Пешком до пляжа",
+      "value_unit": "min",
+      "differs": true,
+      "cells": [
+        {
+          "hotel_id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+          "value": 2,
+          "details": {
+            "distance_m": 160,
+            "ascend_m": 2,
+            "crosses_major_road": false,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "status": "known",
+          "confidence": 0.85,
+          "unit_label": null
+        },
+        {
+          "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+          "value": 17,
+          "details": {
+            "distance_m": 1360,
+            "ascend_m": 41,
+            "crosses_major_road": false,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "status": "known",
+          "confidence": 0.85,
+          "unit_label": null
+        },
+        {
+          "hotel_id": "fc0cc45f-5678-5a1c-8b40-bd5386896a03",
+          "value": 3,
+          "details": {
+            "distance_m": 240,
+            "ascend_m": 2,
+            "crosses_major_road": true,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "status": "known",
+          "confidence": 0.85,
+          "unit_label": null
+        }
+      ]
+    },
+    {
+      "feature_code": "stars",
+      "title": "Звёздность",
+      "value_unit": "★",
+      "differs": false,
+      "cells": [
+        {
+          "hotel_id": "c6ed7639-1bf1-53e1-b1a2-9be227be2d13",
+          "value": 5,
+          "details": null,
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": null
+        },
+        {
+          "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+          "value": 5,
+          "details": null,
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": null
+        },
+        {
+          "hotel_id": "fc0cc45f-5678-5a1c-8b40-bd5386896a03",
+          "value": 5,
+          "details": null,
+          "status": "known",
+          "confidence": 0.9,
+          "unit_label": null
+        }
+      ]
+    }
+  ]
+}

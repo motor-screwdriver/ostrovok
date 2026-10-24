@@ -1,0 +1,10 @@
+Срез готов (БД odin, 2026-10-24, пересобран после аудита раунда 3), пайплайн: cd data_pipeline && uv run python -I -m odin_data <этап>.
+hotels=200 (10 районов; источники BCN hotels + OSM + Overture + реестр туризма), units: 200 hotel + 846 facade,
+buildings=71267 (Catastro 43583 + OSM 27684), osm_features=407785, districts=83, noise_facades=181284 (радиус 120 м),
+city_points=19422 (wifi, playground, construction, event, bicing, air_station, ev_charging, hut), osm_features kind=tree 155486, overture_places=164797,
+hotel_media=205 (100 отелей; только фото с именем отеля), source_versions заполнена.
+Растры: data/demo/rasters/dsm.tif, sea_mask.tif (COG, EPSG:25831, 2 м; формат — data_pipeline/AGENTS.md).
+OSM для GraphHopper: data/demo/osm/barcelona.osm.pbf (без route=ferry), высоты Copernicus: data/demo/graphhopper/skadi. Дамп: data/demo/odin.dump. Тайлы: data/demo/tiles/barcelona.pmtiles.
+Разметка: data/labels/labels.csv (признаки: floors, stars_official, quiet_side, sea_view, sunset_view, walk_to_beach, pets_allowed).
+
+Пометки качества: 10 отелей с raw.exclude в hotel_source_links (дубликаты/не-отели), hotels.description заполнен; дамп — `make -C data_pipeline dump` (без HTML сайтов отелей).

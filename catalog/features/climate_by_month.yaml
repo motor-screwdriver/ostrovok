@@ -1,0 +1,35 @@
+code: climate_by_month
+title_ru: Климат по месяцам
+description_ru: >-
+  Среднегодовая температура воздуха, °C, по архиву Open-Meteo (ERA5, последние 10 лет). В details — помесячные списки из 12
+  значений (с января): температура, число солнечных дней (солнце не меньше 60% светового дня), осадки в мм. Признак
+  района: для всех отелей рядом значения почти совпадают.
+group: environment
+level: area
+ttl_days: 365
+value_schema:
+  type: number
+  unit: °C
+  tolerance: 1
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      temp_c: {type: array, items: {type: number}, description: средняя температура по месяцам, °C}
+      sunny_days: {type: array, items: {type: number}, description: солнечных дней по месяцам}
+      precip_mm: {type: array, items: {type: number}, description: осадки по месяцам, мм}
+tool_hints:
+- tool: env.climate_monthly
+  args: {unit_id: '{unit_id}'}
+  value_path: result.months.*.temp_c
+  transform: mean
+  details_paths:
+    temp_c: result.months.*.temp_c
+    sunny_days: result.months.*.sunny_days
+    precip_mm: result.months.*.precip_mm
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [тёплый климат, мягкий климат, климат, тёплая погода, тепло круглый год]
+  default_op: gte
+  default_value: 17

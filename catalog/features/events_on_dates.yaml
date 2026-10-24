@@ -1,0 +1,19 @@
+code: events_on_dates
+title_ru: События рядом
+description_ru: >-
+  Сколько событий городской афиши (концерты, фестивали, праздники) проходит в радиусе 1 км от отеля. Источник — агенда Барселоны;
+  проверяется каждые несколько дней.
+group: noise
+level: hotel
+ttl_days: 3
+value_schema: {type: integer, higher_is_better: false}
+tool_hints:
+- tool: city.events_near
+  args: {unit_id: '{unit_id}', radius_m: 1000}
+  value_path: result.count
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [без фестивалей, без мероприятий рядом, спокойные даты, нет событий рядом]
+  default_op: lte
+  default_value: 0

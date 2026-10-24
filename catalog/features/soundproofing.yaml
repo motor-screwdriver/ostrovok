@@ -1,0 +1,17 @@
+code: soundproofing
+title_ru: Шумоизоляция окон
+description_ru: 'Есть ли в номерах окна с шумоизоляцией (стеклопакеты, двойные рамы): это знает только отельер.'
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier:
+  template_ru: Есть ли в номерах шумоизоляция окон (стеклопакеты, двойные рамы)?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [шумоизоляция, звукоизоляция, хорошие окна, двойные окна]
+  default_op: eq
+  default_value: true

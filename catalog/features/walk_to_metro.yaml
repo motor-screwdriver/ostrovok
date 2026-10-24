@@ -1,0 +1,33 @@
+code: walk_to_metro
+title_ru: Пешком до метро
+description_ru: >-
+  Сколько минут идти пешком до ближайшей станции метро по реальному пешеходному маршруту с учётом высот (GraphHopper), а
+  не по прямой.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: min
+  tolerance: 2
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      distance_m: {type: number}
+      station: {type: string}
+tool_hints:
+- tool: route.walk_route
+  args:
+    unit_id: '{unit_id}'
+    to_nearest:
+      layer: osm
+      tags: {station: subway}
+  value_path: result.minutes
+  details_paths: {distance_m: result.distance_m, station: result.target_name}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [рядом с метро, близко к метро, у метро, недалеко от метро, до метро]
+  default_op: lte
+  default_value: 7

@@ -1,0 +1,28 @@
+code: beach_water_quality
+title_ru: Качество воды на пляже
+description_ru: >-
+  Класс качества воды на ближайшем пляже (до 5 км) по классификации EEA за самый свежий доступный сезон: excellent, good,
+  sufficient, poor. Нет пляжа рядом — значения нет.
+group: environment
+level: area
+ttl_days: 90
+value_schema:
+  type: enum
+  enum_values: [excellent, good, sufficient, poor]
+  details_schema:
+    type: object
+    properties:
+      beach: {type: string}
+      distance_m: {type: number}
+      season: {type: integer, description: сезон купания, по которому дан класс}
+tool_hints:
+- tool: env.bathing_water
+  args: {unit_id: '{unit_id}'}
+  value_path: result.quality
+  details_paths: {beach: result.beach, distance_m: result.distance_m, season: result.season}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [чистая вода, чистый пляж, качество воды, чистое море]
+  default_op: eq
+  default_value: excellent

@@ -1,0 +1,26 @@
+code: tourist_crowd
+title_ru: Туристическая нагрузка квартала
+description_ru: >-
+  Насколько квартал перегружен туристами: уровень low/medium/high/very_high по плотности туристических квартир (HUT) и интенсивности.
+  Источник — Open Data BCN.
+group: noise
+level: hotel
+ttl_days: 365
+value_schema:
+  type: enum
+  enum_values: [low, medium, high, very_high]
+  details_schema:
+    type: object
+    properties:
+      hut_per_km2: {type: number}
+tool_hints:
+- tool: city.tourism_intensity
+  args: {unit_id: '{unit_id}'}
+  value_path: result.level
+  details_paths: {hut_per_km2: result.hut_per_km2}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [не туристический район, без толп, мало туристов, местный район, не людно, не хочу туристический район]
+  default_op: eq
+  default_value: low

@@ -1,0 +1,12 @@
+name: bcn_hut
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=habitatges-us-turistic
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: metadata_modified пакета
+notes: >-
+  Habitatges d'ús turístic (HUT), ресурс hut_comunicacio_opendata.csv, около 10,7 тыс. лицензий с координатами WGS84.
+  В city_points dataset=hut (id = N_EXPEDIENT, props: registry, places, district, neighborhood). Читает
+  city.tourism_intensity (признак tourist_crowd): плотность HUT в радиусе 500 м.

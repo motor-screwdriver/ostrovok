@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HotelierQuestion.json",
+  "type": "object",
+  "required": [
+    "id",
+    "hotel_id",
+    "feature_code",
+    "reason",
+    "question",
+    "status",
+    "created_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "hotel_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "feature_code": {
+      "type": "string"
+    },
+    "feature_title": {
+      "type": "string"
+    },
+    "unit_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "unit_label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Подпись юнита: «северо-западный фасад», «весь отель»"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "missing",
+        "low_confidence",
+        "conflict",
+        "manual",
+        "stale"
+      ]
+    },
+    "question": {
+      "type": "string"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "parsing",
+        "answered",
+        "closed"
+      ]
+    },
+    "answer_text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parsed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Как агент разложил ответ: {understood, value, details, fields, note}",
+      "additionalProperties": true
+    },
+    "answered_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "hotelier",
+        "simulator",
+        null
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answered_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "$defs": {}
+}

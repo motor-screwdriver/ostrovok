@@ -1,0 +1,93 @@
+[project]
+name = "odin-mcp"
+version = "0.1.0"
+description = "8 MCP-серверов инструментов (FastMCP, streamable HTTP): geo, route, view, noise, env, city, knowledge, text"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "odin-common",
+  "mcp>=1.20,<2",
+  "starlette>=0.40",
+  "uvicorn>=0.32",
+  "httpx>=0.27",
+  "tenacity>=9.0",
+  "redis>=5.2",
+  "numpy>=2.0",
+  "rasterio>=1.4",
+  "astral>=3.2",
+  "opening-hours-py>=1.1",
+]
+
+[tool.uv.sources]
+odin-common = { path = "../libs/pycommon", editable = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.7", "mypy>=1.13", "import-linter>=2.1",
+  "hypothesis>=6.115", "respx>=0.21", "jsonschema>=4.23", "types-pyyaml", "types-jsonschema",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/odin_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["integration: нужен Postgres/Redis (make dev-db)"]
+filterwarnings = ["ignore:Use `streamable_http_client` instead:DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "UP", "PL", "C90", "RUF"]
+ignore = ["PLR2004", "RUF001", "RUF002", "RUF003", "PLR0913", "PLR0917"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913", "PLC0415"]
+"tests/support/**" = ["E501", "C901", "PLR0912", "PLR0911"]  # данные фикстур: SQL и записанные ответы
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["rasterio.*", "astral.*", "respx.*", "opening_hours.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["odin_common.*"]
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_incomplete_defs = false
+check_untyped_defs = false
+
+[tool.importlinter]
+root_package = "odin_mcp"
+
+[[tool.importlinter.contracts]]
+name = "domain не зависит от остальных слоёв"
+type = "forbidden"
+source_modules = ["odin_mcp.domain"]
+forbidden_modules = ["odin_mcp.application", "odin_mcp.infrastructure", "odin_mcp.interface", "odin_mcp.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "application не зависит от infrastructure/interface"
+type = "forbidden"
+source_modules = ["odin_mcp.application"]
+forbidden_modules = ["odin_mcp.infrastructure", "odin_mcp.interface", "odin_mcp.bootstrap"]

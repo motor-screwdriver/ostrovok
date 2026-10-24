@@ -1,0 +1,23 @@
+code: walk_area_15min
+title_ru: Что доступно пешком за 15 минут
+description_ru: >-
+  Площадь, до которой можно дойти пешком от отеля за 15 минут по реальной уличной сети (изохрона GraphHopper), км².
+  Чем больше площадь, тем больше всего рядом; холмы и барьеры (железная дорога, широкие магистрали) её сокращают.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: km2
+  tolerance: 0.3
+  higher_is_better: true
+tool_hints:
+- tool: route.isochrone
+  args: {unit_id: '{unit_id}', minutes: 15, profile: foot}
+  value_path: result.area_km2
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [всё рядом пешком, много всего в пешей доступности, всё в пешей доступности, удобно ходить пешком]
+  default_op: gte
+  default_value: 3

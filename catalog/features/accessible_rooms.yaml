@@ -1,0 +1,25 @@
+code: accessible_rooms
+title_ru: Доступные номера
+description_ru: >-
+  Есть ли номера, доступные для людей на коляске: тег OSM wheelchair даёт слабый сигнал, точный ответ знает отельер (пороги,
+  лифт, ширина дверей).
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints:
+- tool: knowledge.hotel_tags
+  args:
+    unit_id: '{unit_id}'
+    keys: [wheelchair]
+  value_path: result.tags.wheelchair
+  transform: osm_yesno
+ask_hotelier:
+  template_ru: Есть ли в отеле номера, доступные для гостей на инвалидной коляске? Есть ли лифт и пороги?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [доступно для коляски, для инвалидной коляски, безбарьерный, с лифтом, wheelchair, с коляской, для инвалидов, доступная среда]
+  default_op: eq
+  default_value: true

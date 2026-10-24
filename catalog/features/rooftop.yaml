@@ -1,0 +1,24 @@
+code: rooftop
+title_ru: Терраса на крыше
+description_ru: >-
+  Есть ли у отеля терраса или бар на крыше: значение из текста сайта отеля с дословной цитатой; если данных нет — вопрос
+  отельеру.
+group: building
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints:
+- tool: text.extract
+  args:
+    unit_id: '{unit_id}'
+    feature_codes: [rooftop]
+  value_path: result.items
+ask_hotelier:
+  template_ru: Есть ли в отеле терраса или бар на крыше, доступные гостям?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [терраса на крыше, руфтоп, крыша с видом, бар на крыше, rooftop]
+  default_op: eq
+  default_value: true

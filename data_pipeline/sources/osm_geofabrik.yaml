@@ -1,0 +1,10 @@
+name: osm_geofabrik
+url: https://download.geofabrik.de/europe/spain/cataluna-latest.osm.pbf
+license: ODbL 1.0
+attribution: © OpenStreetMap contributors
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежедневно
+source_version: geofabrik-<дата osmosis_replication_timestamp исходного PBF>; source_versions.osm
+notes: Качается датированный cataluna-YYMMDD.osm.pbf (редирект с latest) с проверкой .md5, sidecar *.md5 рядом; обрезка до bbox Барселоны osmium (docker debian + osmium-tool); загрузка pyosmium в osm_features, классификация kind
+  в domain/osm_kinds.py

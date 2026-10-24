@@ -1,0 +1,9 @@
+name: xvpca
+url: https://analisi.transparenciacatalunya.cat/resource/tasf-thgu.json
+license: CC BY 4.0 (Dades obertes Generalitat de Catalunya)
+attribution: Generalitat de Catalunya, Xarxa de Vigilància i Previsió de la Contaminació Atmosfèrica (XVPCA)
+key_required: false
+limits: публичный анонимный доступ (Socrata SODA без токена, около 1000 запросов в час); mcp-tools держит 2 запроса/с
+update_frequency: почасово (кэш 1 час)
+source_version: дата ответа
+notes: 'Измерения станций сети XVPCA (NO2, PM2.5, PM10, O3, SO2) для признака air_quality; берётся ближайшая станция, по загрязнителям считается индекс EAQI. Станции Барселоны в city_points — см. bcn_air_station'

@@ -1,0 +1,26 @@
+{
+  "query_id": "a00c2f7c-e3d3-5ff0-b23e-a84590ee9fe6",
+  "query": "рядом зарядка для электромобиля",
+  "parsed": {
+    "must": [],
+    "nice": [],
+    "location": null,
+    "unmapped": [
+      "рядом зарядка для электромобиля"
+    ],
+    "parsed_by": "cassette"
+  },
+  "results": [],
+  "pending_features": [
+    {
+      "text": "рядом зарядка для электромобиля",
+      "request_id": "req-ev-1",
+      "feature_code": null,
+      "status": "computing",
+      "message": null
+    }
+  ],
+  "degraded": [
+    "llm"
+  ]
+}

@@ -1,0 +1,9 @@
+name: bcn_noise_facades
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=facanes-mapa-estrategic-soroll
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: раз в 5 лет (Директива 2002/49/EC)
+source_version: год карты (2017)
+notes: GPKG по сегментам фасадов; в БД радиус 120 м вокруг отелей

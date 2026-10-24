@@ -1,0 +1,29 @@
+code: tibidabo_view
+title_ru: Вид на Тибидабо
+description_ru: >-
+  Есть ли прямая видимость ориентира «гора Тибидабо» из окон фасада: лучи от фасада на высоте этажей по цифровой модели
+  поверхности (рельеф и здания), координаты и высота ориентира из Wikidata. Доля видимой цели не меньше 5%.
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      share: {type: number}
+      from_floor: {type: integer}
+tool_hints:
+- tool: view.visibility
+  args: {unit_id: '{unit_id}', target: landmark, landmark: tibidabo, min_share: 0.05}
+  value_path: result.visible
+  details_paths: {share: result.share, from_floor: result.from_floor}
+ask_hotelier:
+  template_ru: Видно ли «гора Тибидабо» из номеров на стороне «{unit_label}»? С какого этажа?
+  fields: {visible: boolean, from_floor: integer}
+  value_field: visible
+composite_of: []
+query:
+  synonyms_ru: [вид на гора тибидабо, гора тибидабо, видно гора тибидабо]
+  default_op: eq
+  default_value: true

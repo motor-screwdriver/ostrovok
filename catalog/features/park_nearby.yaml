@@ -1,0 +1,32 @@
+code: park_nearby
+title_ru: Парк рядом
+description_ru: Расстояние до ближайшего парка по данным OSM (leisure=park), метры.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {leisure: park}
+    radius_m: 2000
+  value_path: result.distance_m
+  if_none: {value: 2000, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 2000 м»
+  details_paths: {name: result.name}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [рядом парк, парк рядом, рядом с парком, недалеко от парка, погулять в парке, выгулять собаку]
+  default_op: lte
+  default_value: 400

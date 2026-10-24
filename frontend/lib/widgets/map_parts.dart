@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:odin_app/app/theme.dart';
+
+/// Метка отеля: белая «таблетка» с номером; выбранная — синяя и крупнее.
+class MapPin extends StatelessWidget {
+  const MapPin({
+    required this.number,
+    required this.name,
+    required this.focused,
+    super.key,
+    this.onTap,
+  });
+
+  final int number;
+  final String name;
+  final bool focused;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$number. $name',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Center(
+          child: Container(
+            constraints: BoxConstraints(minWidth: focused ? 36 : 30),
+            height: focused ? 32 : 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: focused ? Palette.blue : Palette.surface,
+              borderRadius: Radii.s,
+              border: Border.all(color: focused ? Palette.blue : Palette.line),
+            ),
+            child: Text(
+              '$number',
+              style: numeric(
+                size: focused ? 15 : 13,
+                weight: FontWeight.w700,
+                color: focused ? Colors.white : Palette.blue,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _fullAttribution =
+    '© участники OpenStreetMap · Protomaps · данные: Catastro, ICGC, Ajuntament de Barcelona';
+
+/// Обязательная атрибуция: короткая строка всегда видна, полная — в подсказке и по нажатию.
+class MapAttribution extends StatelessWidget {
+  const MapAttribution({super.key, this.vector = false});
+
+  final bool vector;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: const BoxDecoration(color: Palette.surface, borderRadius: Radii.s),
+              child: Text(
+                '© OpenStreetMap · Protomaps',
+                style: sans(size: 11, color: Palette.ink2),
+              ),
+            ),
+            IconButton(
+              tooltip: _fullAttribution,
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  content: const Text(_fullAttribution),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Закрыть'),
+                    ),
+                  ],
+                ),
+              ),
+              icon: const Icon(Icons.info_outline_rounded, size: 18),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

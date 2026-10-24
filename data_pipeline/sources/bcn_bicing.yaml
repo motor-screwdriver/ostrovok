@@ -1,0 +1,9 @@
+name: bcn_bicing
+url: https://barcelona.publicbikesystem.net/customer/gbfs/v2/en/station_information
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: в реальном времени (станции меняются редко)
+source_version: дата выгрузки
+notes: GBFS station_information; city_points dataset=bicing

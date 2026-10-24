@@ -1,0 +1,333 @@
+{
+ "uid": "odin-sources",
+ "title": "Источники и кэш",
+ "schemaVersion": 39,
+ "version": 2,
+ "refresh": "30s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "tags": [
+  "odin"
+ ],
+ "timezone": "browser",
+ "panels": [
+  {
+   "id": 11,
+   "title": "Наблюдения по источникам (в БД)",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sort_desc(odin_db_observations)",
+     "legendFormat": "{{source}}",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true
+   },
+   "description": "Сколько наблюдений каждый источник записал в БД."
+  },
+  {
+   "id": 12,
+   "title": "Возраст последней загрузки источника",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sort_desc(odin_db_source_age_seconds)",
+     "legendFormat": "{{source}}",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true
+   },
+   "description": "Время с последнего обновления записи в source_versions."
+  },
+  {
+   "id": 13,
+   "title": "Версии источников (source_versions)",
+   "type": "table",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "odin_db_source_version_info",
+     "legendFormat": "",
+     "refId": "A",
+     "instant": true,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true
+   },
+   "description": "Версия набора данных каждого источника."
+  },
+  {
+   "id": 14,
+   "title": "Кэш источников: свежие и истёкшие записи",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (source,state) (odin_db_cache_entries)",
+     "legendFormat": "{{source}} {{state}}",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true
+   },
+   "description": "Записи таблицы source_cache. Истёкшие обновит следующий живой сбор."
+  },
+  {
+   "id": 1,
+   "title": "Запросы к источникам по статусам (rps) (только при живом сборе)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (source,status) (rate(odin_source_requests_total[5m]))",
+     "legendFormat": "{{source}} {{status}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "description": "Только при живом сборе: метрики растут, когда mcp-tools ходит в источники. На демо-данных, собранных пайплайном, панель пуста."
+  },
+  {
+   "id": 2,
+   "title": "p95 задержки источников (за 15 мин; без трафика — с запуска; только при живом сборе)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "(histogram_quantile(0.95, sum by (le,source) (rate(odin_source_latency_seconds_bucket[15m]))) > 0) or histogram_quantile(0.95, sum by (le,source) (odin_source_latency_seconds_bucket))",
+     "legendFormat": "{{source}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {},
+   "description": "Только при живом сборе: метрики растут, когда mcp-tools ходит в источники. На демо-данных, собранных пайплайном, панель пуста."
+  },
+  {
+   "id": 3,
+   "title": "Hit rate кэша (за 15 мин; без трафика — с запуска; только при живом сборе)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "(sum by (source) (rate(odin_cache_hits_total[15m])) / sum by (source) (rate(odin_source_requests_total[15m])) >= 0) or (sum by (source) (odin_cache_hits_total) / sum by (source) (odin_source_requests_total) >= 0)",
+     "legendFormat": "{{source}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "options": {},
+   "description": "Только при живом сборе: метрики растут, когда mcp-tools ходит в источники. На демо-данных, собранных пайплайном, панель пуста."
+  },
+  {
+   "id": 4,
+   "title": "Попадания кэша по слоям (только при живом сборе)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (source,layer) (rate(odin_cache_hits_total[5m]))",
+     "legendFormat": "{{source}} {{layer}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "description": "Только при живом сборе: метрики растут, когда mcp-tools ходит в источники. На демо-данных, собранных пайплайном, панель пуста."
+  },
+  {
+   "id": 5,
+   "title": "Circuit breaker (0 закрыт, 1 полуоткрыт, 2 открыт) (только при живом сборе)",
+   "type": "state-timeline",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "odin_circuit_state",
+     "legendFormat": "{{source}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "description": "Только при живом сборе: метрики растут, когда mcp-tools ходит в источники. На демо-данных, собранных пайплайном, панель пуста."
+  }
+ ],
+ "templating": {
+  "list": []
+ }
+}

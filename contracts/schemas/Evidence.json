@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Evidence.json",
+  "type": "object",
+  "additionalProperties": true,
+  "description": "Доказательство: quote (дословная цитата), url, params (параметры расчёта), record_id",
+  "properties": {
+    "quote": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "record_id": {
+      "type": "string"
+    }
+  },
+  "$defs": {}
+}

@@ -1,0 +1,10 @@
+name: bcn_event
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=agenda-cultural
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежедневно
+source_version: дата загрузки файла (metadata_modified пакета с 2023 года не обновляется, данные живые)
+notes: city_points dataset=event; файл >150 МБ (весь архив) — в БД события, закончившиеся не раньше 30 суток назад. Сервер
+  отдаёт файл медленно (минуты)

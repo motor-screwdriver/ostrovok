@@ -1,0 +1,94 @@
+# Золотой набор извлечения из текстов отелей: фрагмент → значения признаков с ДОСЛОВНОЙ цитатой.
+# quote обязана быть подстрокой text (проверяет tests/contract/test_golden.py). absent — коды, о которых в тексте
+# ничего не сказано (ожидаем, что извлечение их не вернёт). Ловушки: отрицание, чужой объект, неоднозначность.
+cases:
+  - id: ex01
+    text: "Hotel Mar Bella, a 4-star hotel steps from the beach. Enjoy our rooftop terrace with a bar and a heated pool open all year. Breakfast buffet is served daily from 7:30 to 10:30."
+    expected:
+      - {feature_code: pool, value: true, quote: "a heated pool open all year"}
+      - {feature_code: rooftop, value: true, quote: "rooftop terrace with a bar"}
+      - {feature_code: breakfast, value: true, quote: "Breakfast buffet is served daily from 7:30 to 10:30"}
+  - id: ex02
+    text: "Nuestro hotel boutique ofrece 24 habitaciones. Disponemos de piscina en la azotea y desayuno continental incluido en la tarifa."
+    expected:
+      - {feature_code: pool, value: true, quote: "piscina en la azotea"}
+      - {feature_code: breakfast, value: true, quote: "desayuno continental incluido en la tarifa"}
+    absent: [rooftop]
+  - id: ex03
+    text: "Отель расположен в здании 1905 года в стиле каталонского модерна. Завтрак подаётся в зимнем саду с 8 до 11."
+    expected:
+      - {feature_code: breakfast, value: true, quote: "Завтрак подаётся в зимнем саду с 8 до 11"}
+      - {feature_code: building_history, value: "каталонский модерн", quote: "в здании 1905 года в стиле каталонского модерна"}
+    absent: [pool, rooftop]
+  - id: ex04
+    text: "Please note that our hotel does not have a swimming pool. Guests can use the municipal pool two blocks away."
+    expected:
+      - {feature_code: pool, value: false, quote: "our hotel does not have a swimming pool"}
+  - id: ex05
+    text: "The building is a former textile factory from 1890 designed by architect Josep Domenech. The hotel has 60 rooms."
+    expected:
+      - {feature_code: building_history, value: "бывшая текстильная фабрика 1890 года", quote: "a former textile factory from 1890 designed by architect Josep Domenech"}
+    absent: [pool, breakfast, rooftop]
+  - id: ex06
+    text: "Breakfast is not included, but there are many cafes around the corner."
+    expected:
+      - {feature_code: breakfast, value: false, quote: "Breakfast is not included"}
+  - id: ex07
+    text: "Our guests love the terrace on the roof, where we host sunset drinks every evening from May to September."
+    expected:
+      - {feature_code: rooftop, value: true, quote: "the terrace on the roof"}
+    absent: [pool, breakfast]
+  - id: ex08
+    text: "Located in the Gothic Quarter, next to the cathedral. Free Wi-Fi, air conditioning and a 24-hour front desk."
+    expected: []
+    absent: [pool, rooftop, breakfast, building_history]
+  - id: ex09
+    text: "Small pets under 8 kg are welcome for a fee of 15 EUR per night. Late check-in is possible until 2 a.m. with prior notice."
+    expected:
+      - {feature_code: pets_allowed, value: true, quote: "Small pets under 8 kg are welcome for a fee of 15 EUR per night"}
+      - {feature_code: late_checkin, value: true, quote: "Late check-in is possible until 2 a.m. with prior notice"}
+  - id: ex10
+    text: "Pets are not allowed in the hotel. Service dogs are welcome."
+    expected:
+      - {feature_code: pets_allowed, value: false, quote: "Pets are not allowed in the hotel"}
+  - id: ex11
+    text: "Piscina exterior con vistas al mar (solo en verano) y bar en la terraza de la azotea. Desayuno de 8:00 a 11:00 (no incluido)."
+    expected:
+      - {feature_code: pool, value: true, quote: "Piscina exterior con vistas al mar"}
+      - {feature_code: rooftop, value: true, quote: "bar en la terraza de la azotea"}
+      - {feature_code: breakfast, value: true, quote: "Desayuno de 8:00 a 11:00"}
+  - id: ex12
+    text: "Cuna disponible bajo petición. Check-in tardío hasta las 01:00. No admitimos mascotas."
+    expected:
+      - {feature_code: crib_available, value: true, quote: "Cuna disponible bajo petición"}
+      - {feature_code: late_checkin, value: true, quote: "Check-in tardío hasta las 01:00"}
+      - {feature_code: pets_allowed, value: false, quote: "No admitimos mascotas"}
+  - id: ex13
+    text: "Номера с затемняющими шторами и двойными стеклопакетами: на улице шумно, но внутри тихо. Детские кроватки выдаём бесплатно."
+    expected:
+      - {feature_code: blackout_curtains, value: true, quote: "Номера с затемняющими шторами"}
+      - {feature_code: soundproofing, value: true, quote: "двойными стеклопакетами"}
+      - {feature_code: crib_available, value: true, quote: "Детские кроватки выдаём бесплатно"}
+  - id: ex14
+    text: "Welcome to Casa Gracia. Our team will be happy to help you plan your stay. Check availability on our website."
+    expected: []
+    absent: [pool, rooftop, breakfast, pets_allowed, late_checkin]
+  - id: ex15
+    text: "Hotel built in 1928 in Art Deco style, restored in 2015. On the top floor you will find a solarium with panoramic views."
+    expected:
+      - {feature_code: building_history, value: "Art Deco, 1928", quote: "built in 1928 in Art Deco style, restored in 2015"}
+    absent: [pool, breakfast]
+  - id: ex16
+    text: "Wheelchair accessible rooms are available on the ground floor; the lobby has a lift to all floors."
+    expected:
+      - {feature_code: accessible_rooms, value: true, quote: "Wheelchair accessible rooms are available on the ground floor"}
+  - id: ex17
+    text: "The pool of the neighbouring sports club is free for our guests. Hotel breakfast is served in the room on request."
+    expected:
+      - {feature_code: breakfast, value: true, quote: "Hotel breakfast is served in the room on request"}
+    absent: [pool]
+  - id: ex18
+    text: "Kids stay free. A children's cot can be added to any room at no extra charge. We are a quiet hotel in a calm street."
+    expected:
+      - {feature_code: crib_available, value: true, quote: "A children's cot can be added to any room at no extra charge"}
+    absent: [pool, rooftop]

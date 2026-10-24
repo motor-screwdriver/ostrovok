@@ -1,0 +1,29 @@
+code: sunrise_over_sea
+title_ru: Рассвет над морем
+description_ru: >-
+  Виден ли из окон фасада рассвет над морем: азимут восхода по месяцам, открытость горизонта и то, что направление приходится
+  на море. Барселона смотрит на юго-восток, поэтому восточные и южные фасады часто выигрывают. Считается геометрически.
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      from_floor: {type: integer}
+      months: {type: array}
+tool_hints:
+- tool: view.sun_events
+  args: {unit_id: '{unit_id}', event: sunrise}
+  value_path: result.over_sea
+  details_paths: {from_floor: result.from_floor, months: result.months_visible}
+ask_hotelier:
+  template_ru: Виден ли рассвет над морем из номеров на стороне «{unit_label}»? С какого этажа?
+  fields: {visible: boolean, from_floor: integer}
+  value_field: visible
+composite_of: []
+query:
+  synonyms_ru: [рассвет над морем, встретить рассвет, рассвет из окна, восход солнца, sunrise]
+  default_op: eq
+  default_value: true

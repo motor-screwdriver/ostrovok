@@ -1,0 +1,22 @@
+<!-- Сгенерировано docs/scripts/gen.mjs. Не править руками: `make -C docs gen`. -->
+
+| Метод | Путь | Что делает | Коды ответа |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Состояние сервиса и зависимостей | 200, 503 |
+| `GET` | `/api/v1/status` | Состояние источников и MCP-серверов для индикатора деградации в UI | 200 |
+| `POST` | `/api/v1/search` | Поиск свободным текстом | 200, 422, 503 |
+| `GET` | `/api/v1/locations` | Районы и кварталы региона (enum для Query Understanding) | 200 |
+| `GET` | `/api/v1/hotels` | listHotels | 200, 422 |
+| `GET` | `/api/v1/hotels/{hotel_id}` | getHotel | 200, 404, 422 |
+| `GET` | `/api/v1/hotels/{hotel_id}/observations` | listObservations | 200, 404, 422 |
+| `GET` | `/api/v1/compare` | compareHotels | 200, 404, 422 |
+| `GET` | `/api/v1/catalog/features` | listFeatures | 200 |
+| `POST` | `/api/v1/catalog/features` | Новый признак из текстового описания (агент нового признака, асинхронно) | 202, 422 |
+| `GET` | `/api/v1/catalog/features/{code}` | getFeature | 200, 404 |
+| `GET` | `/api/v1/catalog/requests/{request_id}` | Прогресс создания и расчёта нового признака | 200, 404 |
+| `GET` | `/api/v1/hotelier/hotels` | Отели для выбора в демо-кабинете (с числом открытых вопросов) | 200 |
+| `GET` | `/api/v1/hotelier/{hotel_id}/questions` | listQuestions | 200, 404, 422 |
+| `GET` | `/api/v1/hotelier/questions/{question_id}` | getQuestion | 200, 404, 422 |
+| `POST` | `/api/v1/hotelier/questions/{question_id}/answer` | answerQuestion | 202, 404, 409, 422 |
+| `GET` | `/api/v1/hotelier/{hotel_id}/facts` | Что система знает об отеле | 200, 404, 422 |
+| `POST` | `/api/v1/hotelier/{hotel_id}/facts/{feature_code}` | Отельер подтверждает или исправляет значение (становится наблюдением hotelier) | 202, 404, 409, 422 |

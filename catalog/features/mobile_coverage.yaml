@@ -1,0 +1,26 @@
+code: mobile_coverage
+title_ru: Мобильная связь 4G/5G
+description_ru: >-
+  Сколько вышек 4G (LTE) в радиусе 500 м от отеля по данным OpenCellID; отдельно считается 5G. Нужен бесплатный ключ OpenCellID,
+  без ключа значение остаётся неизвестным.
+group: connectivity
+level: hotel
+ttl_days: 180
+value_schema:
+  type: integer
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      nr: {type: integer}
+tool_hints:
+- tool: city.cell_coverage
+  args: {unit_id: '{unit_id}', radius_m: 500}
+  value_path: result.lte
+  details_paths: {nr: result.nr}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [хорошая связь, ловит сеть, мобильный интернет, 4g, 5g, связь]
+  default_op: gte
+  default_value: 3

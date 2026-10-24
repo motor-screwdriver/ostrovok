@@ -1,0 +1,9 @@
+name: open_meteo
+url: https://open-meteo.com/en/docs
+license: CC BY 4.0 (данные Open-Meteo; бесплатный API только для некоммерческого использования)
+attribution: Open-Meteo.com; качество воздуха — Copernicus Atmosphere Monitoring Service (CAMS)
+key_required: false
+limits: без ключа, лимит около 10 000 запросов в сутки; при превышении 429 (в прогоне источник отвечал rate_limited); mcp-tools держит 5 запросов/с (архив и море — 1/с)
+update_frequency: воздух — почасово (кэш 1 час); архив климата и температура моря — кэш 90 дней
+source_version: дата ответа
+notes: 'Три эндпоинта в env-mcp: air-quality-api (european_aqi и загрязнители CAMS для air_quality), archive-api (климат за 10 лет), marine-api (температура моря для warm_sea_months). Живой API, пайплайн не скачивает наборы целиком'

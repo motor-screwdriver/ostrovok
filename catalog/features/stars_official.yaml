@@ -1,0 +1,31 @@
+code: stars_official
+title_ru: Звёзды (официально)
+description_ru: >-
+  Официальная категория отеля в звёздах из реестра туризма Каталонии; сверяется с тегом OSM stars. Расхождение — конфликт.
+group: building
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      category: {type: string}
+tool_hints:
+- tool: knowledge.registry_record
+  args: {unit_id: '{unit_id}'}
+  value_path: result.stars
+  details_paths: {category: result.category}
+- tool: knowledge.hotel_tags
+  args:
+    unit_id: '{unit_id}'
+    keys: [stars]
+  value_path: result.tags.stars
+  transform: num
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [пять звёзд, 4 звезды, звёзд, звездность, категория отеля]
+  default_op: gte
+  default_value: 4

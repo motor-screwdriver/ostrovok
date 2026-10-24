@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SearchResult.json",
+  "type": "object",
+  "required": [
+    "hotel",
+    "score",
+    "matches",
+    "explanation"
+  ],
+  "properties": {
+    "hotel": {
+      "$ref": "#/$defs/HotelSummary"
+    },
+    "score": {
+      "type": "number"
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeatureMatch"
+      }
+    },
+    "explanation": {
+      "$ref": "#/$defs/Explanation"
+    }
+  },
+  "$defs": {
+    "Explanation": {
+      "type": "object",
+      "required": [
+        "text",
+        "sentences",
+        "generated_by"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExplanationSentence"
+          }
+        },
+        "generated_by": {
+          "type": "string",
+          "enum": [
+            "llm",
+            "cassette",
+            "template"
+          ]
+        }
+      }
+    },
+    "ExplanationSentence": {
+      "type": "object",
+      "required": [
+        "text",
+        "observation_ids"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "observation_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    "FeatureMatch": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title",
+        "status",
+        "confidence",
+        "observation_ids"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "match",
+            "mismatch",
+            "unknown",
+            "conflict"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "description": "true для must-условий"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Единицы значения"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "unit_label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Например: западный фасад, с 5-го этажа"
+        },
+        "observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    "HotelSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "district": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "photo_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stars": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

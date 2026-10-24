@@ -1,0 +1,22 @@
+code: green_shade
+title_ru: Зелень и тень на улицах
+description_ru: 'Плотность деревьев (OSM natural=tree) на км² в радиусе 150 м: больше деревьев — больше тени летом.'
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema: {type: number, unit: 1/km2, tolerance: 200, higher_is_better: true}
+tool_hints:
+- tool: geo.density
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {natural: tree}
+    radius_m: 150
+  value_path: result.per_km2
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [тенистая улица, много деревьев, зелёный район, тень летом, зелень]
+  default_op: gte
+  default_value: 1500

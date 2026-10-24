@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Unit.json",
+  "type": "object",
+  "required": [
+    "id",
+    "level",
+    "label"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "hotel",
+        "facade",
+        "floor_band",
+        "room"
+      ]
+    },
+    "label": {
+      "type": "string"
+    },
+    "facade_side": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        null
+      ]
+    },
+    "azimuth_deg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "floor_from": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "floor_to": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

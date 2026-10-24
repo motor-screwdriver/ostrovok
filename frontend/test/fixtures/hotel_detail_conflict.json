@@ -1,0 +1,551 @@
+{
+  "hotel": {
+    "id": "5e5a4f77-d655-55a8-b906-ca026a14a3eb",
+    "name": "Hotel 1898",
+    "lat": 41.3823,
+    "lon": 2.1716,
+    "address": "La Rambla, 109",
+    "district": "Ciutat Vella",
+    "photo_url": null,
+    "stars": 4
+  },
+  "website": "https://example.org/1898",
+  "units": [
+    {
+      "id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+      "level": "hotel",
+      "label": "отель целиком",
+      "facade_side": null,
+      "azimuth_deg": null,
+      "floor_from": null,
+      "floor_to": null
+    },
+    {
+      "id": "43d8780f-fea6-528d-9dac-e7509e825236",
+      "level": "facade",
+      "label": "восточный фасад (Рамбла)",
+      "facade_side": "E",
+      "azimuth_deg": 95,
+      "floor_from": 1,
+      "floor_to": 8
+    },
+    {
+      "id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+      "level": "facade",
+      "label": "западный фасад (двор)",
+      "facade_side": "W",
+      "azimuth_deg": 275,
+      "floor_from": 1,
+      "floor_to": 8
+    }
+  ],
+  "features": [
+    {
+      "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+      "feature_code": "sea_view",
+      "value": false,
+      "details": {
+        "share": 0.0,
+        "from_floor": null
+      },
+      "confidence": 0.82,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "874af519-55a7-5924-aef1-080351e7778c"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Вид на море",
+      "group": "view_light",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "восточный фасад (Рамбла)",
+      "observations": [
+        {
+          "id": "874af519-55a7-5924-aef1-080351e7778c",
+          "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+          "feature_code": "sea_view",
+          "value": false,
+          "details": {
+            "share": 0.0,
+            "from_floor": null
+          },
+          "source": "dsm_view",
+          "source_version": "2026.10",
+          "method": "geo_compute",
+          "confidence": 0.82,
+          "evidence": {
+            "params": {
+              "sector_deg": 120,
+              "min_share": 0.05,
+              "dsm": "ICGC 0.5 m",
+              "rays": 241
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+      "feature_code": "sunset_view",
+      "value": false,
+      "details": {
+        "from_floor": null,
+        "months": [],
+        "over_sea": false
+      },
+      "confidence": 0.8,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "3816e394-345a-5bb3-ad96-69254091f70b"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Закат из окна",
+      "group": "view_light",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "восточный фасад (Рамбла)",
+      "observations": [
+        {
+          "id": "3816e394-345a-5bb3-ad96-69254091f70b",
+          "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+          "feature_code": "sunset_view",
+          "value": false,
+          "details": {
+            "from_floor": null,
+            "months": [],
+            "over_sea": false
+          },
+          "source": "dsm_view",
+          "source_version": "2026.10",
+          "method": "geo_compute",
+          "confidence": 0.8,
+          "evidence": {
+            "params": {
+              "azimuth_jun": 302.4,
+              "azimuth_dec": 238.1,
+              "horizon_clear_deg": 2.1
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+      "feature_code": "quiet_side",
+      "value": false,
+      "details": {
+        "db": 68
+      },
+      "confidence": 0.9,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "a7e7a821-a004-5d16-8a25-6d1e89046935"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Тихая сторона",
+      "group": "noise",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "восточный фасад (Рамбла)",
+      "observations": [
+        {
+          "id": "a7e7a821-a004-5d16-8a25-6d1e89046935",
+          "unit_id": "43d8780f-fea6-528d-9dac-e7509e825236",
+          "feature_code": "quiet_side",
+          "value": false,
+          "details": {
+            "db": 68
+          },
+          "source": "bcn_noise_map",
+          "source_version": "2026.10",
+          "method": "official_dataset",
+          "confidence": 0.9,
+          "evidence": {
+            "record_id": "MES-2022-10619",
+            "url": "https://opendata-ajuntament.barcelona.cat/data/ca/dataset/mapa-estrategic-soroll",
+            "params": {
+              "period": "Ln",
+              "layer": "total"
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+      "feature_code": "sea_view",
+      "value": false,
+      "details": {
+        "share": 0.0,
+        "from_floor": null
+      },
+      "confidence": 0.82,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "9a848d66-5789-55bd-9bf4-6e624834c0b0"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Вид на море",
+      "group": "view_light",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "западный фасад (двор)",
+      "observations": [
+        {
+          "id": "9a848d66-5789-55bd-9bf4-6e624834c0b0",
+          "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+          "feature_code": "sea_view",
+          "value": false,
+          "details": {
+            "share": 0.0,
+            "from_floor": null
+          },
+          "source": "dsm_view",
+          "source_version": "2026.10",
+          "method": "geo_compute",
+          "confidence": 0.82,
+          "evidence": {
+            "params": {
+              "sector_deg": 120,
+              "min_share": 0.05,
+              "dsm": "ICGC 0.5 m",
+              "rays": 241
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+      "feature_code": "sunset_view",
+      "value": true,
+      "details": {
+        "from_floor": 6,
+        "months": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "over_sea": false
+      },
+      "confidence": 0.8,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "924d9046-645a-5e3b-b678-c7d1e0febbaa"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Закат из окна",
+      "group": "view_light",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "западный фасад (двор)",
+      "observations": [
+        {
+          "id": "924d9046-645a-5e3b-b678-c7d1e0febbaa",
+          "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+          "feature_code": "sunset_view",
+          "value": true,
+          "details": {
+            "from_floor": 6,
+            "months": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "over_sea": false
+          },
+          "source": "dsm_view",
+          "source_version": "2026.10",
+          "method": "geo_compute",
+          "confidence": 0.8,
+          "evidence": {
+            "params": {
+              "azimuth_jun": 302.4,
+              "azimuth_dec": 238.1,
+              "horizon_clear_deg": 2.1
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+      "feature_code": "quiet_side",
+      "value": true,
+      "details": {
+        "db": 46
+      },
+      "confidence": 0.9,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "6d7f8f2d-c320-58d7-8145-db71798409ce"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Тихая сторона",
+      "group": "noise",
+      "level": "facade",
+      "value_unit": null,
+      "unit_label": "западный фасад (двор)",
+      "observations": [
+        {
+          "id": "6d7f8f2d-c320-58d7-8145-db71798409ce",
+          "unit_id": "ce8634a1-e43d-5fe6-b473-943761b7abad",
+          "feature_code": "quiet_side",
+          "value": true,
+          "details": {
+            "db": 46
+          },
+          "source": "bcn_noise_map",
+          "source_version": "2026.10",
+          "method": "official_dataset",
+          "confidence": 0.9,
+          "evidence": {
+            "record_id": "MES-2022-11285",
+            "url": "https://opendata-ajuntament.barcelona.cat/data/ca/dataset/mapa-estrategic-soroll",
+            "params": {
+              "period": "Ln",
+              "layer": "total"
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+      "feature_code": "walk_to_beach",
+      "value": 19,
+      "details": {
+        "distance_m": 1520,
+        "ascend_m": 2,
+        "crosses_major_road": false,
+        "beach": "Platja de Sant Sebastià"
+      },
+      "confidence": 0.85,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "20ba6db2-5f27-55db-8eba-a4f37063a80f"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Пешком до пляжа",
+      "group": "access",
+      "level": "hotel",
+      "value_unit": "min",
+      "unit_label": "отель целиком",
+      "observations": [
+        {
+          "id": "20ba6db2-5f27-55db-8eba-a4f37063a80f",
+          "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+          "feature_code": "walk_to_beach",
+          "value": 19,
+          "details": {
+            "distance_m": 1520,
+            "ascend_m": 2,
+            "crosses_major_road": false,
+            "beach": "Platja de Sant Sebastià"
+          },
+          "source": "graphhopper",
+          "source_version": "2026.10",
+          "method": "geo_compute",
+          "confidence": 0.85,
+          "evidence": {
+            "params": {
+              "profile": "foot",
+              "elevation": true
+            }
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+      "feature_code": "air_quality",
+      "value": 38,
+      "details": {
+        "category": "удовлетворительно",
+        "station": "Barcelona (Poblenou)"
+      },
+      "confidence": 0.88,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "3178607b-abd3-599a-903b-c85703d9acac"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Качество воздуха",
+      "group": "environment",
+      "level": "hotel",
+      "value_unit": "EAQI",
+      "unit_label": "отель целиком",
+      "observations": [
+        {
+          "id": "3178607b-abd3-599a-903b-c85703d9acac",
+          "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+          "feature_code": "air_quality",
+          "value": 38,
+          "details": {
+            "category": "удовлетворительно",
+            "station": "Barcelona (Poblenou)"
+          },
+          "source": "xvpca",
+          "source_version": "2026.10",
+          "method": "official_dataset",
+          "confidence": 0.88,
+          "evidence": {
+            "record_id": "08019004",
+            "url": "https://analisi.transparenciacatalunya.cat"
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    },
+    {
+      "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+      "feature_code": "pets_allowed",
+      "value": null,
+      "details": null,
+      "confidence": 0.0,
+      "status": "unknown",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Можно с питомцами",
+      "group": "hotelier",
+      "level": "hotel",
+      "value_unit": null,
+      "unit_label": "отель целиком",
+      "observations": []
+    },
+    {
+      "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+      "feature_code": "stars",
+      "value": 4,
+      "details": null,
+      "confidence": 0.62,
+      "status": "conflict",
+      "has_conflict": true,
+      "conflict": {
+        "values": [
+          {
+            "value": 4,
+            "source": "tourism_registry",
+            "method": "official_dataset",
+            "confidence": 0.9,
+            "observation_id": "b144739c-0054-50f6-aa07-1589dc9b529e"
+          },
+          {
+            "value": 3,
+            "source": "osm",
+            "method": "osm_tag",
+            "confidence": 0.6,
+            "observation_id": "0fc7fb5c-c5c9-5a06-9f12-637d35d5e9b1"
+          }
+        ],
+        "question_id": "15b834bf-aaf1-5968-a33d-46d25d546c08"
+      },
+      "observation_ids": [
+        "b144739c-0054-50f6-aa07-1589dc9b529e",
+        "0fc7fb5c-c5c9-5a06-9f12-637d35d5e9b1"
+      ],
+      "next_check_at": "2027-10-20T03:12:00Z",
+      "version": 3,
+      "updated_at": "2026-10-20T03:12:00Z",
+      "title": "Звёздность",
+      "group": "building",
+      "level": "hotel",
+      "value_unit": "★",
+      "unit_label": "отель целиком",
+      "observations": [
+        {
+          "id": "b144739c-0054-50f6-aa07-1589dc9b529e",
+          "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+          "feature_code": "stars",
+          "value": 4,
+          "details": null,
+          "source": "tourism_registry",
+          "source_version": "2026.10",
+          "method": "official_dataset",
+          "confidence": 0.9,
+          "evidence": {
+            "record_id": "HB-004512",
+            "url": "https://empresaiturisme.gencat.cat"
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        },
+        {
+          "id": "0fc7fb5c-c5c9-5a06-9f12-637d35d5e9b1",
+          "unit_id": "8e153b6f-485f-516d-8e95-6d321bbf9681",
+          "feature_code": "stars",
+          "value": 3,
+          "details": null,
+          "source": "osm",
+          "source_version": "2026.10",
+          "method": "osm_tag",
+          "confidence": 0.6,
+          "evidence": {
+            "params": {
+              "tag": "stars=3"
+            },
+            "url": "https://www.openstreetmap.org/way/43216789"
+          },
+          "observed_at": "2026-10-20T03:12:00Z"
+        }
+      ]
+    }
+  ],
+  "media": [],
+  "sources": [
+    {
+      "source": "osm",
+      "id": "way/43216789"
+    },
+    {
+      "source": "tourism_registry",
+      "id": "HB-004512"
+    }
+  ]
+}

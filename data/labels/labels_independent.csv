@@ -1,0 +1,8 @@
+hotel_id,unit,feature_code,true_value,label_source,needs_human_check,origin
+00608fc9-00bb-5939-b527-9e7f3e5724f5,hotel,floors,22,wikidata_p1101,false,independent
+0707352f-43f3-564e-b014-995a63d104f2,hotel,floors,26,wikidata_p1101,false,independent
+5d2b81df-38cc-5dad-ac0d-39d515ae9750,hotel,floors,22,wikidata_p1101,false,independent
+8e9e4a94-826f-5913-8650-0148d021d8f2,hotel,floors,44,wikidata_p1101,false,independent
+a120a1d9-aabb-5348-86e8-16cdabc45a1c,hotel,floors,23,wikidata_p1101,false,independent
+cf42049f-729c-51ca-aa1f-1576297fdaf3,hotel,floors,14,wikidata_p1101,false,independent
+fbc9eca5-0eed-5517-a102-81af5bc2977b,hotel,floors,25,wikidata_p1101,false,independent

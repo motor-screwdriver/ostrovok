@@ -1,0 +1,34 @@
+code: quiet_side
+title_ru: Тихая сторона
+description_ru: >
+  Тихо ли ночью у этого фасада. Главный источник — официальная стратегическая карта шума Барселоны по
+  фасадам (уровень Ln, ночь): тихо, если меньше 50 дБ(A). Второй источник — оценка по OSM: класс
+  ближайших дорог, железная дорога, бары и клубы рядом. Расхождение источников — конфликт.
+group: noise
+level: facade
+ttl_days: 730
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      db: {type: [number, "null"], description: уровень шума ночью, дБ(A)}
+tool_hints:
+  - tool: noise.facade_noise
+    args: {unit_id: "{unit_id}", period: ln, layer: total}
+    value_path: result.quiet
+    details_paths: {db: result.db, band: result.band}
+  - tool: noise.noise_proxy
+    args: {unit_id: "{unit_id}"}
+    value_path: result.quiet
+    details_paths: {db: result.db_estimate, nearest_major_road_m: result.nearest_major_road_m}
+ask_hotelier:
+  template_ru: "Насколько тихо ночью в номерах на стороне «{unit_label}»? Слышно ли улицу при закрытых окнах?"
+  fields: {quiet: boolean, note: string}
+  value_field: quiet
+query:
+  synonyms_ru: [тихий, тихо, тихий номер, тишина, спокойно, спокойный, не у дороги, без шума, quiet, не шумный, выспаться,
+    не у главной дороги, не у дороги, не на дороге, не рядом с дорогой, подальше от дороги, вдали от дороги, не у трассы, не у шоссе,
+    не у магистрали, не на шумной улице]
+  default_op: eq
+  default_value: true

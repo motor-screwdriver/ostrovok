@@ -1,0 +1,35 @@
+# infra/
+
+Всё, что поднимает `docker compose` (корневой `docker-compose.yml`). Профили: `core` (демо), `full` (+ OpenTripPlanner).
+Порты и переменные: [PORTS.md](PORTS.md).
+
+## Сервисы и их файлы
+- `docker/python.Dockerfile` — один образ на Python-модуль (`MODULE=backend|agents|mcp_tools`), нужен `uv.lock`.
+- `postgres/initdb/20-restore-demo.sh` — при первом старте пустого тома делает `pg_restore` из `data/demo/odin.dump`
+  (нет дампа — пропускает; файл не `PGDMP`, например указатель Git LFS, — падает с понятной ошибкой). Затем `migrate` доводит схему до head. Образ `imresamu/postgis` (arm64; `postgis/postgis` только amd64).
+  Сброс: `docker compose down -v`.
+- `graphhopper/` — GraphHopper 11 (образ `israelhikingmap/graphhopper`, есть arm64). `config.yml`: профили foot (с высотами,
+  custom model `foot_elevation`) и car, изохроны, encoded values для path details (`road_class`, `road_environment`).
+  Граф строится из `data/demo/osm/barcelona.osm.pbf` при первом старте (~1 мин) в томе `gh-data`; смена PBF/конфига — пересборка
+  автоматически (`entrypoint.sh`). Высоты Copernicus GLO-30 (skadi): тайлы `data/demo/graphhopper/skadi/N41E00{1,2}.hgt.gz` кладутся в кэш, импорт офлайн (паромы из клипа PBF вырезаны).
+  Проверка: `curl 'localhost:8989/route?profile=foot&point=41.4036,2.1744&point=41.4145,2.1527&elevation=true&details=road_class'`.
+- `otp/` — OpenTripPlanner 2.6, профиль `full`. GTFS: открытый FGC (`otp/fetch-gtfs.sh` -> `infra/.cache/gtfs/fgc.zip`; Renfe
+  по прежней ссылке отдаёт 404, TMB требует ключ). Граф строится на каждом старте (~2 мин, до 3 ГБ), GraphQL: `/otp/gtfs/v1`.
+- `tiles/` — nginx раздаёт `data/demo/tiles/*.pmtiles` по `/tiles/<имя>.pmtiles` (Range + CORS). Стиль карты — в
+  `tiles/tileserver/light.json` (сервис `basemap`, :8083). Память `basemap` держат пулы рендереров tileserver-gl:
+  в `tileserver/config.json` они урезаны (`min/maxRendererPoolSizes`), по умолчанию 14 рендереров занимают ~700 МиБ.
+- `web/` — nginx: статика Flutter + прокси `/api/`, `/health` -> api, `/tiles/`, `/basemap/`. Два пути сборки образа (`WEB_TARGET`):
+  `prebuilt` — локальный `make -C frontend build-web` и `WEB_DIST=frontend/build/web`; `built` — стадия сборки (debian + Flutter из git-тега 3.47.7)
+  собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Кэш: всё `no-cache` (ETag), имена файлов Flutter не хэшируются.
+- `check-data.sh` — `make check-data`: файлы `data/demo` из Git LFS не указатели. `smoke.sh` — `make smoke`: 5 примеров-чипов через `/api/v1/search`.
+- docs — собирается `docs/Dockerfile` (контекст `docs/`).
+- `prometheus/prometheus.yml` — scrape api, worker, mcp-tools и `eval-metrics` (node-exporter с textfile-коллектором на
+  `data/labels/*.prom`: метрики `odin_eval_accuracy_ratio{kind}`, `odin_eval_labels_total{kind}`, `odin_eval_covered_total{kind}` (kind: `independent` —
+  главная, может быть пустой; `same_source` — самопроверка; `estimate`; `synthetic`), `odin_eval_coverage_ratio`,
+  `odin_eval_conflict_ratio`, `odin_eval_hotelier_question_ratio`).
+- `grafana/` — datasource и дашборды подхватываются из `provisioning/` и `dashboards/*.json` без ручной настройки.
+
+## Как добавить
+- Дашборд: положите JSON в `grafana/dashboards/` (datasource `{"type":"prometheus","uid":"prometheus"}`), перезапуск не нужен (подхват ~30 с).
+- Сервис: блок в `docker-compose.yml` с `profiles`, `healthcheck`, `restart: unless-stopped`, `mem_limit`; порт — в PORTS.md, привязка `${BIND_ADDR:-127.0.0.1}:порт:порт`.
+- Нативные healthcheck для nginx/alpine используют `127.0.0.1`, не `localhost` (IPv6).

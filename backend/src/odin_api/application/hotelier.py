@@ -1,0 +1,73 @@
+"""Кабинет отельера: вопросы, ответы, факты, подтверждение/исправление значения."""
+
+import re
+from typing import Any
+
+from odin_common.clock import Clock
+
+from odin_api.application.errors import InvalidInput, NotFound, VersionConflict
+from odin_api.application.ports import HotelierStore, HotelStore, Json
+
+CODE = re.compile(r"^[a-z][a-z0-9_]{2,47}$")
+
+
+class HotelierService:
+    def __init__(self, store: HotelierStore, hotels: HotelStore, clock: Clock) -> None:
+        self.store, self.hotels, self.clock = store, hotels, clock
+
+    async def hotel_list(self) -> list[Json]:
+        return await self.store.hotels()
+
+    async def questions(self, hotel_id: str, status: str | None) -> list[Json]:
+        await self._hotel(hotel_id)
+        return await self.store.questions(hotel_id, status)
+
+    async def question(self, question_id: str) -> Json:
+        found = await self.store.question(question_id)
+        if found is None:
+            raise NotFound("Вопрос не найден", {"question_id": question_id})
+        return found
+
+    async def answer(self, question_id: str, text: str) -> Json:
+        result = await self.store.answer(question_id, text.strip(), self.clock.now())
+        if result == "missing":
+            raise NotFound("Вопрос не найден", {"question_id": question_id})
+        if isinstance(result, str):  # статус вопроса, который уже нельзя отвечать
+            raise VersionConflict("На этот вопрос уже ответили или он закрыт", {"status": result})
+        return result
+
+    async def facts(self, hotel_id: str) -> list[Json]:
+        await self._hotel(hotel_id)
+        views = await self.hotels.feature_views([hotel_id])
+        return [{k: v for k, v in view.items() if k != "hotel_id"} for view in views]
+
+    async def review(self, hotel_id: str, code: str, body: dict[str, Any]) -> Json:
+        await self._hotel(hotel_id)
+        if not CODE.match(code):
+            raise NotFound("Признак не найден", {"feature_code": code})
+        if body["action"] == "correct" and body.get("value") is None and not (body.get("text") or "").strip():
+            raise InvalidInput("Для исправления укажите значение или текст")
+        row = await self.store.fact_row(hotel_id, code, body.get("unit_id"))
+        if row is None:
+            raise NotFound("У отеля нет такого факта", {"feature_code": code})
+        if isinstance(row, str):
+            raise InvalidInput("У отеля несколько юнитов с этим признаком: укажите unit_id", {"feature_code": code})
+        if row["version"] != body["expected_version"]:
+            raise VersionConflict(
+                "Значение изменилось с момента чтения, обновите страницу",
+                {"current_version": row["version"], "expected_version": body["expected_version"]},
+            )
+        payload = {
+            "hotel_id": hotel_id,
+            "feature_code": code,
+            "unit_id": row["unit_id"],
+            "action": body["action"],
+            "value": body.get("value"),
+            "text": body.get("text"),
+            "expected_version": row["version"],
+        }
+        return {"status": "accepted", "job_id": await self.store.enqueue_review(payload)}
+
+    async def _hotel(self, hotel_id: str) -> None:
+        if not await self.store.hotel_exists(hotel_id):
+            raise NotFound("Отель не найден", {"hotel_id": hotel_id})

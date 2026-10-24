@@ -1,0 +1,9 @@
+name: bcn_districts
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=20170706-districtes-barris
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: по необходимости
+source_version: metadata_modified пакета
+notes: Геометрия в ETRS89 (EPSG:25831)

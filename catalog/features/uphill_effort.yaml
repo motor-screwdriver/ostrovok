@@ -1,0 +1,21 @@
+code: uphill_effort
+title_ru: Подъём по дороге в отель
+description_ru: >-
+  Набор высоты на пешем маршруте от площади Каталунья до отеля, метры: насколько придётся идти в гору. Важно для гостей
+  с чемоданами, коляской или проблемами с коленями.
+group: access
+level: hotel
+ttl_days: 365
+value_schema: {type: number, unit: m, tolerance: 5, higher_is_better: false}
+tool_hints:
+- tool: route.walk_route
+  args:
+    unit_id: '{unit_id}'
+    to: {lat: 41.387, lon: 2.1701}
+  value_path: result.ascend_m
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [без подъёма, ровная дорога, не в гору, без горки, без горок]
+  default_op: lte
+  default_value: 15

@@ -1,0 +1,17 @@
+code: landmark_view
+title_ru: Вид на достопримечательность
+description_ru: >-
+  Виден ли из окон отеля хотя бы один из ориентиров: Саграда Фамилия, холм Монжуик, гора Тибидабо. Составной признак
+  поверх sagrada_familia_view, montjuic_view и tibidabo_view; достаточно любого одного ориентира. По конкретному
+  ориентиру ищите отдельные признаки.
+group: composite
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier: null
+composite_of: [sagrada_familia_view, montjuic_view, tibidabo_view]
+query:
+  synonyms_ru: [вид на достопримечательность, вид на достопримечательности, вид на ориентир, виды на город, вид на город с высоты]
+  default_op: eq
+  default_value: true

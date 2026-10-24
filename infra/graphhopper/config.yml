@@ -1,0 +1,61 @@
+# GraphHopper 11: пешком с высотами (foot), на машине (car), изохроны (/isochrone).
+# Граф строится один раз при первом старте (entrypoint.sh) и живёт в томе gh-data.
+graphhopper:
+  datareader.file: ""
+  graph.location: /gh/graph-cache
+
+  profiles:
+    - name: foot
+      custom_model_files: [foot.json, foot_elevation.json]
+    - name: car
+      custom_model_files: [car.json]
+
+  # CH — быстрые обычные запросы; LM для foot — запросы с ch.disable=true и своим custom_model.
+  profiles_ch:
+    - profile: car
+    - profile: foot
+  profiles_lm:
+    - profile: foot
+
+  # road_class/road_environment/max_speed нужны для path details («пересекает ли магистраль»).
+  graph.encoded_values: >-
+    car_access, car_average_speed, road_access, foot_access, foot_priority, foot_average_speed,
+    foot_road_access, hike_rating, average_slope, road_class, road_class_link, road_environment,
+    max_speed, surface, lanes, country, mtb_rating
+
+  # Высоты Copernicus GLO-30 (30 м, как DSM вида) в формате SRTMGL1/skadi. Тайлы N41E001/N41E002
+  # лежат в data/demo/graphhopper/skadi и копируются entrypoint.sh в cache_dir: импорт идёт без сети. Паромы из клипа
+  # PBF вырезаны (odin_data clip_pbf), иначе GH полез бы за тайлами по всему Средиземноморью.
+  graph.elevation.provider: skadi
+  graph.elevation.cache_dir: /gh/skadi
+  graph.elevation.interpolate: bilinear
+  graph.elevation.edge_smoothing: moving_average
+  graph.elevation.long_edge_sampling_distance: 60
+  graph.elevation.way_point_max_distance: 10
+
+  import.osm.ignored_highways: ""   # foot нужны footway/path/steps
+  prepare.min_network_size: 200
+  prepare.subnetworks.threads: 1
+  routing.snap_preventions_default: tunnel, bridge, ferry
+  routing.non_ch.max_waypoint_distance: 100000
+  routing.max_visited_nodes: 2000000
+  graph.dataaccess.default_type: RAM_STORE
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+      max_request_header_size: 50k
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 0.0.0.0
+
+logging:
+  appenders:
+    - type: console
+      time_zone: UTC
+      log_format: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %logger{36} - %msg%n"

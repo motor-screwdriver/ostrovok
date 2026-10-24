@@ -1,0 +1,9 @@
+name: bcn_air_station
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=qualitat-aire-estacions-bcn
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежегодно
+source_version: metadata_modified пакета
+notes: city_points dataset=air_station (станции XVPCA в Барселоне; показания берёт env-mcp онлайн)

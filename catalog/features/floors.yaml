@@ -1,0 +1,29 @@
+code: floors
+title_ru: Этажность здания
+description_ru: >-
+  Сколько надземных этажей в здании: кадастр Catastro (официально) и тег OSM building:levels. Расхождение больше допуска
+  — конфликт; от этажности зависят расчёты вида и света.
+group: building
+level: hotel
+ttl_days: 730
+value_schema:
+  type: integer
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      height_m: {type: number}
+tool_hints:
+- tool: knowledge.building_facts
+  args: {unit_id: '{unit_id}', source: catastro}
+  value_path: result.floors_above
+  details_paths: {height_m: result.height_m}
+- tool: knowledge.building_facts
+  args: {unit_id: '{unit_id}', source: osm}
+  value_path: result.floors_above
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [высокое здание, много этажей, высотка, этажность]
+  default_op: gte
+  default_value: 6

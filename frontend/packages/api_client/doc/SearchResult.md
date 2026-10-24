@@ -1,0 +1,18 @@
+# odin_api.model.SearchResult
+
+## Load the model package
+```dart
+import 'package:odin_api/api.dart';
+```
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**hotel** | [**HotelSummary**](HotelSummary.md) |  | 
+**score** | **num** |  | 
+**matches** | [**BuiltList&lt;FeatureMatch&gt;**](FeatureMatch.md) |  | 
+**explanation** | [**Explanation**](Explanation.md) |  | 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

@@ -1,0 +1,10 @@
+name: osm_trees
+url: https://download.geofabrik.de/europe/spain/cataluna-latest.osm.pbf
+license: ODbL 1.0
+attribution: © OpenStreetMap contributors
+key_required: false
+limits: берётся из того же PBF, что osm_geofabrik
+update_frequency: ежедневно
+source_version: дата снимка Geofabrik (source_versions.osm)
+notes: узлы natural=tree -> osm_features kind=tree (~155 тыс. в Барселоне, импорт городского дерева в OSM); этап trees
+  аддитивен (трогает только kind=tree). Читает green_shade через geo.density (layer osm, tags natural=tree)

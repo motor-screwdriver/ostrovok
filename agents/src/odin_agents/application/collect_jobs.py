@@ -1,0 +1,133 @@
+"""Задачи collect и verify."""
+
+from typing import Any
+
+import structlog
+from odin_common.catalog import FeatureSpec, ToolHint
+
+from odin_agents.application.collect import run_plan
+from odin_agents.application.context import PRIORITY_COLLECT, Ctx
+from odin_agents.application.plan import make_plan
+from odin_agents.application.ports import DeadLetter, Job, Repo, Retry
+from odin_agents.domain.fold import Folded, fold
+from odin_agents.domain.transforms import value_changed
+from odin_agents.metrics import HOTELIER_QUESTIONS, OBSERVATIONS, VERIFY_OUTCOMES
+
+log = structlog.get_logger()
+
+
+async def ensure_plan(ctx: Ctx, spec: FeatureSpec) -> list[ToolHint]:
+    """План кэшируется в features.plan по spec_version: LLM планирует один раз на признак."""
+    async with ctx.uow() as repo:
+        cached = await repo.get_plan(spec.code, spec.version)
+    if cached is not None:
+        return [ToolHint.model_validate(s) for s in cached]
+    steps, by = await make_plan(spec, ctx.tools, ctx.llm, ctx.limits.budget())
+    async with ctx.uow() as repo:
+        await repo.save_plan(spec.code, spec.version, [s.model_dump() for s in steps])
+    log.info("plan_cached", feature_code=spec.code, by=by, steps=len(steps))
+    return steps
+
+
+async def enqueue_verify(repo: Repo, unit_id: str, code: str) -> None:
+    last = await repo.last_observation_at(unit_id, code)
+    await repo.enqueue("verify", {"unit_id": unit_id, "feature_code": code}, f"verify:{unit_id}:{code}:{last}")
+
+
+async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
+    unit_id, code = job.payload["unit_id"], job.payload["feature_code"]
+    async with ctx.uow() as repo:
+        spec, unit = await repo.get_spec(code), await repo.get_unit(unit_id)
+        if spec is None or unit is None:
+            raise DeadLetter(f"нет признака {code} или юнита {unit_id}")
+        if spec.composite_of:
+            refresh = job.payload.get("refresh", "")  # актуализация пересчитывает составной признак заново
+            key = f"composite:{unit_id}:{code}:{await repo.last_observation_at(unit_id, code)}:{refresh}"
+            payload = {"unit_id": unit_id, "feature_code": code, **({"refresh": refresh} if refresh else {})}
+            await repo.enqueue("composite", payload, key, PRIORITY_COLLECT)
+            return {"composite": True}
+    steps = await ensure_plan(ctx, spec)
+    now = ctx.clock.now()
+    got = await run_plan(
+        steps,
+        spec,
+        ctx.mcp,
+        unit_id=unit_id,
+        hotel_id=unit.hotel_id,
+        job_key=job.key,
+        trust=ctx.trust,
+        now=now,
+        timeout_s=ctx.limits.timeout_s,
+    )
+    if got.retryable and not job.last_attempt:  # ничего не пишем: повтор соберёт задачу целиком
+        raise Retry("; ".join(got.retryable))
+    async with ctx.uow() as repo:  # все наблюдения задачи — одной транзакцией
+        written = 0
+        for obs in got.observations:
+            if await repo.insert_observation(obs):
+                written += 1
+                OBSERVATIONS.labels(code, obs.method).inc()
+        await enqueue_verify(repo, unit_id, code)
+    return {"observations": written, "skipped": got.skipped + got.retryable}
+
+
+def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
+    """Факт даёт только отельер: у признака нет инструментов или последнее значение — его ответ."""
+    return spec.ask_hotelier is not None and (not spec.tool_hints or folded.method == "hotelier")
+
+
+def ask_reason(spec: FeatureSpec, folded: Folded) -> str | None:
+    if spec.composite_of:  # составной решается через части, не вопросом
+        return None
+    if folded.status == "stale":  # перепроверить автоматом нечем — переспрашиваем отельера
+        return "stale" if _hotelier_only(spec, folded) else None
+    if folded.has_conflict:  # конфликт спрашиваем и у признаков без своего вопроса (общий шаблон)
+        return "conflict"
+    if spec.ask_hotelier is None:
+        return None
+    if folded.value is None:
+        return "missing"
+    return "low_confidence" if folded.status == "unknown" else None
+
+
+async def _after_change(repo: Repo, spec: FeatureSpec, hotel_id: str, marker: str) -> None:
+    """Изменилась часть составного признака — пересчитать составной на юните отеля."""
+    parents = [s for s in await repo.list_specs() if spec.code in s.composite_of]
+    hotel_unit = next((u for u in await repo.hotel_units(hotel_id) if u.level == "hotel"), None)
+    if not parents or hotel_unit is None:
+        return
+    for p in parents:
+        key = f"composite:{hotel_unit.id}:{p.code}:{marker}"
+        await repo.enqueue("composite", {"unit_id": hotel_unit.id, "feature_code": p.code}, key)
+
+
+async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
+    unit_id, code = job.payload["unit_id"], job.payload["feature_code"]
+    async with ctx.uow() as repo:  # свёртка, итог, история и последующие задачи — одной транзакцией
+        spec, unit = await repo.get_spec(code), await repo.get_unit(unit_id)
+        if spec is None or unit is None:
+            raise DeadLetter(f"нет признака {code} или юнита {unit_id}")
+        observations = await repo.observations(unit_id, code)
+        folded = fold(
+            observations,
+            tolerance=spec.value_schema.tolerance,
+            ttl_days=spec.ttl_days,
+            trust=ctx.trust,
+            now=ctx.clock.now(),
+        )
+        prev = await repo.get_value(unit_id, code)
+        changed = value_changed(None if prev is None else (prev.value, prev.status), folded)
+        version = (prev.version if prev else 0) + (1 if changed else 0)
+        await repo.save_value(unit_id, code, folded, version, history=changed)
+        if not folded.has_conflict:
+            await repo.close_conflict_questions(unit_id, code)
+        reason = ask_reason(spec, folded)
+        if reason and not await repo.has_open_question(unit.hotel_id, code, unit_id):
+            payload = {"hotel_id": unit.hotel_id, "feature_code": code, "unit_id": unit_id, "reason": reason}
+            again = f":v{version}" if reason == "stale" else ""  # каждое новое устаревание — новый вопрос
+            if await repo.enqueue("ask_hotelier", payload, f"ask:{unit.hotel_id}:{code}:{unit_id}:{reason}{again}", 50):
+                HOTELIER_QUESTIONS.labels(code, reason).inc()
+        if changed:
+            await _after_change(repo, spec, unit.hotel_id, f"{code}@{unit_id}v{version}")
+    VERIFY_OUTCOMES.labels(code, folded.status).inc()
+    return {"status": folded.status, "value": folded.value, "changed": changed, "version": version, "ask": reason}

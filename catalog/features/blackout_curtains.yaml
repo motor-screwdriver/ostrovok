@@ -1,0 +1,17 @@
+code: blackout_curtains
+title_ru: Затемняющие шторы
+description_ru: 'Есть ли в номерах плотные затемняющие шторы (blackout): важно тем, кто спит днём и с детьми.'
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier:
+  template_ru: Есть ли в номерах плотные затемняющие шторы?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [затемняющие шторы, blackout, плотные шторы, тёмная комната, спать днём, затемнение, блэкаут, днём]
+  default_op: eq
+  default_value: true

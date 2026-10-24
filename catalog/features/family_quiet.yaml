@@ -1,0 +1,15 @@
+code: family_quiet
+title_ru: Спокойно с детьми
+description_ru: >-
+  Спокойный отдых с детьми: тихая сторона, детская площадка рядом и детская больница в разумной близости.
+group: composite
+level: hotel
+ttl_days: 30
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier: null
+composite_of: [quiet_side, kids_playground, pediatric_hospital]
+query:
+  synonyms_ru: [с детьми, семейный отдых, тихо с ребёнком, для семьи, с малышом]
+  default_op: eq
+  default_value: true

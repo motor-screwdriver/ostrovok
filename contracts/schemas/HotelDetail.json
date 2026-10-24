@@ -1,0 +1,464 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HotelDetail.json",
+  "type": "object",
+  "required": [
+    "hotel",
+    "units",
+    "features",
+    "media",
+    "sources"
+  ],
+  "properties": {
+    "hotel": {
+      "$ref": "#/$defs/HotelSummary"
+    },
+    "website": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unit"
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeatureValueView"
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Media"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "description": "Записи сведения отеля из источников (osm, overture, tourism_registry)"
+    }
+  },
+  "$defs": {
+    "Conflict": {
+      "type": "object",
+      "required": [
+        "values"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/ConflictValue"
+          }
+        },
+        "question_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      }
+    },
+    "ConflictValue": {
+      "type": "object",
+      "required": [
+        "source",
+        "method",
+        "confidence",
+        "observation_id"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "source": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "observation_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Доказательство: quote (дословная цитата), url, params (параметры расчёта), record_id",
+      "properties": {
+        "quote": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "record_id": {
+          "type": "string"
+        }
+      }
+    },
+    "FeatureValue": {
+      "type": "object",
+      "required": [
+        "unit_id",
+        "feature_code",
+        "confidence",
+        "status",
+        "has_conflict",
+        "observation_ids",
+        "version"
+      ],
+      "properties": {
+        "unit_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "feature_code": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "conflict",
+            "stale"
+          ]
+        },
+        "has_conflict": {
+          "type": "boolean"
+        },
+        "conflict": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/Conflict"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "next_check_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FeatureValueView": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/FeatureValue"
+        },
+        {
+          "type": "object",
+          "required": [
+            "title",
+            "group",
+            "unit_label",
+            "level",
+            "observations"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "level": {
+              "type": "string"
+            },
+            "value_unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "higher_is_better": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Какое значение лучше для гостя (true — больше/«да»); null — не определено"
+            },
+            "unit_label": {
+              "type": "string"
+            },
+            "observations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Observation"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "HotelSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "district": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "photo_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stars": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "Media": {
+      "type": "object",
+      "required": [
+        "url",
+        "source"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "thumb_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "required": [
+        "id",
+        "unit_id",
+        "feature_code",
+        "source",
+        "source_version",
+        "method",
+        "confidence",
+        "evidence",
+        "observed_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "unit_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "feature_code": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_version": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "geo_compute",
+            "official_dataset",
+            "osm_tag",
+            "text_extract",
+            "hotelier",
+            "composite"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    },
+    "Unit": {
+      "type": "object",
+      "required": [
+        "id",
+        "level",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "hotel",
+            "facade",
+            "floor_band",
+            "room"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "facade_side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "N",
+            "NE",
+            "E",
+            "SE",
+            "S",
+            "SW",
+            "W",
+            "NW",
+            null
+          ]
+        },
+        "azimuth_deg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floor_from": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "floor_to": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

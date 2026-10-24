@@ -1,0 +1,27 @@
+code: daylight
+title_ru: Светлый номер
+description_ru: >-
+  Сколько неба видно из окон фасада (sky view factor, 0–1, полусфера перед фасадом без собственного здания; больше — светлее; медиана по выборке 0,8). Считается по высоте зданий напротив и ширине
+  улицы по цифровой модели поверхности. Узкая улица с высокими домами даёт тёмный номер.
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: number
+  tolerance: 0.05
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      canyon_ratio: {type: number}
+tool_hints:
+- tool: view.sky_openness
+  args: {unit_id: '{unit_id}'}
+  value_path: result.sky_view_factor
+  details_paths: {canyon_ratio: result.canyon_ratio}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [светлый номер, много света, солнечный номер, не тёмный, светлые окна]
+  default_op: gte
+  default_value: 0.7

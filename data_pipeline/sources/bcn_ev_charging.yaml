@@ -1,0 +1,9 @@
+name: bcn_ev_charging
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=informacio-punts-recarrega-electric
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: metadata_modified пакета
+notes: city_points dataset=ev_charging (для признака ev_charging_nearby); формат GELFS

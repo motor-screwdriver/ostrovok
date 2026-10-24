@@ -1,0 +1,19 @@
+code: wifi_speed
+title_ru: Скорость Wi-Fi в номерах
+description_ru: >-
+  Реальная скорость Wi-Fi в номерах, Мбит/с. В открытых данных её нет (тег OSM internet_access говорит только
+  «есть/нет»), поэтому значение знает только отельер.
+group: building
+level: hotel
+ttl_days: 180
+value_schema: {type: number, unit: Мбит/с, tolerance: 10, higher_is_better: true}
+tool_hints: []
+ask_hotelier:
+  template_ru: Какая реальная скорость Wi-Fi в номерах, примерно сколько Мбит/с?
+  fields: {mbps: number}
+  value_field: mbps
+composite_of: []
+query:
+  synonyms_ru: [быстрый интернет, быстрый вайфай, быстрый wi-fi, хороший интернет, скорость интернета, fast wifi]
+  default_op: gte
+  default_value: 50

@@ -1,0 +1,26 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - packages/api_client/**
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+formatter:
+  page_width: 100
+
+linter:
+  rules:
+    # Приложение, а не библиотека: doc-комментарии на каждый публичный член — шум.
+    public_member_api_docs: false
+    # Ширину держит dart format (100); длинные русские строки в литералах не режем.
+    lines_longer_than_80_chars: false
+    # Тексты интерфейса — русские литералы, ARB для одной локали не нужен.
+    avoid_redundant_argument_values: false
+    # Провайдеры Riverpod: полный тип громоздкий и не добавляет ясности.
+    specify_nonobvious_property_types: false

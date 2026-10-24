@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HotelierHotel.json",
+  "type": "object",
+  "required": [
+    "hotel",
+    "open_questions",
+    "conflicts"
+  ],
+  "properties": {
+    "hotel": {
+      "$ref": "#/$defs/HotelSummary"
+    },
+    "open_questions": {
+      "type": "integer"
+    },
+    "conflicts": {
+      "type": "integer"
+    }
+  },
+  "$defs": {
+    "HotelSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "district": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "photo_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stars": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

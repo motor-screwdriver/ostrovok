@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FeatureInfo.json",
+  "type": "object",
+  "required": [
+    "spec",
+    "coverage"
+  ],
+  "properties": {
+    "spec": {
+      "$ref": "#/$defs/FeatureSpec"
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "units_total",
+        "known",
+        "unknown",
+        "conflict",
+        "stale"
+      ],
+      "properties": {
+        "units_total": {
+          "type": "integer"
+        },
+        "known": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "integer"
+        },
+        "conflict": {
+          "type": "integer"
+        },
+        "stale": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "FeatureSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[a-z][a-z0-9_]{2,47}$",
+          "type": "string"
+        },
+        "title_ru": {
+          "minLength": 2,
+          "type": "string"
+        },
+        "description_ru": {
+          "description": "Естественный язык — его читает агент сбора",
+          "minLength": 10,
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "view_light",
+            "noise",
+            "access",
+            "night_family",
+            "environment",
+            "connectivity",
+            "building",
+            "hotelier",
+            "composite"
+          ],
+          "type": "string"
+        },
+        "value_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "boolean",
+                "number",
+                "integer",
+                "enum",
+                "string"
+              ],
+              "type": "string"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null,
+              "description": "Единицы: m, min, dB, µg/m3, °C, floors, ..."
+            },
+            "enum_values": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "default": null
+            },
+            "tolerance": {
+              "default": 0,
+              "description": "Допустимое расхождение источников (для чисел)",
+              "minimum": 0,
+              "type": "number"
+            },
+            "higher_is_better": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "default": null
+            },
+            "details_schema": {
+              "additionalProperties": true,
+              "type": [
+                "object",
+                "null"
+              ],
+              "default": null,
+              "description": "JSON Schema для details"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        "level": {
+          "enum": [
+            "region",
+            "area",
+            "hotel",
+            "facade",
+            "floor_band",
+            "room"
+          ],
+          "type": "string"
+        },
+        "ttl_days": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tool_hints": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "tool": {
+                "description": "server.tool из contracts/mcp-tools.yaml, напр. geo.nearest",
+                "type": "string"
+              },
+              "args": {
+                "additionalProperties": true,
+                "description": "Параметры; {unit_id}, {hotel_id} подставляются",
+                "type": "object"
+              },
+              "value_path": {
+                "description": "Путь к скаляру в ответе, напр. result.distance_m",
+                "type": "string"
+              },
+              "details_paths": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Поля details из ответа",
+                "type": "object"
+              },
+              "transform": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null,
+                "description": "Имя детерминированного преобразования, напр. lte:500"
+              },
+              "if_none": {
+                "additionalProperties": false,
+                "description": "Замена null из value_path при успешном ответе инструмента",
+                "properties": {
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Значение вместо null, напр. радиус поиска в метрах"
+                  },
+                  "details": {
+                    "additionalProperties": true,
+                    "description": "Доп. details, напр. {beyond_radius: true}",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": null
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "tool",
+              "value_path"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "ask_hotelier": {
+          "additionalProperties": false,
+          "properties": {
+            "template_ru": {
+              "type": "string"
+            },
+            "fields": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Поле -> тип/описание для разбора ответа",
+              "type": "object"
+            },
+            "value_field": {
+              "description": "Поле разбора, которое становится значением признака",
+              "type": "string"
+            }
+          },
+          "required": [
+            "template_ru",
+            "value_field"
+          ],
+          "type": [
+            "object",
+            "null"
+          ],
+          "default": null
+        },
+        "composite_of": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "query": {
+          "additionalProperties": false,
+          "properties": {
+            "synonyms_ru": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "default_op": {
+              "default": "eq",
+              "enum": [
+                "eq",
+                "neq",
+                "lte",
+                "gte",
+                "in"
+              ],
+              "type": "string"
+            },
+            "default_value": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": true
+            },
+            "negation_op": {
+              "enum": [
+                "eq",
+                "neq",
+                "lte",
+                "gte",
+                "in",
+                null
+              ],
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "type": "object"
+        },
+        "status": {
+          "default": "stable",
+          "enum": [
+            "stable",
+            "experimental"
+          ],
+          "type": "string"
+        },
+        "created_by": {
+          "default": "seed",
+          "enum": [
+            "seed",
+            "agent",
+            "human"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "title_ru",
+        "description_ru",
+        "group",
+        "value_schema",
+        "level",
+        "ttl_days"
+      ],
+      "type": "object"
+    }
+  }
+}

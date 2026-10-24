@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Observation.json",
+  "type": "object",
+  "required": [
+    "id",
+    "unit_id",
+    "feature_code",
+    "source",
+    "source_version",
+    "method",
+    "confidence",
+    "evidence",
+    "observed_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "unit_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "feature_code": {
+      "type": "string"
+    },
+    "value": {
+      "$ref": "#/$defs/Scalar"
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "source": {
+      "type": "string"
+    },
+    "source_version": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "geo_compute",
+        "official_dataset",
+        "osm_tag",
+        "text_extract",
+        "hotelier",
+        "composite"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "$ref": "#/$defs/Evidence"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Доказательство: quote (дословная цитата), url, params (параметры расчёта), record_id",
+      "properties": {
+        "quote": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "record_id": {
+          "type": "string"
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

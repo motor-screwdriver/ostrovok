@@ -1,0 +1,138 @@
+"""Маршруты REST. Форма ответов — по contracts/openapi.yaml; логика — в application."""
+
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from odin_api.interface.container import Container
+from odin_api.interface.schemas import FactReview, HotelierAnswer, NewFeatureRequest, SearchRequest
+
+
+def container(request: Request) -> Container:
+    c: Container = request.app.state.container
+    return c
+
+
+C = Annotated[Container, Depends(container)]
+Hotel = Annotated[UUID, ...]
+router = APIRouter()
+
+
+# ---------- system ----------
+@router.get("/health", tags=["system"], operation_id="getHealth")
+async def health(c: C) -> JSONResponse:
+    body, db_ok = await c.status.health_report()
+    return JSONResponse(body, status_code=200 if db_ok else 503)
+
+
+@router.get("/api/v1/status", tags=["system"], operation_id="getStatus")
+async def system_status(c: C) -> dict[str, Any]:
+    return await c.status.system_status()
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# ---------- search ----------
+@router.post("/api/v1/search", tags=["search"], operation_id="search")
+async def search(body: SearchRequest, c: C) -> dict[str, Any]:
+    return await c.search.search(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
+
+
+@router.get("/api/v1/locations", tags=["search"], operation_id="listLocations")
+async def locations(c: C) -> list[dict[str, Any]]:
+    return await c.hotels.locations()
+
+
+# ---------- hotels ----------
+@router.get("/api/v1/hotels", tags=["hotels"], operation_id="listHotels")
+async def list_hotels(
+    c: C, limit: Annotated[int, Query(ge=1, le=500)] = 100, offset: Annotated[int, Query(ge=0)] = 0
+) -> list[dict[str, Any]]:
+    return await c.hotels.list_hotels(limit, offset)
+
+
+@router.get("/api/v1/hotels/{hotel_id}", tags=["hotels"], operation_id="getHotel")
+async def get_hotel(hotel_id: UUID, c: C) -> dict[str, Any]:
+    return await c.hotels.detail(str(hotel_id))
+
+
+@router.get("/api/v1/hotels/{hotel_id}/observations", tags=["hotels"], operation_id="listObservations")
+async def observations(
+    hotel_id: UUID,
+    c: C,
+    feature_code: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[dict[str, Any]]:
+    return await c.hotels.observations(str(hotel_id), feature_code, limit, offset)
+
+
+@router.get("/api/v1/compare", tags=["hotels"], operation_id="compareHotels")
+async def compare(ids: str, c: C) -> dict[str, Any]:
+    return await c.hotels.compare(ids)
+
+
+# ---------- catalog ----------
+@router.get("/api/v1/catalog/features", tags=["catalog"], operation_id="listFeatures")
+async def list_features(c: C) -> list[dict[str, Any]]:
+    return await c.catalog.features()
+
+
+@router.post("/api/v1/catalog/features", tags=["catalog"], operation_id="createFeature", status_code=202)
+async def create_feature(body: NewFeatureRequest, c: C) -> dict[str, Any]:
+    return await c.catalog.request_feature(body.text)
+
+
+@router.get("/api/v1/catalog/features/{code}", tags=["catalog"], operation_id="getFeature")
+async def get_feature(code: str, c: C) -> dict[str, Any]:
+    return await c.catalog.feature(code)
+
+
+@router.get("/api/v1/catalog/requests/{request_id}", tags=["catalog"], operation_id="getFeatureRequest")
+async def feature_request(request_id: str, c: C) -> dict[str, Any]:
+    return await c.catalog.progress(request_id)
+
+
+# ---------- hotelier ----------
+@router.get("/api/v1/hotelier/hotels", tags=["hotelier"], operation_id="listHotelierHotels")
+async def hotelier_hotels(c: C) -> list[dict[str, Any]]:
+    return await c.hotelier.hotel_list()
+
+
+@router.get("/api/v1/hotelier/{hotel_id}/questions", tags=["hotelier"], operation_id="listQuestions")
+async def questions(
+    hotel_id: UUID, c: C, status: Literal["open", "parsing", "answered", "closed"] | None = None
+) -> list[dict[str, Any]]:
+    return await c.hotelier.questions(str(hotel_id), status)
+
+
+@router.get("/api/v1/hotelier/questions/{question_id}", tags=["hotelier"], operation_id="getQuestion")
+async def get_question(question_id: UUID, c: C) -> dict[str, Any]:
+    return await c.hotelier.question(str(question_id))
+
+
+@router.post(
+    "/api/v1/hotelier/questions/{question_id}/answer", tags=["hotelier"], operation_id="answerQuestion",
+    status_code=202,
+)  # fmt: skip
+async def answer(question_id: UUID, body: HotelierAnswer, c: C) -> dict[str, Any]:
+    return await c.hotelier.answer(str(question_id), body.text)
+
+
+@router.get("/api/v1/hotelier/{hotel_id}/facts", tags=["hotelier"], operation_id="listFacts")
+async def facts(hotel_id: UUID, c: C) -> list[dict[str, Any]]:
+    return await c.hotelier.facts(str(hotel_id))
+
+
+@router.post(
+    "/api/v1/hotelier/{hotel_id}/facts/{feature_code}", tags=["hotelier"], operation_id="reviewFact", status_code=202
+)
+async def review(hotel_id: UUID, feature_code: str, body: FactReview, c: C) -> dict[str, Any]:
+    payload = body.model_dump(mode="json")
+    return await c.hotelier.review(str(hotel_id), feature_code, payload)

@@ -1,0 +1,17 @@
+code: crib_available
+title_ru: Детская кроватка
+description_ru: Можно ли получить детскую кроватку в номер и сколько это стоит.
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier:
+  template_ru: Можно ли получить детскую кроватку в номер? Сколько это стоит?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [детская кроватка, кроватка для ребёнка, с младенцем, люлька]
+  default_op: eq
+  default_value: true

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ConflictValue.json",
+  "type": "object",
+  "required": [
+    "source",
+    "method",
+    "confidence",
+    "observation_id"
+  ],
+  "properties": {
+    "value": {
+      "$ref": "#/$defs/Scalar"
+    },
+    "source": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "observation_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "$defs": {
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

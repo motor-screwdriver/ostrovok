@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SearchRequest.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "query"
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "[^\\s\\u0000-\\u001f\\u007f]"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+    },
+    "date_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Даты поездки. Влияют на «события рядом» (считаются на даты через MCP для лучших кандидатов; при сбое MCP — сохранённое значение и degraded mcp:city) и на сезонные признаки (море, закат, климат по месяцам поездки). Одна дата — поездка на один день."
+    },
+    "date_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "create_missing_features": {
+      "type": "boolean",
+      "default": false,
+      "description": "false (по умолчанию) — непонятые части запроса возвращаются в pending_features со статусом proposed как предложение создать признак (создание — POST /features/request). true — поиск сам ставит задачи агенту нового признака."
+    }
+  },
+  "$defs": {}
+}

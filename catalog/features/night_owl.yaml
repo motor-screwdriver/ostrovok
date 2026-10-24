@@ -1,0 +1,14 @@
+code: night_owl
+title_ru: Для ночной жизни
+description_ru: 'Удобно тем, кто гуляет допоздна: ночью открыты еда, аптека и магазин.'
+group: composite
+level: hotel
+ttl_days: 30
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier: null
+composite_of: [late_food, store_24h, night_pharmacy]
+query:
+  synonyms_ru: [ночная жизнь, гулять допоздна, сова, вернуться поздно, ночные прогулки]
+  default_op: eq
+  default_value: true

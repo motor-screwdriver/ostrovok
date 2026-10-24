@@ -1,0 +1,32 @@
+code: cafe_nearby
+title_ru: Кафе рядом
+description_ru: Расстояние до ближайшего кафе или кофейни (OSM amenity=cafe), метры.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {amenity: cafe}
+    radius_m: 2000
+  value_path: result.distance_m
+  if_none: {value: 2000, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 2000 м»
+  details_paths: {name: result.name}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [кафе рядом, кофейня рядом, кофе рядом, позавтракать рядом]
+  default_op: lte
+  default_value: 200

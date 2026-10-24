@@ -1,0 +1,29 @@
+code: pets_allowed
+title_ru: Можно с питомцами
+description_ru: >
+  Принимает ли отель животных: каких (собаки, кошки), до какого веса, за какую плату. Тег OSM dog/pets
+  даёт слабый сигнал, точный ответ знает только отельер — ему задаётся вопрос.
+group: hotelier
+level: hotel
+ttl_days: 180
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      species: {type: array, items: {type: string}}
+      max_weight_kg: {type: [number, "null"]}
+      fee_eur_per_night: {type: [number, "null"]}
+tool_hints:
+  - tool: knowledge.hotel_tags
+    args: {unit_id: "{unit_id}", keys: [dog, pets]}
+    value_path: result.tags.dog
+    transform: osm_yesno
+ask_hotelier:
+  template_ru: "Можно ли остановиться у вас с животными? Каких (собаки, кошки), до какого веса и сколько это стоит?"
+  fields: {allowed: boolean, species: "list[string]", max_weight_kg: number, fee_eur_per_night: number}
+  value_field: allowed
+query:
+  synonyms_ru: [с собакой, с питомцем, с животными, с кошкой, можно с собакой, pet friendly, dog friendly]
+  default_op: eq
+  default_value: true

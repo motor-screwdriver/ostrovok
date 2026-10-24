@@ -1,0 +1,39 @@
+code: night_pharmacy
+title_ru: Дежурная аптека ночью
+description_ru: >-
+  Расстояние до ближайшей точки по тегам OSM, которая открыта ночью (в 02:00) по opening_hours; объекты без разбираемого
+  расписания не считаются. Считается геометрически.
+group: night_family
+level: hotel
+ttl_days: 180
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+      opening_hours: {type: string}
+tool_hints:
+- tool: geo.nearest_open
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags: {amenity: pharmacy}
+    radius_m: 1500
+    at: 02:00
+  value_path: result.distance_m
+  if_none: {value: 1500, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 1500 м»
+  details_paths: {name: result.name, opening_hours: result.opening_hours}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [аптека ночью, ночью работала аптека, ночью аптека, работала аптека, круглосуточная аптека, дежурная аптека, ночная аптека,
+    ночью работает аптека, работает ночью аптека, аптека работает ночью, аптека ночью работает, ночью работающая аптека, работающая ночью аптека,
+    ночью открыта аптека, ночью открытая аптека, открытая ночью аптека, аптека открыта ночью, аптека открыта круглосуточно,
+    аптека работает круглосуточно, аптека круглосуточно, ночью есть аптека, аптека на ночь]
+  default_op: lte
+  default_value: 800

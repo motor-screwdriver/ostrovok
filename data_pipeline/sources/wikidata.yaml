@@ -1,0 +1,10 @@
+name: wikidata
+url: https://query.wikidata.org/sparql
+license: CC0
+attribution: Wikidata contributors
+key_required: false
+limits: публичный анонимный SPARQL, описательный User-Agent с URL; ответ кэшируется на диске
+update_frequency: постоянно
+source_version: дата выгрузки
+notes: независимая разметка для eval (этажность P1101 отелей с тегом wikidata в OSM, labels_independent.csv) и главное фото
+  отеля (P18/P373) для этапа media

@@ -1,0 +1,27 @@
+code: street_canyon
+title_ru: Узкая тёмная улица
+description_ru: >-
+  Отношение высоты зданий напротив к ширине улицы (canyon ratio): чем больше, тем уже и темнее улица перед фасадом. Считается
+  по цифровой модели поверхности.
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: number
+  tolerance: 0.2
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      sky_view_factor: {type: number}
+tool_hints:
+- tool: view.sky_openness
+  args: {unit_id: '{unit_id}'}
+  value_path: result.canyon_ratio
+  details_paths: {sky_view_factor: result.sky_view_factor}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [не тёмная улица, широкая улица, не узкая улица]
+  default_op: lte
+  default_value: 1.5

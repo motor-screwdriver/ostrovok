@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ParsedQuery.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "must",
+    "nice",
+    "unmapped"
+  ],
+  "properties": {
+    "must": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Condition"
+      }
+    },
+    "nice": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Condition"
+      }
+    },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Код района/квартала из /locations"
+    },
+    "unmapped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Части запроса, которые не легли в каталог"
+    },
+    "unit_filter": {
+      "description": "Ограничение на юниты для признаков уровня фасада: «с 5 этажа, западная сторона». Нумерация этажей — как в Unit.floor_from/floor_to (0 — первый уровень над улицей)",
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/UnitFilter"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parsed_by": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "cassette",
+        "rules"
+      ]
+    }
+  },
+  "$defs": {
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_code",
+        "op"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "eq",
+            "neq",
+            "lte",
+            "gte",
+            "in"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Сравнивать не скаляр, а details[detail] (напр. pets_allowed.max_weight_kg >= 10)"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Для op=in"
+        },
+        "source_text": {
+          "type": "string",
+          "description": "Фрагмент запроса, из которого взято условие"
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Группа альтернатив («бассейн или завтрак»): условия с одним group (в одном списке must/nice) — достаточно выполнить любое. Старые клиенты без поддержки читают их как обычные условия."
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    },
+    "UnitFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "floor_from": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Не ниже этого этажа"
+        },
+        "floor_to": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Не выше этого этажа"
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "N",
+              "NE",
+              "E",
+              "SE",
+              "S",
+              "SW",
+              "W",
+              "NW"
+            ]
+          },
+          "description": "Любая из сторон; пусто — любая"
+        },
+        "source_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

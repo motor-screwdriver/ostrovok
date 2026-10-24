@@ -1,0 +1,37 @@
+code: air_quality
+title_ru: Качество воздуха
+description_ru: >
+  Европейский индекс качества воздуха (EAQI, меньше — лучше) у отеля. Три независимых источника:
+  официальная сеть мониторинга Каталонии (XVPCA, ближайшая станция), OpenAQ и модель CAMS через
+  Open-Meteo. Значения сводятся, расхождение больше допуска — конфликт.
+group: environment
+level: area
+ttl_days: 30
+value_schema:
+  type: number
+  unit: EAQI
+  tolerance: 15
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      category: {type: string}
+      station: {type: [string, "null"]}
+tool_hints:
+  - tool: env.air_quality
+    args: {unit_id: "{unit_id}", source: xvpca}
+    value_path: result.index
+    details_paths: {category: result.category, station: result.station, no2: result.no2}
+  - tool: env.air_quality
+    args: {unit_id: "{unit_id}", source: openaq}
+    value_path: result.index
+    details_paths: {category: result.category, station: result.station}
+  - tool: env.air_quality
+    args: {unit_id: "{unit_id}", source: open_meteo}
+    value_path: result.index
+    details_paths: {category: result.category}
+ask_hotelier: null
+query:
+  synonyms_ru: [чистый воздух, хороший воздух, свежий воздух, без смога, clean air]
+  default_op: lte
+  default_value: 40

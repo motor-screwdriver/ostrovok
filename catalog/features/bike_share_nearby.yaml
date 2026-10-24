@@ -1,0 +1,25 @@
+code: bike_share_nearby
+title_ru: Рядом станции Bicing
+description_ru: >-
+  Сколько станций городского велопроката Bicing в радиусе 300 м от отеля и как далеко ближайшая (GBFS).
+group: access
+level: hotel
+ttl_days: 30
+value_schema:
+  type: integer
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      nearest_m: {type: number}
+tool_hints:
+- tool: city.bike_share
+  args: {unit_id: '{unit_id}', radius_m: 300}
+  value_path: result.stations
+  details_paths: {nearest_m: result.nearest_m}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [велопрокат, bicing, арендовать велосипед, прокат великов, рядом велосипеды]
+  default_op: gte
+  default_value: 1

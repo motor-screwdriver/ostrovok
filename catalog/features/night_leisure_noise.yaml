@@ -1,0 +1,28 @@
+code: night_leisure_noise
+title_ru: Шум ночных заведений
+description_ru: >-
+  Ночной уровень шума от заведений досуга (бары, клубы) у фасада, дБ(A), по официальной стратегической карте шума Барселоны
+  (слой leisure, период Ln). Меньше — тише.
+group: noise
+level: facade
+ttl_days: 730
+value_schema:
+  type: number
+  unit: dB
+  tolerance: 3
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      band: {type: string}
+tool_hints:
+- tool: noise.facade_noise
+  args: {unit_id: '{unit_id}', period: ln, layer: leisure}
+  value_path: result.db
+  details_paths: {band: result.band}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [без ночных баров, нет шума от баров, не шумят бары, тихо ночью, без клубов рядом]
+  default_op: lte
+  default_value: 45

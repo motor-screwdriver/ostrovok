@@ -1,0 +1,7 @@
+global: {scrape_interval: 15s, evaluation_interval: 15s}
+scrape_configs:
+  - {job_name: api, static_configs: [{targets: ['api:8000']}]}
+  - {job_name: worker, static_configs: [{targets: ['worker:9101']}]}
+  - {job_name: mcp-tools, static_configs: [{targets: ['mcp-tools:8100']}]}
+  # Метрики качества из data/labels/metrics.prom (odin_eval_*) — node-exporter textfile.
+  - {job_name: eval, static_configs: [{targets: ['eval-metrics:9100']}]}

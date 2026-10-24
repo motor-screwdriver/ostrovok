@@ -1,0 +1,6 @@
+pubName: odin_api
+pubVersion: 1.0.0
+pubDescription: Сгенерированный клиент API «О!дин шаг» (не править руками)
+serializationLibrary: built_value
+dateLibrary: core
+finalProperties: true

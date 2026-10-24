@@ -1,0 +1,101 @@
+# Единая точка входа. Модули: свои Makefile с целями lint / test-unit / test-int / test-contract / test-mut.
+PY_MODULES := libs/pycommon backend agents mcp_tools data_pipeline
+COMPOSE := docker compose
+PYTHON := libs/pycommon/.venv/bin/python
+
+.PHONY: help demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
+        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke
+
+help:
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-16s %s\n", $$1, $$2}'
+
+WEB_DIST = $$(test -f frontend/build/web/index.html && echo frontend/build/web || echo infra/web/placeholder)
+# prebuilt — локальная сборка (быстро); built — Flutter web собирается в образе web (infra/web/Dockerfile), flutter на хосте не нужен
+WEB_TARGET = $$(test -f frontend/build/web/index.html && echo prebuilt || echo built)
+
+check-data: ## Проверить, что демо-данные из Git LFS скачаны (не указатели)
+	@bash infra/check-data.sh
+
+web: ## Сборка Flutter web локально, если есть flutter и сборка отсутствует или старее исходников (иначе соберёт образ web)
+	@command -v flutter >/dev/null || exit 0; \
+	  if ! test -f frontend/build/web/index.html || test -n "$$(find frontend/lib frontend/web frontend/pubspec.yaml -newer frontend/build/web/index.html 2>/dev/null | head -1)"; then \
+	    $(MAKE) -C frontend build-web; fi
+
+smoke: ## Смоук-поиск по примерам из чипов (заодно прогрев метрик Grafana)
+	@bash infra/smoke.sh
+
+demo: check-data web ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
+	@test -f .env || cp .env.example .env
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
+	@$(MAKE) --no-print-directory smoke
+	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
+	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
+
+demo-full: check-data web ## То же + OpenTripPlanner
+	@test -f .env || cp .env.example .env
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile full up -d --build --wait
+
+down: ## Остановить
+	$(COMPOSE) --profile core --profile full down
+
+clean: ## Остановить и удалить тома
+	$(COMPOSE) --profile core --profile full down -v
+
+logs:
+	$(COMPOSE) logs -f --tail=100
+
+dev-db: ## Postgres/PostGIS (55432) и Redis (56379) для тестов
+	@docker start odin-dev-db >/dev/null 2>&1 || docker run -d --name odin-dev-db -e POSTGRES_USER=odin \
+	  -e POSTGRES_PASSWORD=odin -e POSTGRES_DB=odin -p 127.0.0.1:55432:5432 imresamu/postgis:16-3.4 >/dev/null
+	@docker start odin-dev-redis >/dev/null 2>&1 || docker run -d --name odin-dev-redis -p 127.0.0.1:56379:6379 redis:7-alpine >/dev/null
+	@echo "dev-db: postgres localhost:55432, redis localhost:56379"
+
+dev-db-down:
+	-docker rm -f odin-dev-db odin-dev-redis
+
+contracts: ## Перегенерировать производные контракты (schemas/*.json, FeatureSpec в openapi)
+	$(PYTHON) scripts/gen_contracts.py
+
+lint: ## Все линтеры: ruff, mypy, import-linter, лимиты строк, dart analyze
+	python3 scripts/check_size.py
+	$(PYTHON) scripts/gen_contracts.py --check
+	@for m in $(PY_MODULES); do echo "== lint $$m"; $(MAKE) -C $$m lint || exit 1; done
+	$(MAKE) -C frontend lint
+
+test: test-unit test-int test-contract ## unit + integration + contract
+
+test-unit:
+	@for m in $(PY_MODULES); do echo "== unit $$m"; $(MAKE) -C $$m test-unit || exit 1; done
+	$(MAKE) -C frontend test
+
+test-int: dev-db
+	@for m in $(PY_MODULES); do echo "== int $$m"; $(MAKE) -C $$m test-int || exit 1; done
+
+test-contract:
+	$(PYTHON) scripts/gen_contracts.py --check
+	@for m in $(PY_MODULES); do echo "== contract $$m"; $(MAKE) -C $$m test-contract || exit 1; done
+
+E2E := $(COMPOSE) --profile core --profile e2e
+E2E_SERVICES := api-e2e worker-e2e mcp-tools-e2e
+
+test-e2e: ## Сквозные тесты на отдельной копии БД (odin_e2e) и своих api/worker/mcp; продовый стек не трогают
+	@test -f .env || cp .env.example .env
+	$(E2E) up -d --wait $(E2E_SERVICES) graphhopper
+	E2E_API=http://localhost:18000 uv run --directory tests/e2e pytest -q; s=$$?; $(MAKE) e2e-down; exit $$s
+
+e2e-down: ## Убрать e2e-контейнеры и БД odin_e2e
+	$(E2E) rm -sf $(E2E_SERVICES) migrate-e2e e2e-db redis-e2e
+	$(COMPOSE) exec -T postgres dropdb -U odin --if-exists --force odin_e2e
+
+test-mut: ## Mutation testing domain-пакетов backend и agents
+	$(MAKE) -C backend test-mut
+	$(MAKE) -C agents test-mut
+
+eval: ## Метрики качества против data/labels -> data/labels/report.md
+	$(MAKE) -C data_pipeline eval
+
+data: ## Полный пайплайн данных из сети (долго; демо-данные уже в data/demo)
+	$(MAKE) -C data_pipeline all
+
+docs: ## Пересобрать документацию (docs/build); образ docs собирается сам в `make demo`
+	$(MAKE) -C docs build

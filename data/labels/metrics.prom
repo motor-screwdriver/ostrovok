@@ -1,0 +1,27 @@
+# HELP odin_eval_accuracy_ratio Совпадение с разметкой по происхождению метки; точность — только kind=independent
+# TYPE odin_eval_accuracy_ratio gauge
+odin_eval_accuracy_ratio{kind="independent"} 0.7143
+odin_eval_accuracy_ratio{kind="same_source"} 0.9811
+odin_eval_accuracy_ratio{kind="estimate"} 0.8383
+odin_eval_accuracy_ratio{kind="synthetic"} 0.8984
+# HELP odin_eval_labels_total Строк разметки по происхождению
+# TYPE odin_eval_labels_total gauge
+odin_eval_labels_total{kind="independent"} 7.0
+odin_eval_labels_total{kind="same_source"} 1219.0
+odin_eval_labels_total{kind="estimate"} 1892.0
+odin_eval_labels_total{kind="synthetic"} 200.0
+# HELP odin_eval_covered_total Из них посчитано системой
+# TYPE odin_eval_covered_total gauge
+odin_eval_covered_total{kind="independent"} 7.0
+odin_eval_covered_total{kind="same_source"} 1219.0
+odin_eval_covered_total{kind="estimate"} 1868.0
+odin_eval_covered_total{kind="synthetic"} 187.0
+# HELP odin_eval_coverage_ratio Доля значений, посчитанных системой
+# TYPE odin_eval_coverage_ratio gauge
+odin_eval_coverage_ratio 0.9888
+# HELP odin_eval_conflict_ratio Доля конфликтов среди покрытых
+# TYPE odin_eval_conflict_ratio gauge
+odin_eval_conflict_ratio 0.0055
+# HELP odin_eval_hotelier_question_ratio Вопросы отельеру / (отели × признаки)
+# TYPE odin_eval_hotelier_question_ratio gauge
+odin_eval_hotelier_question_ratio 0.1812

@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:odin_api/odin_api.dart';
+import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/hotelier/conflicts_tab.dart';
+import 'package:odin_app/features/hotelier/facts_tab.dart';
+import 'package:odin_app/features/hotelier/hotelier_picker.dart';
+import 'package:odin_app/features/hotelier/hotelier_providers.dart';
+import 'package:odin_app/features/hotelier/question_group.dart';
+import 'package:odin_app/widgets/states.dart';
+
+/// Кабинет отельера: выбор отеля (демо без логина) -> вопросы, конфликты, данные.
+class HotelierScreen extends ConsumerWidget {
+  const HotelierScreen({super.key, this.hotelId});
+
+  final String? hotelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = hotelId;
+    if (id != null) return _Cabinet(hotelId: id);
+    return ref
+        .watch(hotelierHotelsProvider)
+        .when(
+          loading: () =>
+              const SingleChildScrollView(child: Skeleton(lines: 4, label: 'Загружаем отели')),
+          error: (e, _) =>
+              ErrorView(error: e, onRetry: () => ref.invalidate(hotelierHotelsProvider)),
+          data: (list) => list.isEmpty
+              ? const EmptyView(
+                  icon: Icons.apartment_rounded,
+                  title: 'Отелей пока нет',
+                  text: 'Когда данные загрузятся, они появятся здесь',
+                )
+              : HotelPicker(hotels: list),
+        );
+  }
+}
+
+class _Cabinet extends ConsumerWidget {
+  const _Cabinet({required this.hotelId});
+
+  final String hotelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hotels = ref.watch(hotelierHotelsProvider).asData?.value;
+    final name = hotels?.where((h) => h.hotel.id == hotelId).firstOrNull?.hotel.name;
+    final questions = ref.watch(questionsProvider(hotelId)).asData?.value;
+    final facts = ref.watch(factsProvider(hotelId)).asData?.value;
+    return DefaultTabController(
+      length: 3,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: Column(
+            children: [
+              _Header(name: name ?? 'Кабинет отельера'),
+              TabBar(
+                tabs: [
+                  _tab('Вопросы', questions?.where(_isOpen).length),
+                  _tab('Конфликты', facts?.where((f) => f.hasConflict).length),
+                  const Tab(text: 'Данные'),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _QuestionsTab(hotelId: hotelId),
+                    ConflictsTab(hotelId: hotelId),
+                    FactsTab(hotelId: hotelId),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static bool _isOpen(HotelierQuestion q) => q.status == HotelierQuestionStatusEnum.open;
+
+  static Tab _tab(String text, int? count) => Tab(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(text),
+        if (count != null) ...[
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: sans(size: 14, weight: FontWeight.w500, color: Palette.blue),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Другой отель',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.go('/hotelier'),
+        ),
+        Expanded(child: Text(name, style: Theme.of(context).textTheme.headlineSmall)),
+      ],
+    ),
+  );
+}
+
+class _QuestionsTab extends ConsumerWidget {
+  const _QuestionsTab({required this.hotelId});
+
+  final String hotelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(questionsProvider(hotelId))
+      .when(
+        skipLoadingOnReload: true,
+        loading: () => const Skeleton(lines: 2, label: 'Загружаем вопросы'),
+        error: (e, _) =>
+            ErrorView(error: e, onRetry: () => ref.invalidate(questionsProvider(hotelId))),
+        data: (list) => list.isEmpty
+            ? const EmptyView(
+                icon: Icons.task_alt_rounded,
+                title: 'Вопросов нет',
+                text: 'Агенту пока всё понятно',
+              )
+            : ListView(padding: const EdgeInsets.all(16), children: questionWidgets(list)),
+      );
+}

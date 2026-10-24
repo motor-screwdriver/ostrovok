@@ -1,0 +1,58 @@
+# Модель достоверности. Уверенность наблюдения =
+#   source_reliability[source] × method_quality[method] × freshness,
+#   freshness = exp(-ln2 · age_days / half_life_days), half_life_days = ttl_days признака
+#   (через ttl_days значение «теряет» половину уверенности); ttl_days = 0 → freshness = 1 до истечения
+#   (значение не стареет, но и не перепроверяется).
+# Источник не из списка получает default_source_reliability.
+
+default_source_reliability: 0.6
+
+source_reliability:
+  hotelier: 0.95          # ответ отельера — «ответ один раз для всех гостей»
+  catastro: 0.95          # кадастр Испании (INSPIRE)
+  bcn_noise_map: 0.95     # стратегическая карта шума Барселоны по фасадам
+  xvpca: 0.95             # сеть мониторинга воздуха Каталонии
+  tourism_registry: 0.95  # реестр туризма Generalitat
+  eea_bathing: 0.9
+  open_data_bcn: 0.9
+  bicing_gbfs: 0.9
+  dsm_view: 0.85          # видимость по DSM (Copernicus/ICGC + здания)
+  dsm_raster: 0.85        # то же, имя источника в ответах view.visibility
+  "astral+dsm_raster": 0.85  # закат/рассвет: астрономия + DSM
+  bcn_opendata: 0.9       # Open Data BCN (стройки, события, Wi-Fi, интенсивность туризма)
+  geometry: 0.9           # чистая геометрия (расстояние до точки, зоны)
+  open_meteo_archive: 0.8
+  open_meteo_marine: 0.8
+  otp: 0.8
+  commons: 0.7
+  mapillary: 0.7
+  graphhopper: 0.85
+  open_meteo: 0.8
+  openaq: 0.8
+  wikidata: 0.8
+  osm: 0.75
+  overture: 0.65
+  hotel_website: 0.6
+  hotel_website_keywords: 0.55  # text.extract без LLM: ключевые слова с цитатой; ниже LLM, в одиночку (0.39) до known не дотягивает
+  provided_text_keywords: 0.55
+  llm_composite: 0.6
+  rooms_facing: 0.9       # номер наследует значение фасада по ответу отельера «какие номера куда выходят»
+  rules_composite: 0.9    # детерминированное правило поверх уже проверенных частей
+
+method_quality:
+  hotelier: 1.0
+  official_dataset: 0.95
+  geo_compute: 0.9
+  osm_tag: 0.8
+  text_extract: 0.7
+  composite: 0.6
+
+# Приоритет при разрешении конфликта (выше — главнее)
+method_priority: [hotelier, official_dataset, geo_compute, osm_tag, text_extract, composite]
+
+# Конфликт: два наблюдения с уверенностью >= conflict_min_confidence расходятся сильнее tolerance
+conflict_min_confidence: 0.5
+# Итог known, если уверенность итога >= known_min_confidence, иначе unknown (+ вопрос отельеру)
+known_min_confidence: 0.4
+# Совпадающее подтверждение повышает уверенность: 1 - Π(1 - c_i), но не выше cap
+agreement_cap: 0.99

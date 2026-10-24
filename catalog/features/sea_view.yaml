@@ -1,0 +1,30 @@
+code: sea_view
+title_ru: Вид на море
+description_ru: >
+  Видно ли море из окон этого фасада и с какого этажа. Считается геометрически: лучи от середины фасада
+  на высоте каждого этажа в секторе ±60° от нормали по цифровой модели поверхности (рельеф + здания).
+  Значение — true, если море не дальше 2,5 км занимает не меньше 5% сектора обзора (≈6° — заметная полоса воды).
+  Нельзя угадывать по тексту или названию.
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      share: {type: number, description: доля моря в секторе обзора с лучшего этажа}
+      from_floor: {type: [integer, "null"], description: с какого этажа видно море}
+tool_hints:
+  - tool: view.visibility
+    args: {unit_id: "{unit_id}", target: sea, min_share: 0.05, max_distance_m: 2500}
+    value_path: result.visible
+    details_paths: {share: result.share, from_floor: result.from_floor}
+ask_hotelier:
+  template_ru: "Из номеров на стороне «{unit_label}» видно море? Если да — начиная с какого этажа?"
+  fields: {visible: boolean, from_floor: integer}
+  value_field: visible
+query:
+  synonyms_ru: [вид на море, видно море, с видом на море, окна на море, море из окна, sea view]
+  default_op: eq
+  default_value: true

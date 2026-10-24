@@ -1,0 +1,9 @@
+name: catastro_buildings
+url: https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/08/08900-BARCELONA/A.ES.SDGC.BU.08900.zip
+license: CC BY 4.0
+attribution: Dirección General del Catastro (INSPIRE Buildings)
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: дата в zip (2026-08-21)
+notes: GML building + buildingpart; этажи = максимум по частям; год = начало строительства

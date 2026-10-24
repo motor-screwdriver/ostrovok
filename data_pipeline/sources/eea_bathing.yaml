@@ -1,0 +1,9 @@
+name: eea_bathing
+url: https://water.discomap.eea.europa.eu/arcgis/rest/services/BathingWater/BathingWater_Dyna_WM/MapServer/0/query
+license: CC BY 4.0 (политика повторного использования данных EEA)
+attribution: European Environment Agency (EEA), Bathing Water Directive
+key_required: false
+limits: публичный ArcGIS REST без ключа; mcp-tools кэширует ответ на 30 дней
+update_frequency: ежегодно (отчёт по итогам купального сезона)
+source_version: дата ответа
+notes: 'Класс качества воды на ближайшем пляже в радиусе 5 км (excellent, good, sufficient, poor) для признака beach_water_quality; известен у 200 из 200 отелей'

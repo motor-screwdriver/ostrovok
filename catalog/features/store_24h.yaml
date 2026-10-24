@@ -1,0 +1,37 @@
+code: store_24h
+title_ru: Круглосуточный магазин
+description_ru: >-
+  Расстояние до ближайшей точки по тегам OSM, которая открыта в три часа ночи по opening_hours; объекты без разбираемого
+  расписания не считаются. Считается геометрически.
+group: night_family
+level: hotel
+ttl_days: 180
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: string}
+      opening_hours: {type: string}
+tool_hints:
+- tool: geo.nearest_open
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: osm
+      tags:
+        shop: [convenience, supermarket]
+    radius_m: 1500
+    at: 03:00
+  value_path: result.distance_m
+  if_none: {value: 1500, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 1500 м»
+  details_paths: {name: result.name, opening_hours: result.opening_hours}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [круглосуточный магазин, магазин ночью, 24 часа магазин, работает ночью магазин, купить воды, купить воду]
+  default_op: lte
+  default_value: 600

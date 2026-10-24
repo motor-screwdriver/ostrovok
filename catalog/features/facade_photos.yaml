@@ -1,0 +1,26 @@
+code: facade_photos
+title_ru: Фото здания
+description_ru: >-
+  Сколько фотографий Wikimedia Commons с геометкой в 25 м от входа в отель (снимки самого здания и улицы) и ссылка на первую.
+  Источник — открытые данные Commons; фото в 25 м могут быть и соседнего дома, поэтому это подсказка, а не доказательство.
+group: building
+level: hotel
+ttl_days: 90
+value_schema:
+  type: integer
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      first_url: {type: string}
+tool_hints:
+- tool: knowledge.commons_photos
+  args: {unit_id: '{unit_id}', radius_m: 25, limit: 6}
+  value_path: result.count
+  details_paths: {first_url: result.first_url}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [фото здания, как выглядит здание, фасад отеля, фотографии фасада]
+  default_op: gte
+  default_value: 1

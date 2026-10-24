@@ -1,0 +1,16 @@
+code: remote_work_friendly
+title_ru: Удобно работать удалённо
+description_ru: >-
+  Подходит ли отель для удалённой работы: рядом городской Wi-Fi, есть тихая сторона и кафе поблизости. Каждое утверждение
+  опирается на наблюдения частей.
+group: composite
+level: hotel
+ttl_days: 30
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier: null
+composite_of: [city_wifi_nearby, quiet_side, cafe_nearby]
+query:
+  synonyms_ru: [удалённая работа, поработать из отеля, для фрилансера, работать удалённо, коворкинг, remote work, поработать удалённо, удалёнка, для работы]
+  default_op: eq
+  default_value: true

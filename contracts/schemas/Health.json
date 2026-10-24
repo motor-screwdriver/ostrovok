@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Health.json",
+  "type": "object",
+  "required": [
+    "status",
+    "deps"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "degraded",
+        "down"
+      ]
+    },
+    "deps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "down",
+          "disabled"
+        ]
+      }
+    }
+  },
+  "$defs": {}
+}

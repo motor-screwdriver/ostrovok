@@ -1,0 +1,9 @@
+name: bcn_construction
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=obres
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: metadata_modified пакета
+notes: city_points dataset=construction; valid_from/valid_to = data_inici/data_fi; геометрия — полигон площадки

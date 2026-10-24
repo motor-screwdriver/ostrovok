@@ -1,0 +1,23 @@
+code: breakfast
+title_ru: Завтрак
+description_ru: >-
+  Подают ли в отеле завтрак: значение из текста сайта отеля с дословной цитатой; если данных нет — вопрос отельеру.
+group: building
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints:
+- tool: text.extract
+  args:
+    unit_id: '{unit_id}'
+    feature_codes: [breakfast]
+  value_path: result.items
+ask_hotelier:
+  template_ru: Подаёте ли вы завтрак? Входит ли он в стоимость и в какие часы?
+  fields: {available: boolean, included: boolean, hours: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [завтрак, с завтраком, завтрак включён, breakfast]
+  default_op: eq
+  default_value: true

@@ -1,0 +1,92 @@
+# Золотой набор Query Understanding: фраза гостя → ожидаемые условия. Формат условий — как ParsedQuery/Condition
+# (feature_code, op, value | values, detail). must — жёсткие условия, nice — пожелания («лучше бы», «желательно»),
+# unmapped — части запроса, для которых в каталоге нет признака. kind — чем фраза трудна.
+# Порог для нечисловых значений не задаётся фразой, поэтому в ожидании стоит default из catalog/features/*.yaml.
+cases:
+  - {id: qu01, kind: basic, query: 'тихий номер с видом на море',
+     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+  - {id: qu02, kind: basic, query: 'хочу закат из окна',
+     must: [{feature_code: sunset_view, op: eq, value: true}]}
+  - {id: qu03, kind: typo, query: 'тихий нумер с видом на мроe',
+     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+  - {id: qu04, kind: typo, query: 'отель рядом с пляжем где можно с собакай',
+     must: [{feature_code: walk_to_beach, op: lte, value: 15}, {feature_code: pets_allowed, op: eq, value: true}]}
+  - {id: qu05, kind: translit, query: 'tikhiy nomer s vidom na more',
+     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+  - {id: qu06, kind: translit, query: 'zakat iz okna i bassein',
+     must: [{feature_code: sunset_view, op: eq, value: true}, {feature_code: pool, op: eq, value: true}]}
+  - {id: qu07, kind: mixed_ru_en, query: 'pet friendly отель недалеко от моря',
+     must: [{feature_code: pets_allowed, op: eq, value: true}, {feature_code: walk_to_beach, op: lte, value: 15}]}
+  - {id: qu08, kind: mixed_ru_en, query: 'quiet room с sea view и завтраком',
+     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true},
+            {feature_code: breakfast, op: eq, value: true}]}
+  - {id: qu09, kind: negation, query: 'не на шумной улице',
+     must: [{feature_code: quiet_side, op: eq, value: true}]}
+  - {id: qu10, kind: negation, query: 'без стройки рядом и без шума',
+     must: [{feature_code: construction_nearby, op: lte, value: 0}, {feature_code: quiet_side, op: eq, value: true}]}
+  - {id: qu11, kind: negation, query: 'не хочу в туристическом районе',
+     must: [{feature_code: tourist_crowd, op: eq, value: low}]}
+  - {id: qu12, kind: numbers_units, query: 'до пляжа не больше 10 минут пешком',
+     must: [{feature_code: walk_to_beach, op: lte, value: 10}]}
+  - {id: qu13, kind: numbers_units, query: 'до метро 5 минут',
+     must: [{feature_code: walk_to_metro, op: lte, value: 5}]}
+  - {id: qu14, kind: numbers_units, query: 'можно с собакой до 10 кг',
+     must: [{feature_code: pets_allowed, op: eq, value: true},
+            {feature_code: pets_allowed, op: gte, detail: max_weight_kg, value: 10}]}
+  - {id: qu15, kind: numbers_units, query: 'отель 4 звезды или выше',
+     must: [{feature_code: stars_official, op: gte, value: 4}]}
+  - {id: qu16, kind: numbers_units, query: 'до центра пешком полчаса',
+     must: [{feature_code: walk_to_center, op: lte, value: 30}]}
+  - {id: qu17, kind: numbers_units, query: 'чистый воздух, индекс не выше 30',
+     must: [{feature_code: air_quality, op: lte, value: 30}]}
+  - {id: qu18, kind: numbers_units, query: 'из аэропорта не дольше часа',
+     must: [{feature_code: airport_transfer, op: lte, value: 60}]}
+  - {id: qu19, kind: must_nice, query: 'обязательно тихо, а лучше ещё закат из окна',
+     must: [{feature_code: quiet_side, op: eq, value: true}], nice: [{feature_code: sunset_view, op: eq, value: true}]}
+  - {id: qu20, kind: must_nice, query: 'нужен бассейн, желательно с террасой на крыше',
+     must: [{feature_code: pool, op: eq, value: true}], nice: [{feature_code: rooftop, op: eq, value: true}]}
+  - {id: qu21, kind: must_nice, query: 'с детьми, хорошо бы детская площадка рядом и тихо',
+     must: [{feature_code: family_quiet, op: eq, value: true}], nice: [{feature_code: kids_playground, op: lte, value: 300}, {feature_code: quiet_side, op: eq, value: true}]}
+  - {id: qu22, kind: ambiguity, query: 'рядом с центром',
+     must: [{feature_code: walk_to_center, op: lte, value: 15}]}
+  - {id: qu23, kind: ambiguity, query: 'романтичный отель для двоих',
+     must: [{feature_code: romantic_sunset_stay, op: eq, value: true}]}
+  - {id: qu24, kind: ambiguity, query: 'чтобы можно было поработать удалённо',
+     must: [{feature_code: remote_work_friendly, op: eq, value: true}]}
+  - {id: qu25, kind: ambiguity, query: 'светлый номер',
+     must: [{feature_code: daylight, op: gte, value: 0.4}]}
+  - {id: qu26, kind: ambiguity, query: 'хочу выспаться днём',
+     must: [{feature_code: blackout_curtains, op: eq, value: true}, {feature_code: quiet_side, op: eq, value: true}]}
+  - {id: qu27, kind: unmapped, query: 'тихий отель рядом с зоопарком',
+     must: [{feature_code: quiet_side, op: eq, value: true}], unmapped: [рядом с зоопарком]}
+  - {id: qu28, kind: unmapped, query: 'вид на море и шведский стол на ужин',
+     must: [{feature_code: sea_view, op: eq, value: true}], unmapped: [шведский стол на ужин]}
+  - {id: qu29, kind: unmapped, query: 'с массажным салоном и сауной',
+     must: [], unmapped: [массажный салон, сауна]}
+  - {id: qu30, kind: night, query: 'чтобы поздно вечером можно было поесть и купить воды',
+     must: [{feature_code: late_food, op: lte, value: 500}, {feature_code: store_24h, op: lte, value: 600}]}
+  - {id: qu31, kind: night, query: 'поздний заезд ночью',
+     must: [{feature_code: late_checkin, op: eq, value: true}]}
+  - {id: qu32, kind: access, query: 'удобно с коляской и без горок',
+     must: [{feature_code: accessible_rooms, op: eq, value: true}, {feature_code: uphill_effort, op: lte, value: 15}]}
+  - {id: qu33, kind: access, query: 'рядом велопрокат и станция метро',
+     must: [{feature_code: bike_share_nearby, op: gte, value: 1}, {feature_code: walk_to_metro, op: lte, value: 7}]}
+  - {id: qu34, kind: view, query: 'вид на Саграду Фамилию',
+     must: [{feature_code: sagrada_familia_view, op: eq, value: true}]}
+  - {id: qu35, kind: view, query: 'рассвет над морем',
+     must: [{feature_code: sunrise_over_sea, op: eq, value: true}]}
+  - {id: qu36, kind: building, query: 'историческое здание в стиле модерн',
+     must: [{feature_code: building_history, op: eq, value: modernisme}]}
+  - {id: qu37, kind: mixed, query: 'sunset view и без шума ночью, не дорого',
+     must: [{feature_code: sunset_view, op: eq, value: true}, {feature_code: quiet_side, op: eq, value: true}],
+     unmapped: [не дорого]}
+  - {id: qu38, kind: mixed, query: 'тихо, закат, море пешком 5 минут и можно с кошкой',
+     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sunset_view, op: eq, value: true},
+            {feature_code: walk_to_beach, op: lte, value: 5}, {feature_code: pets_allowed, op: eq, value: true}]}
+  # Демо-чипы экрана поиска (раздел 9 ТЗ); добавлены lead после настройки правил, поэтому не слепой тест
+  - {id: qu39, kind: demo, query: 'с собакой до 10 кг, рядом парк',
+     must: [{feature_code: pets_allowed, op: eq, value: true},
+            {feature_code: pets_allowed, op: gte, value: 10, detail: max_weight_kg},
+            {feature_code: park_nearby, op: lte, value: 400}]}
+  - {id: qu40, kind: demo, query: 'чтобы ночью работала аптека и был быстрый интернет',
+     must: [{feature_code: night_pharmacy, op: lte, value: 800}, {feature_code: wifi_speed, op: gte, value: 50}]}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UnitFilter.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "floor_from": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Не ниже этого этажа"
+    },
+    "floor_to": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Не выше этого этажа"
+    },
+    "sides": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "description": "Любая из сторон; пусто — любая"
+    },
+    "source_text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

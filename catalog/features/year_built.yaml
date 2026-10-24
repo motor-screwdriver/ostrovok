@@ -1,0 +1,23 @@
+code: year_built
+title_ru: Год постройки здания
+description_ru: Год постройки здания отеля по кадастру Catastro (официальный набор данных).
+group: building
+level: hotel
+ttl_days: 0
+value_schema:
+  type: integer
+  details_schema:
+    type: object
+    properties:
+      ref: {type: string}
+tool_hints:
+- tool: knowledge.building_facts
+  args: {unit_id: '{unit_id}', source: catastro}
+  value_path: result.year_built
+  details_paths: {ref: result.ref}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [старинное здание, историческое здание, новое здание, год постройки]
+  default_op: lte
+  default_value: 1950

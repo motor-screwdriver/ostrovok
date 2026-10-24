@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PendingFeature.json",
+  "type": "object",
+  "required": [
+    "text",
+    "status"
+  ],
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Нераспознанная часть запроса"
+    },
+    "request_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "feature_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "creating",
+        "computing",
+        "ready",
+        "rejected"
+      ]
+    },
+    "message": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

@@ -1,0 +1,30 @@
+code: sunset_view
+title_ru: Закат из окна
+description_ru: >
+  Виден ли закат из окон этого фасада, с какого этажа и в какие месяцы. Азимут заката по месяцам
+  считается астрономически для координат отеля, затем проверяется, что азимут попадает в сектор обзора
+  фасада и горизонт в этом направлении не закрыт зданиями и рельефом (DSM).
+group: view_light
+level: facade
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      from_floor: {type: [integer, "null"]}
+      months: {type: array, items: {type: integer}}
+      over_sea: {type: boolean}
+tool_hints:
+  - tool: view.sun_events
+    args: {unit_id: "{unit_id}", event: sunset}
+    value_path: result.visible
+    details_paths: {from_floor: result.from_floor, months: result.months_visible, over_sea: result.over_sea}
+ask_hotelier:
+  template_ru: "Виден ли закат из номеров на стороне «{unit_label}»? С какого этажа и в какие месяцы?"
+  fields: {visible: boolean, from_floor: integer, rooms: string}
+  value_field: visible
+query:
+  synonyms_ru: [вид на закат, закат из окна, закаты, видно закат, смотреть закат, sunset]
+  default_op: eq
+  default_value: true

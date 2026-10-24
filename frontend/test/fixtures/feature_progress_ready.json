@@ -1,0 +1,40 @@
+{
+  "request_id": "req-ev-1",
+  "status": "ready",
+  "feature_code": "ev_charger_nearby",
+  "spec": {
+    "code": "ev_charger_nearby",
+    "title_ru": "Зарядка для электромобиля рядом",
+    "description_ru": "Есть ли публичная зарядная станция для электромобилей в радиусе 500 м от отеля по данным OSM (amenity=charging_station).",
+    "group": "access",
+    "value_schema": {
+      "type": "boolean",
+      "unit": null,
+      "tolerance": 0
+    },
+    "level": "hotel",
+    "ttl_days": 90,
+    "tool_hints": [
+      {
+        "tool": "geo.nearest",
+        "args": {
+          "unit_id": "{unit_id}",
+          "filter": {
+            "amenity": "charging_station"
+          },
+          "radius": 500
+        },
+        "value_path": "result.found"
+      }
+    ],
+    "ask_hotelier": null,
+    "status": "experimental",
+    "created_by": "agent",
+    "version": 1
+  },
+  "reason": null,
+  "total": 412,
+  "done": 409,
+  "failed": 3,
+  "coverage": 0.96
+}

@@ -1,0 +1,31 @@
+code: car_access
+title_ru: Можно подъехать на машине
+description_ru: >-
+  Можно ли подъехать на машине ко входу в отель: false, если вход на пешеходной улице (OSM highway=pedestrian) или на улице,
+  закрытой для автомобилей (доступ только для доставки, частный проезд). Вход определяется по адресу отеля, иначе по ближайшей
+  уличной дороге OSM. Вычисляется геометрически.
+group: access
+level: hotel
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      street: {type: string}
+      road_class: {type: string}
+      distance_m: {type: number}
+tool_hints:
+- tool: geo.road_access
+  args: {unit_id: '{unit_id}'}
+  value_path: result.car_access
+  details_paths: {street: result.street, road_class: result.road_class, distance_m: result.distance_m}
+ask_hotelier:
+  template_ru: Можно ли подъехать к входу в отель на машине (такси, трансфер)?
+  fields: {allowed: boolean, note: string}
+  value_field: allowed
+composite_of: []
+query:
+  synonyms_ru: [подъехать на машине, с машиной, доступ на машине, подъезд к отелю, парковка у отеля]
+  default_op: eq
+  default_value: true

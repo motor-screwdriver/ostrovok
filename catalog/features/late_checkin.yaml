@@ -1,0 +1,17 @@
+code: late_checkin
+title_ru: Поздний заезд
+description_ru: Можно ли заехать поздно ночью и до какого часа работает стойка регистрации.
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier:
+  template_ru: Можно ли заехать поздно ночью? До какого часа работает стойка регистрации?
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [поздний заезд, заехать ночью, поздно заселиться, круглосуточная стойка]
+  default_op: eq
+  default_value: true

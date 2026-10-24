@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "NewFeatureAccepted.json",
+  "type": "object",
+  "required": [
+    "request_id",
+    "reused"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "reused": {
+      "type": "boolean"
+    },
+    "feature_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {}
+}

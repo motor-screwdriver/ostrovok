@@ -1,0 +1,517 @@
+# Каталог MCP-инструментов. Источник правды для mcp_tools (реализация), agents (планировщик),
+# агента нового признака (валидация tool_hints) и контрактных тестов.
+#
+# Транспорт: streamable HTTP, один контейнер mcp-tools, серверы на путях /<server>/mcp
+#   (http://mcp-tools:8100/geo/mcp, /route/mcp, ...). Полное имя инструмента: "<server>.<tool>".
+#
+# Каждый успешный ответ — JSON (structuredContent) вида ToolResponse:
+#   {result: {...}, source, source_version, method, evidence}
+# Ошибка — isError=true и JSON {error: {code, message}}, code: invalid_input | not_found |
+#   out_of_region | source_unavailable | rate_limited.
+# Инструменты детерминированы и НЕ зовут LLM, кроме text.extract.
+#
+# Цель запроса почти всегда unit_id: сервер сам достаёт точку, азимут фасада и этажность из БД.
+
+version: 1
+
+envelope:
+  type: object
+  required: [result, source, source_version, method, evidence]
+  properties:
+    result: {type: object}
+    source: {type: string}
+    source_version: {type: string}
+    method: {type: string, enum: [geo_compute, official_dataset, osm_tag, text_extract, hotelier, composite]}
+    evidence: {type: object}
+
+definitions:
+  unit_id: {type: string, format: uuid}
+  point:
+    type: object
+    required: [lat, lon]
+    properties: {lat: {type: number}, lon: {type: number}}
+  filter:
+    type: object
+    description: |
+      Фильтр объектов слоя. layer: osm | overture | city:<dataset>. tags: ключ -> значение | [значения] | "*".
+      Пример: {layer: osm, tags: {amenity: charging_station}}; {layer: city:wifi}.
+    required: [layer]
+    properties:
+      layer: {type: string}
+      kind: {type: string}
+      tags: {type: object}
+      category: {type: string, description: категория Overture}
+
+servers:
+  geo:
+    description: SQL по PostGIS-слоям OSM, Overture и Open Data BCN
+    tools:
+      nearest:
+        description: Ближайший объект по фильтру в радиусе (по прямой)
+        method: geo_compute
+        input:
+          required: [unit_id, filter]
+          properties:
+            unit_id: {$ref: unit_id}
+            filter: {$ref: filter}
+            radius_m: {type: number, minimum: 0, maximum: 20000, default: 2000}
+        output:
+          required: [found, radius_m]
+          properties:
+            found: {type: boolean}
+            radius_m: {type: number}
+            distance_m: {type: [number, "null"]}
+            name: {type: [string, "null"]}
+            id: {type: [string, "null"]}
+            point: {$ref: point}
+            tags: {type: object}
+      count_within:
+        description: Число объектов по фильтру в радиусе
+        method: geo_compute
+        input:
+          required: [unit_id, filter, radius_m]
+          properties:
+            unit_id: {$ref: unit_id}
+            filter: {$ref: filter}
+            radius_m: {type: number, minimum: 0, maximum: 5000}
+        output:
+          required: [count, radius_m]
+          properties: {count: {type: integer}, radius_m: {type: number}}
+      density:
+        description: Плотность объектов на км² в радиусе
+        method: geo_compute
+        input:
+          required: [unit_id, filter, radius_m]
+          properties:
+            unit_id: {$ref: unit_id}
+            filter: {$ref: filter}
+            radius_m: {type: number, minimum: 1, maximum: 5000}
+        output:
+          required: [count, per_km2]
+          properties: {count: {type: integer}, per_km2: {type: number}}
+      distance_to_point:
+        description: >-
+          Расстояние по прямой и азимут до точки. Каталогом не используется: признаки расстояний считаются через
+          geo.nearest/route.walk_route; инструмент нужен агентам для произвольных точек (ориентиры, адрес отельера).
+        method: geo_compute
+        input:
+          required: [unit_id, point]
+          properties: {unit_id: {$ref: unit_id}, point: {$ref: point}}
+        output:
+          required: [distance_m, bearing_deg]
+          properties: {distance_m: {type: number}, bearing_deg: {type: number}}
+      in_zone:
+        description: Попадает ли юнит в зону (район, пешеходная зона, полигон слоя)
+        method: geo_compute
+        input:
+          required: [unit_id, filter]
+          properties: {unit_id: {$ref: unit_id}, filter: {$ref: filter}}
+        output:
+          required: [inside]
+          properties: {inside: {type: boolean}, zone_name: {type: [string, "null"]}, zone_code: {type: [string, "null"]}}
+      road_access:
+        description: |
+          Можно ли подъехать на машине ко входу. Вход определяется по улице из адреса отеля (иначе — ближайшая
+          дорожная улица OSM без footway/cycleway/steps); car_access=false, если это pedestrian или закрытая для
+          авто улица (motor_vehicle/vehicle/access = no|private|delivery), null — дорожных улиц рядом нет.
+        method: geo_compute
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 50}}
+        output:
+          required: [car_access]
+          properties:
+            car_access: {type: [boolean, "null"]}
+            street: {type: [string, "null"]}
+            road_class: {type: [string, "null"]}
+            distance_m: {type: [number, "null"]}
+      nearest_open:
+        description: Ближайший объект, открытый в заданное время по opening_hours (24/7, через полночь)
+        method: geo_compute
+        input:
+          required: [unit_id, filter]
+          properties:
+            unit_id: {$ref: unit_id}
+            filter: {$ref: filter}
+            radius_m: {type: number, default: 1500}
+            at: {type: string, description: '"HH:MM" местного времени', default: "02:00"}
+            weekday: {type: integer, minimum: 0, maximum: 6, default: 5}
+        output:
+          required: [found, unknown_hours]
+          properties:
+            found: {type: boolean}
+            distance_m: {type: [number, "null"]}
+            name: {type: [string, "null"]}
+            opening_hours: {type: [string, "null"]}
+            unknown_hours: {type: integer, description: Сколько кандидатов без разбираемых opening_hours}
+
+  route:
+    description: GraphHopper (пешком с высотами, авто, изохроны) и OTP (транспорт)
+    tools:
+      walk_route:
+        description: Пеший маршрут до точки или до ближайшего объекта по фильтру
+        method: geo_compute
+        input:
+          required: [unit_id]
+          properties:
+            unit_id: {$ref: unit_id}
+            to: {$ref: point}
+            to_nearest: {$ref: filter}
+        output:
+          required: [minutes, distance_m, ascend_m, crosses_major_road]
+          properties:
+            minutes: {type: number}
+            distance_m: {type: number}
+            ascend_m: {type: number}
+            descend_m: {type: number}
+            crosses_major_road: {type: boolean}
+            major_roads: {type: array, items: {type: string}}
+            target_name: {type: [string, "null"]}
+      isochrone:
+        description: Изохрона пешком/на машине
+        method: geo_compute
+        input:
+          required: [unit_id, minutes]
+          properties:
+            unit_id: {$ref: unit_id}
+            minutes: {type: number, minimum: 1, maximum: 60}
+            profile: {type: string, enum: [foot, car], default: foot}
+        output:
+          required: [area_km2]
+          properties: {area_km2: {type: number}, geojson: {type: object}}
+      transit_trip:
+        description: Поездка на общественном транспорте (OTP или предрассчитанный кэш)
+        method: geo_compute
+        input:
+          required: [unit_id, from]
+          properties:
+            unit_id: {$ref: unit_id}
+            from: {$ref: point}
+            depart_at: {type: string, description: 'ISO время или "night"'}
+        output:
+          required: [minutes, transfers]
+          properties:
+            minutes: {type: number}
+            transfers: {type: integer}
+            night_service: {type: boolean}
+            legs: {type: array, items: {type: object}}
+
+  view:
+    description: Видимость по лучам на DSM (numpy + rasterio), солнце (astral)
+    tools:
+      visibility:
+        description: |
+          Доля цели в секторе обзора фасада (±60° от нормали) по этажам. target=sea|landmark|azimuth_sector.
+          Для hotel-юнита считается по всем фасадам и возвращается лучший.
+        method: geo_compute
+        input:
+          required: [unit_id, target]
+          properties:
+            unit_id: {$ref: unit_id}
+            target: {type: string, enum: [sea, landmark, azimuth_sector]}
+            landmark: {type: string, description: 'код ориентира: sagrada_familia | montjuic | tibidabo'}
+            sector: {type: array, items: {type: number}, minItems: 2, maxItems: 2}
+            min_share: {type: number, default: 0.05}
+            max_distance_m: {type: number, default: 2500, description: 'только target=sea: дальше этого расстояния вода не считается'}
+        output:
+          required: [visible, share, from_floor, by_floor]
+          properties:
+            visible: {type: boolean}
+            share: {type: number, minimum: 0, maximum: 1}
+            from_floor: {type: [integer, "null"]}
+            by_floor: {type: array, items: {type: object, properties: {floor: {type: integer}, share: {type: number}}}}
+            facade_side: {type: [string, "null"]}
+      sun_events:
+        description: Видимость заката/рассвета с фасада по месяцам (азимут солнца + открытость горизонта)
+        method: geo_compute
+        input:
+          required: [unit_id, event]
+          properties:
+            unit_id: {$ref: unit_id}
+            event: {type: string, enum: [sunset, sunrise]}
+            months: {type: array, items: {type: integer, minimum: 1, maximum: 12}}
+        output:
+          required: [visible, months_visible, from_floor, by_month]
+          properties:
+            visible: {type: boolean}
+            months_visible: {type: array, items: {type: integer}}
+            from_floor: {type: [integer, "null"]}
+            over_sea: {type: boolean}
+            by_month:
+              type: array
+              items: {type: object, properties: {month: {type: integer}, azimuth_deg: {type: number}, from_floor: {type: [integer, "null"]}}}
+      sky_openness:
+        description: Открытость неба (полусфера перед фасадом) и отношение высоты зданий напротив к ширине улицы без учёта собственного здания; hotel-юнит — самый светлый фасад. Один вызов кормит daylight и street_canyon
+        method: geo_compute
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, floor: {type: integer, minimum: 0}}
+        output:
+          required: [sky_view_factor, canyon_ratio]
+          properties:
+            sky_view_factor: {type: number}
+            canyon_ratio: {type: number}
+            facade_side: {type: [string, "null"]}
+
+  noise:
+    description: Шум по фасадам
+    tools:
+      facade_noise:
+        description: Официальная стратегическая карта шума Барселоны по фасадам (ближайший фасадный отрезок)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties:
+            unit_id: {$ref: unit_id}
+            period: {type: string, enum: [lden, ld, le, ln], default: ln}
+            layer: {type: string, enum: [total, traffic, railway, leisure], default: total}
+        output:
+          required: [db, quiet]
+          properties:
+            db: {type: [number, "null"]}
+            band: {type: [string, "null"]}
+            quiet: {type: [boolean, "null"], description: 'db < 55 днём / < 50 ночью'}
+            distance_m: {type: number}
+      noise_proxy:
+        description: Оценка шума по OSM (класс ближайших дорог, ж/д, бары), без официальной карты
+        method: geo_compute
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [db_estimate, quiet]
+          properties:
+            db_estimate: {type: number}
+            quiet: {type: boolean}
+            nearest_major_road_m: {type: [number, "null"]}
+            railway_m: {type: [number, "null"]}
+            bars_100m: {type: integer}
+
+  env:
+    description: Климат, море, воздух (Open-Meteo, XVPCA, OpenAQ, EEA) с кэшем
+    tools:
+      climate_monthly:
+        description: Температура, солнечные дни, осадки по месяцам (Open-Meteo Archive, 10 лет)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [months]
+          properties: {months: {type: array, items: {type: object}}}
+      sea_temp_monthly:
+        description: Температура моря по месяцам и месяцы выше порога (Open-Meteo Marine)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, threshold_c: {type: number, default: 21}}
+        output:
+          required: [months, warm_months]
+          properties:
+            months: {type: array, items: {type: object}}
+            warm_months: {type: array, items: {type: integer}}
+            warm_count: {type: integer}
+      air_quality:
+        description: Качество воздуха у отеля из одного источника. source=xvpca|openaq|open_meteo
+        method: official_dataset
+        input:
+          required: [unit_id, source]
+          properties:
+            unit_id: {$ref: unit_id}
+            source: {type: string, enum: [xvpca, openaq, open_meteo]}
+        output:
+          required: [category, index]
+          properties:
+            category: {type: string, enum: [good, fair, moderate, poor, very_poor]}
+            index: {type: number, description: 'Европейский AQI (0..500)'}
+            no2: {type: [number, "null"]}
+            pm25: {type: [number, "null"]}
+            pm10: {type: [number, "null"]}
+            station: {type: [string, "null"]}
+            distance_m: {type: [number, "null"]}
+      bathing_water:
+        description: |
+          Класс качества воды на ближайшем месте купания EEA в 5 км за самый свежий доступный сезон
+          (season, evidence.season_age_years/outdated). Нет места купания рядом — quality=null.
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [quality]
+          properties:
+            quality: {type: [string, "null"], enum: [excellent, good, sufficient, poor, null]}
+            beach: {type: [string, "null"]}
+            season: {type: [integer, "null"]}
+            distance_m: {type: [number, "null"]}
+
+  city:
+    description: Open Data BCN и городские сервисы
+    tools:
+      construction_near:
+        description: Действующие разрешения на строительные работы в радиусе
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 150}}
+        output:
+          required: [count]
+          properties: {count: {type: integer}, nearest_m: {type: [number, "null"]}, items: {type: array}}
+      events_near:
+        description: События (агенда BCN) в радиусе и в даты
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties:
+            unit_id: {$ref: unit_id}
+            radius_m: {type: number, default: 1000}
+            date_from: {type: string, format: date}
+            date_to: {type: string, format: date}
+        output:
+          required: [count]
+          properties: {count: {type: integer}, items: {type: array}}
+      tourism_intensity:
+        description: |
+          Туристическая интенсивность вокруг отеля: плотность туристических квартир (HUT, слой city:hut) в 500 м,
+          пороги 50/150/400 на км². Слой не загружен — source_unavailable.
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [level]
+          properties:
+            level: {type: string, enum: [low, medium, high, very_high]}
+            hut_per_km2: {type: [number, "null"]}
+      wifi_hotspots:
+        description: Точки городского Wi-Fi рядом
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 300}}
+        output:
+          required: [count]
+          properties: {count: {type: integer}, nearest_m: {type: [number, "null"]}}
+      bike_share:
+        description: Станции Bicing рядом (GBFS)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 300}}
+        output:
+          required: [stations]
+          properties: {stations: {type: integer}, nearest_m: {type: [number, "null"]}}
+      cell_coverage:
+        description: Вышки 4G/5G рядом (OpenCellID, нужен ключ; без ключа — source_unavailable)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 500}}
+        output:
+          required: [lte, nr]
+          properties: {lte: {type: integer}, nr: {type: integer}}
+
+  knowledge:
+    description: Здание и отель (Catastro, теги OSM, реестр туризма, Wikidata, фото)
+    tools:
+      building_facts:
+        description: Этажность, год постройки, высота (Catastro; source=osm — из тегов building:levels)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, source: {type: string, enum: [catastro, osm], default: catastro}}
+        output:
+          required: [floors_above, year_built]
+          properties:
+            floors_above: {type: [integer, "null"]}
+            year_built: {type: [integer, "null"]}
+            height_m: {type: [number, "null"]}
+            ref: {type: [string, "null"]}
+      hotel_tags:
+        description: Теги отеля в OSM (stars, wheelchair, internet_access, dog, swimming_pool, ...)
+        method: osm_tag
+        input:
+          required: [unit_id, keys]
+          properties: {unit_id: {$ref: unit_id}, keys: {type: array, items: {type: string}}}
+        output:
+          required: [tags]
+          properties: {tags: {type: object}, osm_id: {type: [string, "null"]}}
+      registry_record:
+        description: Запись реестра туризма Каталонии (официальная категория, число мест)
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [found]
+          properties:
+            found: {type: boolean}
+            stars: {type: [number, "null"]}
+            category: {type: [string, "null"]}
+            places: {type: [integer, "null"]}
+            registry_id: {type: [string, "null"]}
+      wikidata_near:
+        description: >-
+          Объекты Wikidata рядом (памятники, архитектор, стиль, год). Каталогом пока не используется: данные неполные
+          (у большинства отелей нет P84/P149), для building_history нужна цитата сайта; инструмент оставлен для отельера и UI.
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 50}}
+        output:
+          required: [items]
+          properties: {items: {type: array}}
+      commons_photos:
+        description: 'Фото с геометками Wikimedia Commons рядом (признак facade_photos: radius_m=25 — снимки самого здания)'
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}, radius_m: {type: number, default: 60}, limit: {type: integer, default: 6}}
+        output:
+          required: [photos]
+          properties: {photos: {type: array}, count: {type: integer}, first_url: {type: [string, "null"]}}
+      street_images:
+        description: >-
+          Уличные панорамы Mapillary (нужен MAPILLARY_CLIENT_TOKEN; без него source_unavailable). Каталогом не
+          используется: бесплатного ключа нет, а Commons покрывает facade_photos.
+        method: official_dataset
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [images]
+          properties: {images: {type: array}}
+
+  text:
+    description: Тексты об отеле. extract — LLM, а без неё детерминированные ключевые слова es/ca/en/ru (evidence.mode=keywords); цитата проверяется подстрокой
+    tools:
+      fetch_hotel_text:
+        description: 'Главная страница сайта отеля (тег website), с учётом robots.txt, rate limit, кэш. Каталогом напрямую не вызывается: text.extract сам забирает страницу, когда text не передан'
+        method: text_extract
+        input:
+          required: [unit_id]
+          properties: {unit_id: {$ref: unit_id}}
+        output:
+          required: [text, url]
+          properties: {text: {type: string}, url: {type: string}, robots_allowed: {type: boolean}}
+      extract:
+        description: |
+          Извлекает значения признаков из текста отеля с ДОСЛОВНОЙ цитатой. Цитата, которой нет в тексте
+          (после нормализации Unicode/пробелов/регистра/кавычек), отбрасывается.
+        method: text_extract
+        input:
+          required: [unit_id, feature_codes]
+          properties:
+            unit_id: {$ref: unit_id}
+            feature_codes: {type: array, items: {type: string}}
+            text: {type: string, description: если не задан — fetch_hotel_text}
+        output:
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required: [feature_code, value, quote]
+                properties: {feature_code: {type: string}, value: {}, quote: {type: string}}
+            dropped: {type: integer, description: Сколько извлечений отброшено из-за непроверенной цитаты}
