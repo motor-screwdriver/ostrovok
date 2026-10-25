@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/reels/agent_sheet.dart';
+import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_page.dart';
+import 'package:odin_app/features/reels/reel_share.dart';
 import 'package:odin_app/features/reels/reels_providers.dart';
 import 'package:odin_app/features/search/compare_tray.dart';
 import 'package:odin_app/features/search/example_chips.dart';
@@ -15,11 +19,8 @@ import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/search/view_switch.dart';
 import 'package:odin_app/widgets/states.dart';
 
-/// Рилс не растягивается на весь широкий экран: колонка как у телефонной ленты.
-const _reelWidth = 560.0;
-
-/// Свайп-лента (рилсы) по запросу: медиа на весь экран, подпись снизу — как у шортсов.
-/// `/reels?q=...` — ссылкой можно поделиться, как и `/`.
+/// Свайп-лента (рилсы) по запросу: медиа на весь экран, справа панель действий,
+/// снизу подпись — как у шортсов. `/reels?q=...` — ссылкой можно поделиться, как и `/`.
 class ReelsScreen extends ConsumerStatefulWidget {
   const ReelsScreen({super.key, this.initialQuery});
 
@@ -31,9 +32,13 @@ class ReelsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReelsScreenState extends ConsumerState<ReelsScreen> {
-  final _controller = PageController();
+  PageController? _controller; // создаётся с выдачей: старт из середины «бесконечной» ленты
   var _current = 0;
   var _detailsOpen = false;
+  final _liked = <String>{}; // лайки живут в сессии: бекенда пока нет
+
+  /// Лента бесконечная: n*1000 страниц со стартом в середине, отель = индекс по модулю.
+  static const _loops = 1000;
 
   /// Ширина, с которой справа от ленты помещается панель справки (мобилка — шторка).
   static const _wideDetails = 1024.0;
@@ -41,6 +46,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey); // стрелки/PgUp/PgDn работают без фокуса
     final q = widget.initialQuery;
     if (q != null && q.isNotEmpty) {
       unawaited(Future.microtask(() => ref.read(queryProvider.notifier).submit(q)));
@@ -49,8 +55,28 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _controller?.dispose();
     super.dispose();
+  }
+
+  /// Вниз/PageDown — следующий отель, вверх/PageUp — предыдущий; остальное не трогаем.
+  bool _onKey(KeyEvent e) {
+    if (e is! KeyDownEvent) return false;
+    final delta = switch (e.logicalKey) {
+      LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.pageDown => 1,
+      LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.pageUp => -1,
+      _ => 0,
+    };
+    if (delta == 0) return false;
+    _page(delta);
+    return true;
+  }
+
+  void _page(int delta) {
+    final c = _controller;
+    if (c == null || !c.hasClients) return;
+    c.animateToPage(c.page!.round() + delta, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
   }
 
   @override
@@ -73,7 +99,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     }
     if (!queryUnderstood(reels.parsed)) {
       return EmptyView(
-        icon: Icons.help_outline_rounded,
+        icon: Icons.help_outline,
         title: 'Не поняли запрос',
         text: 'Назовите вид, тишину, пляж — или добавьте признак',
         action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
@@ -85,40 +111,80 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     return _pages(reels);
   }
 
-  /// Тёмный экран: лента колонкой со скруглением, сверху назад и переключатель вида.
-  /// На широком экране справа от ленты — панель справки по текущему отелю.
+  /// Тёмный экран, лента на весь экран; сверху хром, справа панель действий и панель
+  /// справки (на широком экране), снизу лоток сравнения.
   Widget _pages(ReelsResponse reels) {
+    final n = reels.results.length;
+    if (_controller == null) {
+      _controller = PageController(initialPage: n * _loops ~/ 2);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _precache(reels);
+      });
+    }
     final wide = MediaQuery.sizeOf(context).width >= _wideDetails;
     return ColoredBox(
       color: Palette.ink,
       child: Stack(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    _topBar(reels),
-                    Expanded(child: _feedColumn(reels)),
-                  ],
-                ),
-              ),
-              if (wide && _detailsOpen)
-                SizedBox(
-                  width: 400,
-                  child: ReelDetails(
-                    key: ValueKey(reels.results[_current].hotel.id), // панель следует за свайпами
-                    reel: reels.results[_current],
-                    onClose: () => setState(() => _detailsOpen = false),
-                  ),
-                ),
-            ],
+          PageView.builder(
+            controller: _controller,
+            scrollDirection: Axis.vertical, // лента листается вверх-вниз, как шортсы
+            allowImplicitScrolling: true, // соседние страницы живы — переход без провала в штриховку
+            itemCount: n * _loops,
+            onPageChanged: (i) => _onPage(reels, i),
+            itemBuilder: (context, i) => _item(reels, i % n),
           ),
-          const Positioned(left: 0, right: 0, bottom: 0, child: CompareTray()),
+          Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
+          if (wide && _detailsOpen) Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
+          // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
+          const Positioned(left: 0, right: 0, bottom: 0, child: CompareTray(autoHide: Duration(seconds: 2))),
         ],
       ),
     );
   }
+
+  void _onPage(ReelsResponse reels, int i) {
+    setState(() => _current = i % reels.results.length);
+    _precache(reels, i % reels.results.length);
+  }
+
+  Widget _item(ReelsResponse reels, int hotel) {
+    final reel = reels.results[hotel];
+    return ReelPage(
+      reel: reel,
+      index: hotel + 1,
+      total: reels.results.length,
+      active: hotel == _current,
+      showUnit: reels.parsed.unitFilter != null,
+      onOpenDetails: () => _openDetails(reel),
+      liked: _liked.contains(reel.hotel.id),
+      onLike: () => _toggleLike(reel.hotel.id),
+      onDoubleLike: () => setState(() => _liked.add(reel.hotel.id)),
+      onComment: () => unawaited(showAgentSheet(context, reel)),
+      onShare: () => unawaited(shareReel(context, reel)),
+    );
+  }
+
+  /// Прогрев следующих двух отелей: свайп не должен проваливаться в штриховку.
+  /// Провайдер — через Image(...).image: тот же ключ кэша, что у кадра рилса.
+  /// Ошибка загрузки тихая: рилс сам покажет штриховку через errorBuilder.
+  void _precache(ReelsResponse reels, [int hotel = 0]) {
+    final n = reels.results.length;
+    for (var k = 1; k <= 2; k++) {
+      final photos = reels.results[(hotel + k) % n].photos;
+      if (photos.isEmpty) continue;
+      unawaited(precacheImage(Image.network(photos.first.url, cacheWidth: 1280).image, context, onError: (_, _) => {}));
+    }
+  }
+
+  Widget _detailsPanel(ReelsResponse reels) => DecoratedBox(
+    decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 32)]),
+    child: ReelDetails(
+      key: ValueKey(reels.results[_current].hotel.id), // панель следует за свайпами
+      reel: reels.results[_current],
+      onClose: () => setState(() => _detailsOpen = false),
+    ),
+  );
 
   /// Название отеля нажато: на вебе — панель, на мобилке — шторка снизу.
   void _openDetails(Reel reel) {
@@ -139,38 +205,16 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     );
   }
 
-  Widget _feedColumn(ReelsResponse reels) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _reelWidth),
-      child: PageView.builder(
-        controller: _controller,
-        scrollDirection: Axis.vertical, // лента листается вверх-вниз, как шортсы
-        itemCount: reels.results.length,
-        onPageChanged: (i) => setState(() => _current = i),
-        itemBuilder: (context, i) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(20)),
-            child: ReelPage(
-              reel: reels.results[i],
-              index: i + 1,
-              total: reels.results.length,
-              active: i == _current,
-              showUnit: reels.parsed.unitFilter != null,
-              onOpenDetails: () => _openDetails(reels.results[i]),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  void _toggleLike(String hotelId) => setState(() {
+    if (!_liked.add(hotelId)) _liked.remove(hotelId);
+  });
 
   /// Назад к списку и переключатель «Список/Лента».
   Widget _topBar(ReelsResponse reels) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
     child: Row(
       children: [
-        _CircleButton(
+        CircleIconButton(
           icon: Icons.arrow_back_rounded,
           tooltip: 'К результатам поиска',
           onTap: () => context.go('/?q=${Uri.encodeComponent(reels.query)}'),
@@ -178,28 +222,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
         const Spacer(),
         ViewSwitch(reels: true, query: reels.query),
       ],
-    ),
-  );
-}
-
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.tooltip, required this.onTap});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Material(
-      color: Colors.white,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox.square(dimension: 44, child: Icon(icon, size: 22, color: Palette.ink2)),
-      ),
     ),
   );
 }

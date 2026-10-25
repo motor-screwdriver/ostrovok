@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 import 'package:odin_app/features/search/card_pills.dart';
 import 'package:odin_app/features/search/result_card.dart' show firstSentence;
 import 'package:odin_app/features/search/search_providers.dart';
 
-/// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов: название,
-/// совпавшие признаки, объяснение; нажатия ведут к доказательствам, как в списке.
+/// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
+/// совпавшие признаки, объяснение), справа панель действий: лайк, агент, шеринг.
 class ReelPage extends ConsumerWidget {
   const ReelPage({
     required this.reel,
@@ -18,6 +19,11 @@ class ReelPage extends ConsumerWidget {
     required this.active,
     required this.showUnit,
     required this.onOpenDetails,
+    required this.liked,
+    required this.onLike,
+    required this.onDoubleLike,
+    required this.onComment,
+    required this.onShare,
     super.key,
   });
 
@@ -27,7 +33,7 @@ class ReelPage extends ConsumerWidget {
   final int index;
   final int total;
 
-  /// Страница видна: у видимого рилса играет видео и крутится слайдшоу.
+  /// Страница видна: у видимого рилса играет видео и показана панель действий.
   final bool active;
 
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
@@ -35,6 +41,15 @@ class ReelPage extends ConsumerWidget {
 
   /// Нажатие на название отеля: справка по запросу (панель на вебе, шторка на мобилке).
   final VoidCallback onOpenDetails;
+
+  /// Лайк: кнопка сердца переключает, двойной тап по медиа — только ставит. Пока без бекенда.
+  final bool liked;
+  final VoidCallback onLike;
+  final VoidCallback onDoubleLike;
+
+  /// «Комментарий» открывает окно агента по отелю; шеринг — ключевое действие ленты.
+  final VoidCallback onComment;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,18 +59,25 @@ class ReelPage extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ReelMedia(videoUrl: reel.videoUrl, photos: reel.photos, active: active),
+          ReelMedia(videoUrl: reel.videoUrl, photos: reel.photos, active: active, onDoubleTapLike: onDoubleLike),
           const _Scrim(),
           Positioned(left: 0, right: 0, bottom: 0, child: _caption(hotel)),
+          if (active)
+            Positioned(
+              right: 8,
+              bottom: 24,
+              child: ReelActions(liked: liked, onLike: onLike, onAsk: onComment, onShare: onShare),
+            ),
         ],
       ),
     );
   }
 
   /// Подпись поверх фото: плашки признаков, название с баллом, объяснение и сравнение.
+  /// Справа оставляем место под панель действий — текст под кнопки не заворачиваем.
   Widget _caption(HotelSummary hotel) => SafeArea(
     top: false,
-    minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+    minimum: const EdgeInsets.fromLTRB(16, 0, 84, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -87,16 +109,19 @@ class ReelPage extends ConsumerWidget {
 }
 
 /// Затемнение снизу: белый текст на фото читается — приём шортсов, не декорация.
+/// IgnorePointer обязателен: DecoratedBox перехватывает тапы и свайпы у медиа под ним.
 class _Scrim extends StatelessWidget {
   const _Scrim();
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment(0, -0.7),
-        colors: [Color(0xE6111111), Color(0x00111111)],
+  Widget build(BuildContext context) => const IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment(0, -0.7),
+          colors: [Color(0xE6111111), Color(0x00111111)],
+        ),
       ),
     ),
   );

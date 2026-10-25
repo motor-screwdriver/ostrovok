@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:built_collection/built_collection.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -171,12 +172,10 @@ class _PhotoCarouselState extends State<_PhotoCarousel> {
 
   void _next() {
     if (!mounted || widget.photos.length < 2) return;
-    unawaited(
-      _controller.animateToPage(
-        (_index + 1) % widget.photos.length,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOut,
-      ),
+    _controller.animateToPage(
+      (_index + 1) % widget.photos.length,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
     );
   }
 
@@ -184,9 +183,12 @@ class _PhotoCarouselState extends State<_PhotoCarousel> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 220,
-      child: Stack(
-        children: [
-          PageView.builder(
+      child: ScrollConfiguration(
+        // свайп мышью на ПК, не только пальцем
+        behavior: ScrollConfiguration.of(context).copyWith(dragDevices: _dragDevices),
+        child: Stack(
+          children: [
+            PageView.builder(
             controller: _controller,
             itemCount: widget.photos.length,
             onPageChanged: (i) {
@@ -200,28 +202,37 @@ class _PhotoCarouselState extends State<_PhotoCarousel> {
                 child: Image.network(
                   widget.photos[i].url,
                   fit: BoxFit.cover,
+                  cacheWidth: 880, // панель 400px @2x: декод без лага, качество на глаз то же
                   errorBuilder: (_, _, _) => const ColoredBox(color: Palette.page),
                 ),
               ),
             ),
           ),
-          Positioned(
-            right: 12,
-            bottom: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(color: Colors.white, borderRadius: Radii.s),
-              child: Text(
-                '${_index + 1}/${widget.photos.length}',
-                style: numeric(size: 12, weight: FontWeight.w700),
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: Semantics(
+                label: 'Фото ${_index + 1} из ${widget.photos.length}',
+                excludeSemantics: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: Radii.s),
+                  child: Text(
+                    '${_index + 1}/${widget.photos.length}',
+                    style: numeric(size: 12, weight: FontWeight.w700),
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
+
+/// Устройства, которыми можно таскать карусель: палец, мышь, стилус, тачпад.
+const _dragDevices = {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.stylus, PointerDeviceKind.trackpad};
 
 /// Признак из запроса: статус, значение крупно и где оно измерено («западный фасад, с 5-го этажа»).
 class _MatchRow extends StatelessWidget {
