@@ -14,6 +14,7 @@ class CircleButton extends StatelessWidget {
     message: tooltip,
     child: Material(
       color: Colors.white,
+      elevation: 2, // кнопка висит над фото — тень отделяет от светлых кадров
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

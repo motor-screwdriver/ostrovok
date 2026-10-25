@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:built_collection/built_collection.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/widgets/net_image.dart';
+
+/// Устройства, которыми можно таскать карусель: палец, мышь, стилус, тачпад.
+const _dragDevices = {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.stylus, PointerDeviceKind.trackpad};
 
 /// Карусель фото: крупный кадр на всю ширину панели, свайп по горизонтали.
 class PhotoCarousel extends StatefulWidget {
@@ -57,20 +61,24 @@ class PhotoCarouselState extends State<PhotoCarousel> {
       height: 220,
       child: Stack(
         children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: widget.photos.length,
-            onPageChanged: (i) {
-              setState(() => _index = i);
-              _arm();
-            },
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: ClipRRect(
-                borderRadius: Radii.m,
-                child: NetImage(
-                  photoUrls(widget.photos[i], px: 960),
-                  fallback: const ColoredBox(color: Palette.page),
+          ScrollConfiguration(
+            // PageView по умолчанию не листается мышью — на ПК это главный способ
+            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: _dragDevices),
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: widget.photos.length,
+              onPageChanged: (i) {
+                setState(() => _index = i);
+                _arm();
+              },
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: ClipRRect(
+                  borderRadius: Radii.m,
+                  child: NetImage(
+                    photoUrls(widget.photos[i], px: 960),
+                    fallback: const ColoredBox(color: Palette.page),
+                  ),
                 ),
               ),
             ),

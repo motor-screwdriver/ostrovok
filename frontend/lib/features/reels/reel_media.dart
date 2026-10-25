@@ -2,38 +2,55 @@ import 'dart:async';
 
 import 'package:built_collection/built_collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/config.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 import 'package:odin_app/widgets/net_image.dart';
 import 'package:video_player/video_player.dart';
 
-/// Медиа рилса на весь экран: видео (когда есть) или фото, листаемые тапами по половинам;
-/// пусто — штриховка «данных нет». Автопрокрутки нет: лента сама двигается вперёд.
-/// Видео с Commons — webm: играет в Chrome/Android; iOS Safari его не играет, остаётся фото.
-/// Звук выключен: лентой листают подряд, внезапный звук недопустим.
+/// Медиа рилса на весь экран: видео (когда есть) или фото, листаемые свайпом и тапами
+/// по половинам; пусто — штриховка «данных нет». Автопрокрутки нет: лента сама двигается вперёд.
+/// Двойной тап — лайк с сердцем (локально, без бекенда); одиночный тап ждёт 300 мс,
+/// чтобы отличить его от двойного. Звук выключен: внезапный звук в ленте недопустим.
+
+/// Устройства, которыми можно таскать фото: палец, мышь, стилус, тачпад.
+const _dragDevices = {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.stylus, PointerDeviceKind.trackpad};
+
+/// Сколько ждём второй тап, прежде чем считать тап одиночным (листание слайда).
+const _tapDelay = Duration(milliseconds: 300);
+
+/// Кадр рилса: превью Commons 960 px через gateway-кэш вместо оригинала в мегабайты.
+const _px = 960;
+
 class ReelMedia extends StatefulWidget {
-  const ReelMedia({required this.videoUrl, required this.photos, required this.active, super.key});
+  const ReelMedia({required this.videoUrl, required this.photos, required this.active, this.onDoubleTapLike, super.key});
 
   final String? videoUrl;
   final BuiltList<Media> photos;
 
-  /// Рилс на видимой странице: только у него крутится слайдшоу и играет видео.
+  /// Рилс на видимой странице: только у него играет видео.
   final bool active;
+
+  /// Двойной тап по медиа: лайк отеля, сердце вспыхивает здесь же.
+  final VoidCallback? onDoubleTapLike;
 
   @override
   State<ReelMedia> createState() => _ReelMediaState();
 }
 
-/// Полноэкранный кадр: стандартное превью Commons 960 px вместо оригинала в мегабайты.
-const _px = 960;
-
 class _ReelMediaState extends State<ReelMedia> {
   VideoPlayerController? _video;
   bool _videoBroken = false;
   var _slide = 0;
+  PageController? _photos;
+  Offset? _down;
+  DateTime? _lastTap; // предыдущий тап: новый быстрее 300 мс — это двойной, лайк
+  Timer? _tapTimer;
+  var _hearts = 0; // каждый лайк — новое сердце (ключ анимации)
 
   bool get _hasVideo => widget.videoUrl != null && !_videoBroken;
 
@@ -50,7 +67,15 @@ class _ReelMediaState extends State<ReelMedia> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _warmNext();
+  }
+
+  @override
   void dispose() {
+    _tapTimer?.cancel();
+    _photos?.dispose();
     unawaited(_video?.dispose());
     super.dispose();
   }
@@ -58,6 +83,7 @@ class _ReelMediaState extends State<ReelMedia> {
   Future<void> _prepareVideo() async {
     final url = widget.videoUrl;
     if (url == null) return;
+    // видео идёт через gateway: кэш nginx и один origin для web и приложения
     final controller = VideoPlayerController.networkUrl(
       Uri.parse(gatewayUrl(url, pageOrigin: kIsWeb ? Uri.base : null)),
     );
@@ -86,19 +112,30 @@ class _ReelMediaState extends State<ReelMedia> {
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _warmNext();
-  }
-
   void _flip(int delta) {
     if (widget.photos.length < 2) return;
-    setState(() => _slide = (_slide + delta) % widget.photos.length);
-    _warmNext();
+    final target = (_slide + delta) % widget.photos.length;
+    _photos?.animateToPage(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    setState(() => _slide = target);
   }
 
-  /// Следующий кадр скачивается, пока смотрят текущий: тап — и он уже на экране.
+  /// Тап: второй подряд быстрее 300 мс — лайк с сердцем; иначе через паузу — листание.
+  void _handleTap(double dx, double width) {
+    final now = DateTime.now();
+    final isDouble = _lastTap != null && now.difference(_lastTap!) < _tapDelay;
+    _lastTap = now;
+    _tapTimer?.cancel();
+    if (isDouble) {
+      _lastTap = null;
+      widget.onDoubleTapLike?.call();
+      setState(() => _hearts++);
+      return;
+    }
+    if (_hasVideo || widget.photos.length < 2) return;
+    _tapTimer = Timer(_tapDelay, () => _flip(dx > width / 2 ? 1 : -1));
+  }
+
+  /// Следующий кадр качается, пока смотрят текущий: свайп — и он уже на экране.
   void _warmNext() {
     if (widget.photos.length < 2) return;
     final next = photoUrls(widget.photos[(_slide + 1) % widget.photos.length], px: _px);
@@ -109,9 +146,7 @@ class _ReelMediaState extends State<ReelMedia> {
   Widget build(BuildContext context) {
     final video = _video;
     return Semantics(
-      label: _hasVideo
-          ? 'Видео отеля, без звука'
-          : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
+      label: _hasVideo ? 'Видео отеля, без звука' : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -122,11 +157,12 @@ class _ReelMediaState extends State<ReelMedia> {
             const CustomPaint(painter: HatchPainter())
           else ...[
             _photo(),
-            _tapZones(),
             if (widget.photos.length > 1) _progress(),
             _counter(),
           ],
+          _tapZones(), // поверх всего: тапы и двойные тапы-лайки работают и на видео
           if (_hasVideo) _silentBadge(),
+          if (_hearts > 0) HeartPop(key: ValueKey(_hearts)),
         ],
       ),
     );
@@ -139,27 +175,40 @@ class _ReelMediaState extends State<ReelMedia> {
     child: SizedBox(width: video.value.aspectRatio, height: 1, child: VideoPlayer(video)),
   );
 
-  Widget _photo() => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 250),
-    child: SizedBox.expand(
-      key: ValueKey(widget.photos[_slide].url),
-      child: NetImage(
-        photoUrls(widget.photos[_slide], px: _px),
-        fallback: const CustomPaint(painter: HatchPainter()),
+  /// Фото — горизонтальный PageView: свайп мышью и пальцем (вертикаль остаётся ленте).
+  Widget _photo() {
+    _photos ??= PageController();
+    return ScrollConfiguration(
+      // PageView по умолчанию не листается мышью — на ПК это главный способ
+      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: _dragDevices),
+      child: PageView.builder(
+        controller: _photos,
+        itemCount: widget.photos.length,
+        onPageChanged: (i) {
+          setState(() => _slide = i);
+          _warmNext();
+        },
+        itemBuilder: (context, i) => NetImage(
+          photoUrls(widget.photos[i], px: _px),
+          fallback: const CustomPaint(painter: HatchPainter()),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
+  /// Тап по половинам листает слайды, двойной — лайк. Listener, а не GestureDetector:
+  /// raw-события не входят в жестовую арену и не глотают свайп у PageView под собой.
   Widget _tapZones() => Positioned.fill(
-    child: Row(
-      children: [
-        Expanded(
-          child: GestureDetector(onTap: () => _flip(-1), behavior: HitTestBehavior.translucent),
-        ),
-        Expanded(
-          child: GestureDetector(onTap: () => _flip(1), behavior: HitTestBehavior.translucent),
-        ),
-      ],
+    child: LayoutBuilder(
+      builder: (context, box) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) => _down = e.position,
+        onPointerUp: (e) {
+          final d = _down;
+          if (d == null || (e.position - d).distance > 12) return;
+          _handleTap(e.localPosition.dx, box.maxWidth);
+        },
+      ),
     ),
   );
 

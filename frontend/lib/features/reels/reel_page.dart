@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 import 'package:odin_app/features/search/card_pills.dart';
 import 'package:odin_app/features/search/result_card.dart' show firstSentence;
 import 'package:odin_app/features/search/search_providers.dart';
 
-/// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов: название,
-/// совпавшие признаки, объяснение; нажатия ведут к доказательствам, как в списке.
+/// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
+/// совпавшие признаки, объяснение), справа панель действий: лайк, агент, шеринг.
 class ReelPage extends ConsumerWidget {
   const ReelPage({
     required this.reel,
@@ -18,6 +19,11 @@ class ReelPage extends ConsumerWidget {
     required this.active,
     required this.showUnit,
     required this.onOpenDetails,
+    required this.liked,
+    required this.onLike,
+    required this.onDoubleLike,
+    required this.onComment,
+    required this.onShare,
     super.key,
   });
 
@@ -27,7 +33,7 @@ class ReelPage extends ConsumerWidget {
   final int index;
   final int total;
 
-  /// Страница видна: у видимого рилса играет видео и крутится слайдшоу.
+  /// Страница видна: у видимого рилса играет видео и показана панель действий.
   final bool active;
 
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
@@ -35,6 +41,15 @@ class ReelPage extends ConsumerWidget {
 
   /// Нажатие на название отеля: справка по запросу (панель на вебе, шторка на мобилке).
   final VoidCallback onOpenDetails;
+
+  /// Лайк: кнопка сердца переключает, двойной тап по медиа — только ставит. Пока без бекенда.
+  final bool liked;
+  final VoidCallback onLike;
+  final VoidCallback onDoubleLike;
+
+  /// «Комментарий» открывает окно агента по отелю; шеринг — ключевое действие ленты.
+  final VoidCallback onComment;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,18 +59,25 @@ class ReelPage extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ReelMedia(videoUrl: reel.videoUrl, photos: reel.photos, active: active),
+          ReelMedia(videoUrl: reel.videoUrl, photos: reel.photos, active: active, onDoubleTapLike: onDoubleLike),
           const _Scrim(),
           Positioned(left: 0, right: 0, bottom: 0, child: _caption(hotel)),
+          if (active)
+            Positioned(
+              right: 8,
+              bottom: 24,
+              child: ReelActions(liked: liked, onLike: onLike, onAsk: onComment, onShare: onShare),
+            ),
         ],
       ),
     );
   }
 
   /// Подпись поверх фото: плашки признаков, название с баллом, объяснение и сравнение.
+  /// Справа оставляем место под панель действий — текст под кнопки не заворачиваем.
   Widget _caption(HotelSummary hotel) => SafeArea(
     top: false,
-    minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+    minimum: const EdgeInsets.fromLTRB(16, 0, 84, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -65,9 +87,7 @@ class ReelPage extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _Title(hotel: hotel, onOpenDetails: onOpenDetails),
-            ),
+            Expanded(child: _Title(hotel: hotel, onOpenDetails: onOpenDetails)),
             if (reel.matches.isNotEmpty) ...[
               const SizedBox(width: 8),
               ScoreBox(matches: distinctMatches(reel.matches)),
@@ -89,16 +109,19 @@ class ReelPage extends ConsumerWidget {
 }
 
 /// Затемнение снизу: белый текст на фото читается — приём шортсов, не декорация.
+/// IgnorePointer обязателен: DecoratedBox перехватывает тапы и свайпы у медиа под ним.
 class _Scrim extends StatelessWidget {
   const _Scrim();
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment(0, -0.7),
-        colors: [Color(0xE6111111), Color(0x00111111)],
+  Widget build(BuildContext context) => const IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment(0, -0.7),
+          colors: [Color(0xE6111111), Color(0x00111111)],
+        ),
       ),
     ),
   );
@@ -112,6 +135,7 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stars = hotel.stars?.round() ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -136,38 +160,29 @@ class _Title extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        _meta(context),
-      ],
-    );
-  }
-
-  /// Звёзды и район под названием.
-  Widget _meta(BuildContext context) {
-    final stars = hotel.stars?.round() ?? 0;
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        if (stars > 0)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < stars; i++)
-                const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
-            ],
-          ),
-        if (hotel.district != null)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
-              const SizedBox(width: 2),
-              Text(
-                hotel.district!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            if (stars > 0)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < stars; i++)
+                  const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+              ]),
+            if (hotel.district != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
+                  const SizedBox(width: 2),
+                  Text(
+                    hotel.district!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+                  ),
+                ],
               ),
-            ],
-          ),
+          ],
+        ),
       ],
     );
   }
@@ -216,10 +231,8 @@ class _Compare extends ConsumerWidget {
           ).showSnackBar(const SnackBar(content: Text('Сравнивать можно не больше трёх отелей.')));
         }
       },
-      // Состояние видно словом, а не только рамкой: «Сравнить» → «В сравнении».
-      avatar: Icon(selected ? Icons.check_rounded : Icons.add_rounded),
-      showCheckmark: false,
-      label: Text(selected ? 'В сравнении' : 'Сравнить'),
+      avatar: const Icon(Icons.compare_arrows_rounded),
+      label: const Text('Сравнить'),
       tooltip: selected ? 'Убрать из сравнения' : 'Добавить к сравнению',
       visualDensity: VisualDensity.compact,
       side: selected ? const BorderSide(color: Palette.blue) : null,
