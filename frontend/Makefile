@@ -1,6 +1,7 @@
 .PHONY: lint test test-golden build-web build-apk run-android gen-api fixtures
 
 lint:
+	flutter pub get --enforce-lockfile >/dev/null  # без пакетов format не видит page_width из analysis_options
 	dart format --output=none --set-exit-if-changed lib test integration_test test_driver
 	flutter analyze
 	python3 ../scripts/check_size.py .
