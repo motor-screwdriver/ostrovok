@@ -7,7 +7,9 @@
 
 from dataclasses import dataclass
 
-from odin_api.domain.models import CatalogEntry, Condition, District, Op, ParsedQuery
+from odin_api.domain.models import CatalogEntry, Condition, District, ParsedQuery
+from odin_api.domain.qu_colloquial import colloquial_hits
+from odin_api.domain.qu_conditions import assemble, base_condition
 from odin_api.domain.qu_numbers import apply_numbers
 from odin_api.domain.qu_or import group_hit_conditions
 from odin_api.domain.qu_rest import leftover_fragments
@@ -16,7 +18,6 @@ from odin_api.domain.qu_text import (
     LATIN,
     Hit,
     Token,
-    colloquial_matches,
     stem,
     tokenize,
     translit,
@@ -71,7 +72,6 @@ NICE_STEMS = frozenset(
     stem(w)
     for w in ["желательно", "необязательно", "неплохо", "идеале", "возможности", "лучше", "nice", "prefer", "ideally"]
 )
-_INVERT: dict[Op, Op] = {"eq": "neq", "neq": "eq", "lte": "gte", "gte": "lte", "in": "neq"}
 
 
 @dataclass(frozen=True)
@@ -154,45 +154,8 @@ def find_hits(tokens: list[Token], patterns: list[Pattern], consumed: set[int]) 
             positions = ([neg] if neg is not None else []) + window
             consumed.update(positions)
             hits.append(Hit(pattern.target, positions, neg is not None, clauses[window[0]]))
-    hits.extend(_colloquial_hits(tokens, content, patterns, consumed, clauses))
+    hits.extend(colloquial_hits(tokens, content, patterns, consumed, clauses))
     return sorted(hits, key=lambda h: h.positions[0])
-
-
-def _colloquial_hits(
-    tokens: list[Token], content: list[int], patterns: list[Pattern], consumed: set[int], clauses: list[int]
-) -> list[Hit]:
-    """Разговорная форма допустима, только когда для окна есть ровно один объект каталога."""
-    candidates: dict[tuple[int, ...], set[CatalogEntry | District]] = {}
-    for pattern in patterns:
-        size = len(pattern.tokens)
-        for k in range(len(content) - size + 1):
-            window = content[k : k + size]
-            if not _colloquial_window_ok(tokens, window, pattern, consumed):
-                continue
-            candidates.setdefault(tuple(window), set()).add(pattern.target)
-    hits = []
-    for positions, targets in sorted(candidates.items()):
-        if len(targets) != 1 or any(i in consumed for i in positions):
-            continue
-        target = next(iter(targets))
-        consumed.update(positions)
-        hits.append(Hit(target, list(positions), False, clauses[positions[0]]))
-    return hits
-
-
-def _colloquial_window_ok(tokens: list[Token], window: list[int], pattern: Pattern, consumed: set[int]) -> bool:
-    if pattern.prefix:
-        start = window[0] - len(pattern.prefix)
-        if start < 0 or tuple(tokens[start : window[0]]) != pattern.prefix:
-            return False
-    if any(p in consumed for p in window) or any(tokens[j].kind == "sep" for j in range(window[0], window[-1])):
-        return False
-    matched = [colloquial_matches(tokens[p], pt) for p, pt in zip(window, pattern.tokens, strict=True)]
-    matches = (
-        tokens[position].matches(pattern_token) or special
-        for position, pattern_token, special in zip(window, pattern.tokens, matched, strict=True)
-    )
-    return any(matched) and all(matches)
 
 
 def _is_nice_marker(tokens: list[Token], i: int) -> bool:
@@ -216,34 +179,6 @@ def _mark_nice(tokens: list[Token], hits: list[Hit], consumed: set[int]) -> None
             )
             for i in markers
         )
-
-
-def base_condition(hit: Hit, tokens: list[Token]) -> Condition:
-    entry = hit.target
-    assert isinstance(entry, CatalogEntry)
-    op, value = entry.default_op, entry.default_value
-    if hit.negated:
-        if isinstance(value, bool) and op == "eq" and entry.negation_op is None:
-            value = not value
-        else:
-            op = entry.negation_op or _INVERT[op]
-    text = " ".join(tokens[p].text for p in range(hit.positions[0], hit.positions[-1] + 1))
-    return Condition(feature_code=entry.code, op=op, value=value, source_text=text)
-
-
-def _assemble(hits: list[Hit], conditions: dict[int, Condition | None]) -> tuple[list[Condition], list[Condition]]:
-    must: list[Condition] = []
-    nice: list[Condition] = []
-    seen: set[tuple[str, str, str | None, str]] = set()
-    for i, h in enumerate(hits):
-        if not isinstance(h.target, CatalogEntry):
-            continue
-        for c in [conditions.get(i), *h.extra]:
-            if c is None or c.key() in seen:
-                continue
-            seen.add(c.key())
-            (nice if h.nice else must).append(c)
-    return must, nice
 
 
 def parse_rules(text: str, catalog: list[CatalogEntry], districts: list[District]) -> ParsedQuery:
@@ -302,7 +237,7 @@ def _parse(text: str, catalog: list[CatalogEntry], districts: list[District]) ->
     apply_numbers(tokens, hits, conditions, consumed)
     consume_semantic_context(tokens, hits, consumed)
     group_hit_conditions(tokens, hits, conditions)
-    must, nice = _assemble(hits, conditions)
+    must, nice = assemble(hits, conditions)
     unmapped = leftover_fragments(tokens, consumed, STOP)
     return attach_hard(
         ParsedQuery(

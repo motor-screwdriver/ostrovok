@@ -1,20 +1,18 @@
 """Поиск: разбор запроса → кандидаты → скоринг (domain) → объяснения → pending-признаки → search_log."""
 
-import asyncio
 import time
-from typing import Any
 
 import structlog
 from odin_common.feature_policy import search_request_decision
 
-from odin_api.application.batch_explanation import BatchExplainer, explain_batch
 from odin_api.application.catalog import CatalogService
 from odin_api.application.errors import NotFound
-from odin_api.application.explanation import Explainer, FactExplainer, fallback, to_facts
-from odin_api.application.metrics import EXPLAIN_LATENCY, SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
+from odin_api.application.explanation import Explainer
+from odin_api.application.metrics import SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
-from odin_api.application.search_progress import match_view
+from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, explain_results
+from odin_api.application.search_views import result_views
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
 from odin_api.domain.qu_correction import correct_catalog_typos
@@ -24,7 +22,6 @@ from odin_api.domain.scoring import partition_rank
 from odin_api.domain.trip import make_trip
 
 log = structlog.get_logger()
-EXPLAIN_TIMEOUT_S = 5.0  # QU (8 с) + объяснения (5 с) оставляют запас до таймаута UI (30 с).
 
 
 class SearchService:
@@ -51,14 +48,7 @@ class SearchService:
     ) -> Json:
         started = time.perf_counter()
         entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
-        districts = await self.store.districts()
-        decision = "rejected" if unsafe_query(query) else search_request_decision(query)
-        if decision == "allowed":
-            query = correct_catalog_typos(query, list(entries.values()), districts)
-            parsed, degraded = await self.qu.parse(query, list(entries.values()), districts)
-        else:
-            query = "Недопустимый запрос" if decision == "rejected" else query
-            parsed, degraded = ParsedQuery(unmapped=[query], parsed_by="rules"), []
+        query, parsed, degraded, decision = await self._parse(query, list(entries.values()))
         body = await self._evaluate(
             query,
             limit,
@@ -86,6 +76,16 @@ class SearchService:
         body["degraded"] = degraded
         _observe(parsed, elapsed)
         return body
+
+    async def _parse(self, query: str, entries: list[CatalogEntry]) -> tuple[str, ParsedQuery, list[str], str]:
+        districts = await self.store.districts()
+        decision = "rejected" if unsafe_query(query) else search_request_decision(query)
+        if decision == "allowed":
+            query = correct_catalog_typos(query, entries, districts)
+            parsed, degraded = await self.qu.parse(query, entries, districts)
+            return query, parsed, degraded, decision
+        query = "Недопустимый запрос" if decision == "rejected" else query
+        return query, ParsedQuery(unmapped=[query], parsed_by="rules"), [], decision
 
     async def refresh(self, query_id: str) -> Json:
         saved = await self.store.saved_search(query_id)
@@ -132,8 +132,29 @@ class SearchService:
         if decision == "allowed":
             candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
         ranked, uncertain = partition_rank(candidates, parsed, limit, make_trip(date_from, date_to))
+        pending = await self._pending_for(
+            decision, refresh=refresh, parsed=parsed, ranked=ranked + uncertain, create=create, query=query
+        )
+        return {
+            "query": query,
+            "parsed": parsed.model_dump(mode="json", exclude_none=True),
+            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh),
+            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, refresh=True),
+            "pending_features": pending,
+        }
+
+    async def _pending_for(
+        self,
+        decision: str,
+        *,
+        refresh: bool,
+        parsed: ParsedQuery,
+        ranked: list[Ranked],
+        create: bool,
+        query: str,
+    ) -> list[Json]:
         if decision == "rejected":
-            pending = [
+            return [
                 {
                     "text": query,
                     "request_id": None,
@@ -142,17 +163,9 @@ class SearchService:
                     "message": "Запрос содержит недопустимые инструкции или данные",
                 }
             ]
-        elif refresh:
-            pending = await self.catalog.pending(parsed.unmapped, False)
-        else:
-            pending = await self._pending(parsed, (ranked + uncertain)[:5], create)
-        return {
-            "query": query,
-            "parsed": parsed.model_dump(mode="json", exclude_none=True),
-            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh),
-            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, refresh=True),
-            "pending_features": pending,
-        }
+        if refresh:
+            return await self.catalog.pending(parsed.unmapped, False)
+        return await self._pending(parsed, ranked[:5], create)
 
     async def _pending(self, parsed: ParsedQuery, ranked: list[Ranked], create: bool) -> list[Json]:
         if create:
@@ -203,56 +216,17 @@ class SearchService:
         states = await self.store.research_states(
             [r.hotel_id for r in ranked], sorted({m.feature_code for r in ranked for m in r.matches})
         )
-        explanations = await self._explanations(query, ranked, entries, sources, unmapped or [], refresh=refresh)
-        return [
-            {
-                "hotel": summaries[r.hotel_id],
-                "score": r.score,
-                "matched_count": r.matched_count,
-                "total_conditions": r.total_conditions,
-                "independently_verified_count": r.independently_verified_count,
-                "matches": [
-                    match_view(m, entries, states.get(f"{r.hotel_id}/{m.feature_code}", {})) for m in r.matches
-                ],
-                "explanation": explanation,
-            }
-            for r, explanation in zip(ranked, explanations, strict=True)
-            if r.hotel_id in summaries
-        ]
-
-    async def _explanations(
-        self,
-        query: str,
-        ranked: list[Ranked],
-        entries: dict[str, CatalogEntry],
-        sources: dict[str, str],
-        unmapped: list[str],
-        *,
-        refresh: bool,
-    ) -> list[Json]:
-        started = time.perf_counter()
-        if refresh:
-            explanations = [fallback(to_facts(r.matches, entries, sources)) for r in ranked]
-        elif isinstance(self.explainer, BatchExplainer):
-            facts = {r.hotel_id: (r.name, to_facts(r.matches, entries, sources)) for r in ranked}
-            batch = await explain_batch(self.explainer, query, facts, unmapped or [])
-            explanations = [batch[r.hotel_id] for r in ranked]
-        else:
-            explanations = await asyncio.gather(*(self._explain(query, r, entries, sources) for r in ranked))
-        if unmapped and isinstance(self.explainer, FactExplainer):
-            for explanation in explanations:
-                explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
-        EXPLAIN_LATENCY.observe(time.perf_counter() - started)
-        return explanations
-
-    async def _explain(
-        self, query: str, r: Ranked, entries: dict[str, CatalogEntry], sources: dict[str, str]
-    ) -> dict[str, Any]:
-        facts = to_facts(r.matches, entries, sources)
-        try:
-            return await asyncio.wait_for(self.explainer.explain(query, r.hotel_id, r.name, facts), EXPLAIN_TIMEOUT_S)
-        except TimeoutError:
-            return fallback(facts)
+        explanations = await explain_results(
+            self.explainer,
+            query,
+            ranked,
+            entries=entries,
+            sources=sources,
+            unmapped=unmapped or [],
+            refresh=refresh,
+            timeout_s=EXPLAIN_TIMEOUT_S,
+        )
+        return result_views(ranked, summaries, entries, states, explanations)
 
 
 def _observe(parsed: ParsedQuery, elapsed: float) -> None:

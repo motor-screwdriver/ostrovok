@@ -9,8 +9,16 @@ from odin_api.domain.qu_rules import parse_rules
 @pytest.mark.parametrize(
     ("query", "codes", "unmapped"),
     [
-        ("Отель с завтраком, парковкой, бассейном и тихим номером", {"breakfast", "parking", "pool", "quiet_room"}, set()),
-        ("Отель с завтраками, парковочными местами, бассейном и тихим номером", {"breakfast", "pool", "quiet_room"}, {"парковочными местами"}),
+        (
+            "Отель с завтраком, парковкой, бассейном и тихим номером",
+            {"breakfast", "parking", "pool", "quiet_room"},
+            set(),
+        ),
+        (
+            "Отель с завтраками, парковочными местами, бассейном и тихим номером",
+            {"breakfast", "pool", "quiet_room"},
+            {"парковочными местами"},
+        ),
     ],
 )
 def test_known_amenities_and_catalog_matches_are_preserved(full_catalog, query, codes, unmapped):
@@ -88,5 +96,3 @@ def test_included_qualifier_uses_catalog_detail_not_feature_code():
         ("transfer", "included", True),
     ]
     assert not parsed.unmapped
-
-

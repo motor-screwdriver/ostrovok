@@ -104,33 +104,50 @@ def semantic_hits(
         if clause_id in existing_clauses:
             continue
         words = [
-            i
-            for i in positions
-            if i not in consumed and tokens[i].kind == "word" and tokens[i].text not in _BOILER
+            i for i in positions if i not in consumed and tokens[i].kind == "word" and tokens[i].text not in _BOILER
         ]
-        if not words:
-            continue
-        query = _vector(tokens[i].stem for i in words)
-        scores = _bm25(query, docs)
-        ranked = sorted(((scores[entry.code], entry) for entry in candidates), key=lambda pair: pair[0], reverse=True)
-        score, entry = ranked[0]
-        runner_up = ranked[1][0] if len(ranked) > 1 else 0.0
-        matched = [i for i in words if tokens[i].stem in docs[entry.code]]
-        if not matched or score - runner_up < 0.2:
-            continue
-        # Один термин из описания — достаточное уточнение уже найденного условия
-        # ("индекс" после "чистый воздух"), но не основание создать новый фильтр.
-        # Для нового фильтра нужны как минимум две независимые опоры в каталоге.
-        known = entry.code in existing_codes
-        coverage = len(matched) / len(words)
-        rare_match = any(sum(tokens[i].stem in vector for vector in docs.values()) <= 2 for i in matched)
-        if (known and rare_match and coverage >= 0.6 and score >= 1.2) or (
-            not known and len(matched) >= 2 and coverage >= 0.6 and score >= 1.6
-        ):
-            consumed.update(matched)
-            if not known:
-                out.append(Hit(entry, matched, False, len(out)))
+        hit = _semantic_hit(
+            tokens, words, candidates=candidates, docs=docs, existing_codes=existing_codes, clause=clause_id
+        )
+        if hit is not None:
+            consumed.update(hit.positions)
+            if hit.target.code not in existing_codes:
+                out.append(hit)
     return out
+
+
+def _semantic_hit(
+    tokens: list[Token],
+    words: list[int],
+    *,
+    candidates: list[CatalogEntry],
+    docs: dict[str, Counter[str]],
+    existing_codes: set[str],
+    clause: int,
+) -> Hit | None:
+    if not words:
+        return None
+    query = _vector(tokens[i].stem for i in words)
+    scores = _bm25(query, docs)
+    ranked = sorted(((scores[entry.code], entry) for entry in candidates), key=lambda pair: pair[0], reverse=True)
+    score, entry = ranked[0]
+    runner_up = ranked[1][0] if len(ranked) > 1 else 0.0
+    matched = [i for i in words if tokens[i].stem in docs[entry.code]]
+    if not matched or score - runner_up < 0.2:
+        return None
+    known = entry.code in existing_codes
+    coverage = len(matched) / len(words)
+    rare_match = any(sum(tokens[i].stem in vector for vector in docs.values()) <= 2 for i in matched)
+    if not _semantic_confident(known, rare_match, coverage, score, len(matched)):
+        return None
+    return None if known else Hit(entry, matched, False, clause)
+
+
+def _semantic_confident(known: bool, rare_match: bool, coverage: float, score: float, matched: int) -> bool:
+    """Один редкий термин только уточняет найденный признак; новый требует двух опор."""
+    return (known and rare_match and coverage >= 0.6 and score >= 1.2) or (
+        not known and matched >= 2 and coverage >= 0.6 and score >= 1.6
+    )
 
 
 def consume_semantic_context(tokens: list[Token], hits: list[Hit], consumed: set[int]) -> None:
@@ -146,9 +163,7 @@ def consume_semantic_context(tokens: list[Token], hits: list[Hit], consumed: set
             terms = [tokens[i].stem for i in fragment]
             context_match = any(all(term in vector for term in terms) for vector in vectors)
             adverb = (
-                len(fragment) == 1
-                and tokens[fragment[0]].text.endswith("но")
-                and len(tokens[fragment[0]].text) >= 5
+                len(fragment) == 1 and tokens[fragment[0]].text.endswith("но") and len(tokens[fragment[0]].text) >= 5
             )
             if context_match or adverb:
                 consumed.update(fragment)

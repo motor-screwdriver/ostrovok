@@ -32,10 +32,7 @@ def attach_hard(query: ParsedQuery, text: str) -> ParsedQuery:
 
 def inclusion_qualifiers(tokens: list[Token], hits: list[Hit], consumed: set[int]) -> None:
     for hit in hits:
-        if (
-            not isinstance(hit.target, CatalogEntry)
-            or "included" not in hit.target.detail_keys
-        ):
+        if not isinstance(hit.target, CatalogEntry) or "included" not in hit.target.detail_keys:
             continue
         clause = next((p for p in _clauses(tokens) if hit.positions[0] in p), [])
         for index in clause:
