@@ -45,6 +45,13 @@ jobs = Table(
     Index("ix_jobs_pick", "status", "priority", "run_after"),
 )
 
+Index(
+    "ix_jobs_active_collect",
+    jobs.c.payload["unit_id"].astext,
+    jobs.c.payload["feature_code"].astext,
+    postgresql_where=text("kind = 'collect' AND status IN ('queued', 'running')"),
+)
+
 source_cache = Table(
     "source_cache",
     metadata,

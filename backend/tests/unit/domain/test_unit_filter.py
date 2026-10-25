@@ -135,4 +135,4 @@ def test_llm_result_gets_unit_filter_and_unmapped_is_cleaned():
 def test_qu_cache_key_is_versioned():
     from odin_api.application.query_understanding import _cache_key
 
-    assert _cache_key("закат", [], []).startswith("qu3:")
+    assert _cache_key("закат", [], []).startswith("qu4:")

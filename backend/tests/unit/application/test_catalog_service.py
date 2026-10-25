@@ -41,7 +41,7 @@ async def test_request_feature_new_text_enqueues_one_job_idempotent_by_normalize
     [
         ({"status": "queued", "result": None, "last_error": None}, "creating", None),
         ({"status": "running", "result": {"status": "creating"}, "last_error": None}, "creating", None),
-        ({"status": "dead", "result": None, "last_error": "boom"}, "rejected", "boom"),
+        ({"status": "dead", "result": None, "last_error": "boom"}, "failed", "boom"),
         ({"status": "done", "result": {"status": "rejected", "reason": "нет данных для расчёта"}, "last_error": None},
          "rejected", "нет данных для расчёта"),
     ],

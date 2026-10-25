@@ -3,6 +3,7 @@
 import json
 from typing import Any
 
+from odin_common.catalog import FeatureSpec
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -43,6 +44,10 @@ class PgStore:
     async def unit(self, unit_id: str) -> UnitContext:
         async with self.engine.connect() as conn:
             return await load_unit(conn, unit_id)
+
+    async def load_feature_spec(self, code: str) -> FeatureSpec | None:
+        row = await self._one("SELECT spec FROM features WHERE code = :code", {"code": code})
+        return FeatureSpec.model_validate(row.spec) if row else None
 
     async def source_version(self, *sources: str) -> str:
         names = [n for s in sources for n in SOURCE_ALIASES.get(s, (s,))]

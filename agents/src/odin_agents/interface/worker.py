@@ -6,24 +6,39 @@ import time
 import structlog
 
 from odin_agents.application.dispatch import run_job
-from odin_agents.application.ports import DeadLetter, Job
+from odin_agents.application.ports import DeadLetter, Job, Retry
 from odin_agents.bootstrap import App
 from odin_agents.metrics import JOB_DURATION, JOB_ERRORS, JOBS_DEPTH
 
 log = structlog.get_logger()
 MAINTENANCE_S = 15.0
+# Исследование отеля (план/обогащение/формулировки) тратит квоту LLM: при её исчерпании новые не берём.
+LLM_HEAVY_KINDS = ("collect", "composite")
 
 
 async def process(app: App, job: Job) -> str:
-    """Выполнить одну задачу и записать исход → done | retry | dead."""
+    """Выполнить одну задачу и записать исход → done | retry | limit_wait | dead."""
     structlog.contextvars.bind_contextvars(job_id=job.id, kind=job.kind)
     started, outcome = time.perf_counter(), "done"
     try:
-        result = await asyncio.wait_for(run_job(app.ctx, job), app.settings.job_timeout_s)
-        await app.queue.done(job, result)
+        async with app.queue.processing(job) as owned:
+            if not owned:
+                return "lost"
+            result = await asyncio.wait_for(run_job(app.ctx, job), app.settings.job_timeout_s)
+            await app.queue.done(job, result)
     except DeadLetter as exc:
         outcome = await app.queue.fail(job, str(exc), dead=True)
         log.warning("job_dead", error=str(exc))
+    except Retry as exc:
+        if exc.defer:  # квота LLM: job ждёт восстановления (в БД остаётся queued), attempts не тратятся
+            wait_s = exc.retry_after_s or 60.0
+            await app.queue.defer(job, str(exc), wait_s)
+            app.llm_wait_until = max(app.llm_wait_until, app.ctx.clock.now().timestamp() + wait_s)
+            outcome = "limit_wait"
+            log.warning("job_limit_wait", retry_after_s=exc.retry_after_s)
+        else:
+            outcome = await app.queue.fail(job, str(exc), retry_after_s=exc.retry_after_s)
+            log.warning("job_deferred", retry_after_s=exc.retry_after_s, outcome=outcome)
     except Exception as exc:
         outcome = await app.queue.fail(job, f"{type(exc).__name__}: {exc}")
         log.warning("job_failed", error=str(exc), outcome=outcome)
@@ -37,7 +52,11 @@ async def process(app: App, job: Job) -> str:
 
 
 async def drain_one(app: App) -> bool:
-    job = await app.queue.claim()
+    # Пауза ограничивает число одновременно исследуемых отелей при маленькой квоте: research не берём,
+    # служебные задачи (verify, отельер, refresh) идут. Пауза в памяти процесса; shortcut: после
+    # рестарта воркер сделает один лишний цикл задачи до первого LLMDeferred, потолок — MAX_DEFERS.
+    paused = app.ctx.clock.now().timestamp() < app.llm_wait_until
+    job = await app.queue.claim(skip=LLM_HEAVY_KINDS if paused else ())
     if job is None:
         return False
     await process(app, job)

@@ -6,7 +6,9 @@ from typing import Any
 
 import structlog
 from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
+from odin_common.llm.policy import require_fallback
 
+from odin_api.application.prompts import EXPLANATION as SYSTEM
 from odin_api.domain.explain import Fact, Sentence, template, validate_sentences
 from odin_api.domain.models import CatalogEntry, Match
 
@@ -32,11 +34,6 @@ SCHEMA: dict[str, Any] = {
         }
     },
 }
-SYSTEM = (
-    "Ты объясняешь гостю, почему отель подошёл под запрос. Напиши 1–3 коротких предложения по-русски: "
-    "что совпало и где отель не дотягивает. Используй ТОЛЬКО переданные факты, ничего не добавляй. "
-    "Каждое предложение обязано ссылаться на id наблюдений из фактов (observation_ids)."
-)
 
 
 def to_facts(matches: tuple[Match, ...], catalog: dict[str, CatalogEntry], sources: dict[str, str]) -> list[Fact]:
@@ -101,7 +98,8 @@ class Explainer:
         )
         try:
             result = await self.llm.complete_json(request)
-        except LLMUnavailable:
+        except LLMUnavailable as exc:
+            require_fallback(str(exc))
             return None, "template"
         sentences = validate_sentences(result.data, allowed)
         if sentences is None:
@@ -110,6 +108,7 @@ class Explainer:
 
 
 def fallback(facts: list[Fact]) -> dict[str, Any]:
+    require_fallback("Explanation не вернул проверенное объяснение")
     text, sentences = template(facts)
     return _view(text, sentences, "template")
 
@@ -120,3 +119,11 @@ def _view(text: str, sentences: list[Sentence], by: str) -> dict[str, Any]:
         "sentences": [{"text": s.text, "observation_ids": list(s.observation_ids)} for s in sentences],
         "generated_by": by,
     }
+
+
+class FactExplainer(Explainer):
+    """Основное объяснение из наблюдений: без генерации и без обращения к LLM."""
+
+    async def explain(self, query: str, hotel_id: str, hotel_name: str, facts: list[Fact]) -> dict[str, Any]:
+        text, sentences = template(facts)
+        return _view(text, sentences, "template")

@@ -29,7 +29,7 @@ abstract class FeatureProgress implements Built<FeatureProgress, FeatureProgress
 
   @BuiltValueField(wireName: r'status')
   FeatureProgressStatusEnum get status;
-  // enum statusEnum {  creating,  computing,  ready,  rejected,  };
+  // enum statusEnum {  creating,  computing,  ready,  rejected,  failed,  };
 
   @BuiltValueField(wireName: r'feature_code')
   String? get featureCode;
@@ -257,6 +257,8 @@ class FeatureProgressStatusEnum extends EnumClass {
   static const FeatureProgressStatusEnum ready = _$featureProgressStatusEnum_ready;
   @BuiltValueEnumConst(wireName: r'rejected')
   static const FeatureProgressStatusEnum rejected = _$featureProgressStatusEnum_rejected;
+  @BuiltValueEnumConst(wireName: r'failed')
+  static const FeatureProgressStatusEnum failed = _$featureProgressStatusEnum_failed;
 
   static Serializer<FeatureProgressStatusEnum> get serializer => _$featureProgressStatusEnumSerializer;
 

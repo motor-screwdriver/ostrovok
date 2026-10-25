@@ -98,9 +98,19 @@ class ToolCatalog:
             return ["any"] if "object" in types or "array" in types else None
         return types
 
-    def describe(self) -> str:
+    def describe(self, *, include_output: bool = False) -> str:
         return "\n".join(
-            f"- {t.name} [{t.method}]: {t.description.strip()} вход: {t.input}" for t in self.tools.values()
+            f"- {t.name} [{t.method}]: {t.description.strip()} вход: {t.input}"
+            + (
+                " выход: "
+                + ", ".join(
+                    f"result.{name}: {self._resolve(prop).get('type', 'object')}"
+                    for name, prop in t.output.get("properties", {}).items()
+                )
+                if include_output
+                else ""
+            )
+            for t in self.tools.values()
         )
 
 

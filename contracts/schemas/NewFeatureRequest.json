@@ -12,6 +12,18 @@
       "minLength": 3,
       "maxLength": 300,
       "pattern": "[^\\s\\u0000-\\u001f\\u007f]"
+    },
+    "hotel_ids": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "Ограничить исследование выбранными отелями"
     }
   },
   "$defs": {}

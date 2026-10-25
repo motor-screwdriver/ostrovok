@@ -10,7 +10,7 @@ PYTHON := uv run -q --project libs/pycommon python
 $(shell git config core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null)
 
 .PHONY: help warm bundle docs-site gh-graph demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
-        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke \
+        test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke demo-smoke \
         prod prod-down prod-logs
 
 help:
@@ -39,19 +39,28 @@ bundle: web docs-site ## Обновить бандлы web и docs (коммит
 smoke: ## Смоук-поиск по примерам из чипов (заодно прогрев метрик Grafana)
 	@bash infra/smoke.sh
 
-demo: check-data web docs-site ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
+demo-smoke: ## Автопроверка после запуска: поиск с фолбэками, иначе только healthchecks compose
+	@enabled=$$($(COMPOSE) exec -T api python -c 'from odin_common.llm.policy import fallback_enabled; print(int(fallback_enabled()))') || exit $$?; \
+	  if [ "$$enabled" = 1 ]; then \
+	    $(MAKE) --no-print-directory smoke; \
+	  else \
+	    echo "LLM-фолбэки отключены: сервисы готовы; автоматический смоук-поиск пропущен."; \
+	    echo "Проверить поиск отдельно (расходует квоту LLM): make smoke"; \
+	  fi
+
+demo: check-data web docs-site ## Поднять демо (включая воркер агентов); смоук-поиск, если включены LLM-фолбэки
 	@test -f .env || cp .env.example .env
-	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
-	@$(MAKE) --no-print-directory smoke
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection up -d --build --wait
+	@$(MAKE) --no-print-directory demo-smoke
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
 
 demo-full: check-data web docs-site ## То же + OpenTripPlanner
 	@test -f .env || cp .env.example .env
-	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile full up -d --build --wait
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection --profile full up -d --build --wait
 
 down: ## Остановить
-	$(COMPOSE) --profile core --profile full down
+	$(COMPOSE) --profile core --profile collection --profile full down
 
 prod: ## Деплой на сервер: собрать и поднять прод-стек за Caddy (нужен .env с DOMAIN)
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
@@ -73,7 +82,7 @@ prod-logs: ## Логи прода (caddy + web + api)
 	$(COMPOSE) $(PROD_FILES) logs -f --tail=100 caddy web api
 
 clean: ## Остановить и удалить тома
-	$(COMPOSE) --profile core --profile full down -v
+	$(COMPOSE) --profile core --profile collection --profile full down -v
 
 logs:
 	$(COMPOSE) logs -f --tail=100

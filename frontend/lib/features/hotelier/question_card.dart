@@ -6,6 +6,7 @@ import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/errors.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/icons.dart';
+import 'package:odin_app/features/hotelier/answer_form.dart';
 import 'package:odin_app/features/hotelier/hotelier_providers.dart';
 import 'package:odin_app/features/hotelier/parsed_view.dart';
 import 'package:odin_app/widgets/panel.dart';
@@ -49,6 +50,10 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
   void _submit() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    _send(text);
+  }
+
+  void _send(String text) {
     setState(() => _sent = text);
     unawaited(ref.read(answerFlowProvider(widget.question).notifier).submit(text));
   }
@@ -115,6 +120,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
             Text(userMessage(flow!.error!), style: sans(color: Palette.red)),
             const SizedBox(height: 8),
           ],
+          HotelierAnswerForm(featureCode: q.featureCode, onSubmit: _send),
           _input(),
         ],
       );
@@ -123,7 +129,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        _Bubble(text: text),
+        _Bubble(text: answerDisplay(text)),
         const SizedBox(height: 8),
         if (busy) const _Parsing() else ParsedView(question: q),
       ],

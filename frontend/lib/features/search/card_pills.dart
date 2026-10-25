@@ -5,6 +5,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/details.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/icons.dart';
+import 'package:odin_app/features/search/search_refresh.dart';
 import 'package:odin_app/widgets/status_mark.dart';
 
 const _short = {
@@ -46,7 +47,7 @@ List<FeatureMatch> pillMatches(Iterable<FeatureMatch> all) {
   for (final m in all) {
     final key = '${m.featureCode}/${m.unitId}';
     final old = best[key];
-    if (old == null || _rank[_status(m)]! > _rank[_status(old)]!) best[key] = m;
+    if (old == null || _rank[_status(m)]! < _rank[_status(old)]!) best[key] = m;
   }
   return best.values.toList();
 }
@@ -58,16 +59,23 @@ String hotelLink(String hotelId, Iterable<String> observationIds) {
 }
 
 /// «2/3»: совпало условий / всего условий.
-String scoreText(List<FeatureMatch> distinct) =>
-    '${distinct.where((m) => _status(m) == MatchStatus.match).length}/${distinct.length}';
+String scoreText(List<FeatureMatch> distinct, {int unmappedCount = 0}) =>
+    '${distinct.where((m) => _status(m) == MatchStatus.match).length}/${distinct.length + unmappedCount}';
 
 String _pillText(FeatureMatch m, {required bool withUnit}) {
   final v = m.value?.value;
+  final stale = plain(m.details)['knowledge_status'] == 'stale';
   final text = v is num
       ? formatQuantity(v, m.unit, code: m.featureCode)
       : (_short[m.featureCode] ?? m.title);
   final label = m.unitLabel;
-  return withUnit && label != null && label.isNotEmpty ? '$text · $label' : text;
+  final progress = researchLabels[plain(m.details)['research_status']];
+  final shown = progress != null
+      ? '$text · $progress'
+      : stale
+      ? '$text · устарело'
+      : text;
+  return withUnit && label != null && label.isNotEmpty ? '$shown · $label' : shown;
 }
 
 String _tooltip(FeatureMatch m) {
@@ -118,18 +126,19 @@ class CardPills extends StatelessWidget {
 
 /// Квадрат «совпало условий» в духе рейтинга Островка.
 class ScoreBox extends StatelessWidget {
-  const ScoreBox({required this.matches, super.key});
+  const ScoreBox({required this.matches, super.key, this.unmappedCount = 0});
 
   final List<FeatureMatch> matches;
+  final int unmappedCount;
 
   @override
   Widget build(BuildContext context) {
     final ok = matches.where((m) => _status(m) == MatchStatus.match).length;
     final bg = ok == 0 ? Palette.page : Palette.green;
     return Tooltip(
-      message: 'Совпало условий: $ok из ${matches.length}',
+      message: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
       child: Semantics(
-        label: 'Совпало условий: $ok из ${matches.length}',
+        label: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
         excludeSemantics: true,
         // Число без подписи непонятно («2/2» — что это?): под ним слово, как у оценок на агрегаторах.
         child: Container(
@@ -141,7 +150,7 @@ class ScoreBox extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                scoreText(matches),
+                scoreText(matches, unmappedCount: unmappedCount),
                 style: numeric(
                   size: 14,
                   weight: FontWeight.w700,

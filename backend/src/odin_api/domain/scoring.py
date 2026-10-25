@@ -105,7 +105,7 @@ def _to_match(
         required=required,
         confidence=round(min(max(conf, 0.0), 1.0), 4),
         value=value.value,
-        details=shown,
+        details={**shown, "knowledge_status": value.status} if value.status == "stale" else shown,
         unit_id=value.unit_id,
         unit_label=unit_label(value.level, value.label, details),
         observation_ids=value.observation_ids,
@@ -157,7 +157,7 @@ def score_candidate(cand: Candidate, query: ParsedQuery, trip: Trip | None = Non
     if any(matches[g[0]].required and all(matches[i].status == "mismatch" for i in g) for g in groups):
         return None
     parts = [max((_credit(matches[i]) for i in g), key=lambda p: (p[0], -p[1])) for g in groups]
-    total = sum(w for _, w in parts)
+    total = sum(w for _, w in parts) + len(query.unmapped)
     score = sum(c for c, _ in parts) / total if total else 0.0
     return Ranked(hotel_id=cand.hotel_id, name=cand.name, score=round(score, 4), matches=matches)
 

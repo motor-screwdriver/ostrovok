@@ -93,6 +93,8 @@ def _matched_sentence(f: Fact) -> str:
     if parts and not isinstance(f.value, bool):
         head = ", ".join([head, *parts])
     src = _source(f)
+    if f.details.get("knowledge_status") == "stale":
+        head += " (данные устарели, требуется перепроверка)"
     return f"{f.title}: {head}" + (f" по {src}" if src else "") + (f" ({f.unit_label})" if f.unit_label else "") + "."
 
 

@@ -44,6 +44,11 @@ async def search(body: SearchRequest, c: C) -> dict[str, Any]:
     return await c.search.search(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
 
 
+@router.get("/api/v1/search/{query_id:uuid}", tags=["search"], operation_id="refreshSearch")
+async def refresh_search(query_id: UUID, c: C) -> dict[str, Any]:
+    return await c.search.refresh(str(query_id))
+
+
 @router.post("/api/v1/search/reels", tags=["search"], operation_id="searchReels")
 async def search_reels(body: SearchRequest, c: C) -> dict[str, Any]:
     return await c.search.reels(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
@@ -91,7 +96,9 @@ async def list_features(c: C) -> list[dict[str, Any]]:
 
 @router.post("/api/v1/catalog/features", tags=["catalog"], operation_id="createFeature", status_code=202)
 async def create_feature(body: NewFeatureRequest, c: C) -> dict[str, Any]:
-    return await c.catalog.request_feature(body.text)
+    return await c.catalog.request_feature(
+        body.text, [str(i) for i in body.hotel_ids] if body.hotel_ids is not None else None
+    )
 
 
 @router.get("/api/v1/catalog/features/{code}", tags=["catalog"], operation_id="getFeature")

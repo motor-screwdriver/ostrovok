@@ -40,7 +40,12 @@ def _overlay(cand: Candidate, found: dict[str, dict], trip: Trip) -> Candidate: 
         if got is None:
             values.append(v)
             continue
-        details = {"trip_dates": trip.label(), "events": got["names"]}
+        details = {
+            "trip_dates": trip.label(),
+            "events": got["names"],
+            "date_from": trip.date_from.isoformat(),
+            "date_to": trip.date_to.isoformat(),
+        }
         confidence = max(v.confidence, 0.9)
         values.append(replace(v, value=got["count"], details=details, status="known", confidence=confidence))
     return replace(cand, values=tuple(values))

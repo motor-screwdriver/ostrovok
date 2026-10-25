@@ -1,14 +1,18 @@
 """Агент отельера: текст вопроса и разбор ответа (LLM со строгой схемой, фолбэк — правила)."""
 
+import json
 import re
 from collections import defaultdict
 from typing import Any
 
 from odin_common.catalog import AskHotelier, FeatureSpec
-from odin_common.llm import LLMPort, LLMRequest, normalize_text
+from odin_common.feature_value import valid_value
+from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
+from odin_common.llm.validation import validate_data
 
 from odin_agents.application.answer_rules import parse_answer
 from odin_agents.application.llm_call import Budget, call_json
+from odin_agents.application.prompts import HOTELIER_PARSER
 
 _JSON_TYPES = {"boolean": "boolean", "number": "number", "integer": "integer", "string": "string"}
 DEFAULT_ASK = {"boolean": "boolean", "number": "number", "integer": "integer"}
@@ -42,12 +46,20 @@ def generic_conflict_question(spec: FeatureSpec, unit_label: str, conflict: dict
 
 
 async def compose_question(
-    llm: LLMPort, spec: FeatureSpec, unit_label: str, conflict: dict[str, Any] | None, budget: Budget
+    llm: LLMPort,
+    spec: FeatureSpec,
+    unit_label: str,
+    conflict: dict[str, Any] | None,
+    budget: Budget,
+    *,
+    rephrase: bool = True,
 ) -> tuple[str, str]:
     """→ (вопрос, кто сформулировал: llm | template)."""
     if spec.ask_hotelier is None:  # общий шаблон без LLM
         return generic_conflict_question(spec, unit_label, conflict), "template"
     base = template_question(spec.ask_hotelier, unit_label, conflict)
+    if not rephrase:
+        return base, "template"
 
     def parse(data: dict[str, Any]) -> str:
         q = str(data["question"]).strip()
@@ -73,7 +85,10 @@ async def compose_question(
 
 def ask_fields(spec: FeatureSpec) -> tuple[dict[str, str], str]:
     if spec.ask_hotelier is not None:
-        return dict(spec.ask_hotelier.fields), spec.ask_hotelier.value_field
+        fields = dict(spec.ask_hotelier.fields)
+        name = spec.ask_hotelier.value_field
+        fields[name] = DEFAULT_ASK.get(spec.value_schema.type, "string")
+        return fields, name
     return {"value": DEFAULT_ASK.get(spec.value_schema.type, "string")}, "value"
 
 
@@ -111,11 +126,13 @@ def _check_llm_parse(data: dict[str, Any], fields: dict[str, str], value_field: 
 async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str, budget: Budget) -> dict[str, Any]:
     """→ parsed {understood, value, details, fields, note, parser}."""
     fields, value_field = ask_fields(spec)
+    structured = _structured_reply(text, fields, value_field)
+    if structured is not None:
+        return _fit_value(spec, structured)
     req = LLMRequest(
         purpose="hotelier_parse",
         tier="fast",
-        system="Разложи ответ отельера по полям. Только то, что сказано явно; иначе null. "
-        "Ответ расплывчатый или не по теме — understood=false.",
+        system=HOTELIER_PARSER,
         user=f"Признак: {spec.title_ru}\nВопрос: {question}\nОтвет: {text}",
         schema=parse_schema(fields),
         replay_key=f"{spec.code}\n{text}",
@@ -126,7 +143,14 @@ async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str,
         if parsed is not None
         else {**parse_answer(text, fields, value_field, [spec.title_ru, *spec.query.synonyms_ru]), "parser": "rules"}
     )
-    return _fit_enum(spec, out) if spec.ask_hotelier is None else out
+    return _fit_value(spec, out)
+
+
+def _fit_value(spec: FeatureSpec, parsed: dict[str, Any]) -> dict[str, Any]:
+    parsed = _fit_enum(spec, parsed)
+    if not valid_value(spec, parsed["value"]):
+        return {**parsed, "understood": False, "value": None, "details": {}, "note": "ответ не по схеме признака"}
+    return parsed
 
 
 def match_enum(text: str, values: list[str]) -> str | None:
@@ -146,3 +170,25 @@ def _fit_enum(spec: FeatureSpec, parsed: dict[str, Any]) -> dict[str, Any]:
     if chosen is None:
         return {**parsed, "understood": False, "value": None, "details": {}, "note": "значение не из списка допустимых"}
     return {**parsed, "understood": True, "value": chosen, "note": ""}
+
+
+def _structured_reply(text: str, fields: dict[str, str], value_field: str) -> dict[str, Any] | None:
+    try:
+        raw = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(raw, dict) or "hotelier_fields" not in raw:
+        return None
+    data = {"understood": True, "fields": raw["hotelier_fields"], "note": "Ответ из формы"}
+    try:
+        validate_data(data, parse_schema(fields))
+        return {**_check_llm_parse(data, fields, value_field), "parser": "rules"}
+    except (LLMUnavailable, ValueError, KeyError, TypeError):
+        return {
+            "understood": False,
+            "value": None,
+            "fields": {},
+            "details": {},
+            "note": "Проверьте типы и заполнение полей формы",
+            "parser": "rules",
+        }

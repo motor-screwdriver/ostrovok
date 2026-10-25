@@ -59,6 +59,7 @@ class SearchRequest(BaseModel):
 class NewFeatureRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: StrictStr = Field(min_length=3, max_length=300)
+    hotel_ids: list[UUID] | None = Field(None, max_length=5)
 
     _text = field_validator("text")(clean_text)
 

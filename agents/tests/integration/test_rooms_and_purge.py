@@ -138,7 +138,10 @@ async def test_purge_removes_invented_answers_rooms_and_requeues_verify(engine, 
     q2 = await open_question(app, hotel, units["W"], "rooms_facing")
     await answer(app, q1, "Да.", "simulator", "s1")
     await answer(app, q2, "Номера 501-502.", "simulator", "s2")
-    assert await count(engine, t.units, t.units.c.level == "room") == 2
+    assert await count(engine, t.units, t.units.c.level == "room") == 0
+    # Старые данные до запрета наследования симулятора по-прежнему можно очистить.
+    async with app.ctx.uow() as repo:
+        await repo.add_room_units(hotel, "W", ["501", "502"])
 
     async def run() -> dict[str, int]:
         async with engine.begin() as conn:

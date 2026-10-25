@@ -245,6 +245,6 @@ class SourceClient:
             with contextlib.suppress(TypeError, ValueError):
                 version = parsedate_to_datetime(date).date().isoformat()
         try:
-            return ({"text": resp.text} if req.text else resp.json()), version
+            return ({"text": resp.text, "url": str(resp.url)} if req.text else resp.json()), version
         except ValueError as exc:
             raise ToolFailure("source_unavailable", f"{req.source}: ответ не JSON") from exc

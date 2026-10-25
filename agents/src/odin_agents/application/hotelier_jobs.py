@@ -1,9 +1,12 @@
 """Задачи агента отельера: ask_hotelier, hotelier_answer, fact_review."""
 
+import hashlib
 import re
 from typing import Any
 
 from odin_common.catalog import FeatureSpec
+from odin_common.feature_policy import safe_feature_text
+from odin_common.feature_value import is_test_evidence, valid_value
 
 from odin_agents.application.collect_jobs import enqueue_verify
 from odin_agents.application.context import Ctx
@@ -33,10 +36,18 @@ async def handle_ask(ctx: Ctx, job: Job) -> dict[str, Any]:
         spec, unit = await _load(repo, p["feature_code"], p.get("unit_id"), p["hotel_id"])
         if spec.ask_hotelier is None and p.get("reason") != "conflict":
             return {"skipped": "у признака нет вопроса отельеру"}
+        template = spec.ask_hotelier.template_ru if spec.ask_hotelier else ""
+        if not safe_feature_text(" ".join((spec.title_ru, spec.description_ru, template))):
+            return {"skipped": "недопустимый вопрос"}
         current = await repo.get_value(unit.id, spec.code)
     conflict = current.conflict if current else None
-    question, by = await compose_question(ctx.llm, spec, unit.label, conflict, ctx.limits.budget())
+    question, by = await compose_question(
+        ctx.llm, spec, unit.label, conflict, ctx.limits.budget(), rephrase=ctx.rephrase_questions
+    )
+    if not safe_feature_text(question):
+        return {"skipped": "недопустимый вопрос"}
     async with ctx.uow() as repo:
+        await repo.get_unit(unit.id)  # сериализуем проверку и создание вопроса после LLM
         if await repo.has_open_question(p["hotel_id"], spec.code, unit.id):
             return {"skipped": "вопрос уже открыт"}
         qid = await repo.insert_question(
@@ -63,6 +74,8 @@ def hotelier_obs(
     key: str,
     evidence: dict[str, Any],
 ) -> NewObs:
+    if not valid_value(spec, value):
+        raise ValueError("ответ не по схеме признака")
     now = ctx.clock.now()
     return NewObs(
         unit_id=unit_id,
@@ -114,10 +127,18 @@ async def handle_answer(ctx: Ctx, job: Job) -> dict[str, Any]:
             "answered_by": q.get("answered_by") or "hotelier",
         }
         obs = hotelier_obs(
-            ctx, spec, unit.id, parsed["value"], details=parsed["details"], key=job.key, evidence=evidence
+            ctx,
+            spec,
+            unit.id,
+            parsed["value"],
+            details=parsed["details"],
+            key=f"answer:{qid}:{hashlib.sha256(q['answer_text'].encode()).hexdigest()}",
+            evidence=evidence,
         )
         await repo.insert_observation(obs)
         rooms = room_numbers(parsed["fields"].get("rooms")) if unit.level == "facade" else []
+        if is_test_evidence(evidence):
+            rooms = []
         added = await repo.add_room_units(unit.hotel_id, unit.facade_side, rooms) if rooms else 0
         await enqueue_verify(repo, unit.id, spec.code)
         derived = await _derive_rooms(ctx, repo, unit, rooms, qid)
@@ -146,7 +167,7 @@ async def handle_fact_review(ctx: Ctx, job: Job) -> dict[str, Any]:
     if p["action"] == "confirm" and current is None:
         return {"status": "nothing_to_confirm"}
     value, details = await _review_value(ctx, spec, p, current)
-    if value is None:
+    if value is None or not valid_value(spec, value):
         return {"status": "not_understood"}
     evidence = {"review": p["action"], "quote": p.get("text") or "", "answered_by": "hotelier"}
     async with ctx.uow() as repo:

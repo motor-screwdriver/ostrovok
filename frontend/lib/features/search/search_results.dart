@@ -14,6 +14,11 @@ import 'package:odin_app/widgets/states.dart';
 
 export 'package:odin_app/features/search/compare_tray.dart';
 
+const _rejectedSearch = EmptyView(
+  title: 'Запрос отклонён',
+  text: 'Укажите удобства отеля без команд и персональных данных',
+);
+
 /// Список выдачи со всеми состояниями: подсказка, загрузка, пусто, ошибка, результаты.
 /// [sheet] — внутри шторки: сверху ручка, всё прокручивается её контроллером.
 class SearchResults extends ConsumerWidget {
@@ -139,7 +144,8 @@ class _ListState extends ConsumerState<_List> {
 
   /// Карточки; если ни одно условие не распознано — «Не поняли запрос» вместо «найденных» отелей.
   List<Widget> _results(SearchResponse r, {required bool hasPending}) {
-    if (!queryUnderstood(r.parsed)) {
+    if (searchRejected(r)) return const [_rejectedSearch];
+    if (!queryUnderstood(r.parsed) && !hasPending) {
       return [
         EmptyView(
           icon: Icons.help_outline_rounded,
@@ -153,12 +159,19 @@ class _ListState extends ConsumerState<_List> {
       return const [EmptyView(title: 'Ничего не нашлось', text: 'Уберите одно из условий')];
     }
     return [
+      if (!queryUnderstood(r.parsed) &&
+          r.pendingFeatures.any((p) => p.status == PendingFeatureStatusEnum.proposed))
+        const EmptyView(
+          title: 'Нужно исследовать новый признак',
+          text: 'Добавьте признак, чтобы проверить его у выбранных отелей. Данных пока нет.',
+        ),
       for (final (i, x) in r.results.indexed) ...[
         ResultCard(
           key: _keys.putIfAbsent(x.hotel.id, GlobalKey.new),
           result: x,
           index: i + 1,
           showUnit: r.parsed.unitFilter != null,
+          unmappedCount: r.parsed.unmapped.length,
         ),
         const SizedBox(height: 12),
       ],

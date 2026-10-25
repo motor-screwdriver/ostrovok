@@ -30,8 +30,8 @@ Backend и воркер пишут в одну таблицу через `odin_c
 | `simulate_hotelier` | `{question_id}` | `sim:{question_id}` | симулятор отельера отвечает (персона на скрытой правде из `data/labels`) → `hotelier_answer` |
 | `hotelier_answer` | `{question_id}` | `answer:{question_id}:{sha1(answer_text)}` | агент отельера: разбор ответа по полям → наблюдение `hotelier` → `verify` |
 | `fact_review` | `{hotel_id, feature_code, unit_id?, action, value?, text?, expected_version}` | `review:{hotel_id}:{feature_code}:{unit_id}:{expected_version}` | наблюдение `hotelier` (подтверждение/исправление) → `verify` |
-| `new_feature` | `{request_id, text}` | `newfeat:{request_id}` | агент нового признака: спецификация → `features` (`created_by=agent`, `status=experimental`) → `fan_out` |
-| `fan_out` | `{feature_code, spec_version}` | `fanout:{feature_code}:v{spec_version}` | оркестратор: `collect` по всем юнитам уровня признака |
+| `new_feature` | `{request_id, text, unit_id?, hotel_ids?}` | `newfeat:{request_id}` | агент нового признака: спецификация → `features` (`created_by=agent`, `status=experimental`) → `fan_out` |
+| `fan_out` | `{feature_code, spec_version, unit_id?, hotel_ids?, limit?}` | `fanout:{feature_code}:v{spec_version}` | оркестратор: `collect` по ограниченной выборке юнитов уровня признака |
 | `composite` | `{unit_id, feature_code}` | `composite:{unit_id}:{feature_code}:{max obs ts of parts}` | составной признак поверх наблюдений частей |
 | `refresh` | `{}` | `refresh:{date-hour}` | актуализация: истёкший TTL / новая `source_version` → `stale` + `collect` с `refresh` |
 
@@ -49,3 +49,17 @@ Backend отдаёт прогресс `GET /api/v1/catalog/requests/{request_id}
 
 Воркер раз в `REFRESH_INTERVAL_SECONDS` (по умолчанию 3600) ставит `refresh`. Часы — порт `Clock`;
 `CLOCK_OFFSET_DAYS` сдвигает «сейчас» для e2e-сценария актуализации.
+
+
+## Ограничения двух контуров (2026-10-25)
+
+OpenAPI и обязательные поля заданий сохранены. Перед изменениями проверены backend CatalogRepo,
+SearchService, agents new_feature/orchestrator, тесты и Flutter-клиент.
+`unit_id` сохраняет точный охват. `hotel_ids` ограничен пятью отелями, `limit` по умолчанию 20,
+потолок 100; интерактивный new_feature ставит не больше 20 юнитов. Старый unscoped fan_out тоже ограничен.
+Для missing используется существующий collect с дневным refresh-токеном и приоритетом 25.
+Активные collect одной пары объединяются даже при разных refresh-токенах.
+Сериализация финальных значений выполняется по юниту; запись наблюдений остаётся идемпотентной.
+Тип основного поля ответа отельера определяется `value_schema`, строка вместо boolean не подтверждается.
+Тестовые и симулированные observations сохраняются, но не входят в verification и поиск реальных фактов.
+`FeatureMatch.details.knowledge_status` обозначает stale/test_data/unconfirmed/dates_not_collected без изменения enum API.

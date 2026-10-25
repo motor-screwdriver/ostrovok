@@ -85,10 +85,16 @@ def latest_per_source(observations: Sequence[Obs]) -> list[Obs]:
     """Повторные сборы одного источника — не подтверждения: остаётся последнее наблюдение на (источник, метод)."""
     last: dict[tuple[str, str], Obs] = {}
     for o in observations:
-        cur = last.get((o.source, o.method))
-        if cur is None or (o.observed_at, o.id) > (cur.observed_at, cur.id):
-            last[(o.source, o.method)] = o
+        key = ("hotel_website" if o.source.startswith(("hotel_website", "provided_text")) else o.source, o.method)
+        cur = last.get(key)
+        if cur is None or _observation_order(o) > _observation_order(cur):
+            last[key] = o
     return list(last.values())
+
+
+def _observation_order(obs: Obs) -> tuple[datetime, float, str]:
+    # Категории одной страницы — один источник, а не независимые подтверждения.
+    return obs.observed_at, obs.confidence if obs.source.startswith(("hotel_website", "provided_text")) else 0, obs.id
 
 
 def _details(win: _Scored, fresh: list[_Scored], trust: Trust, tolerance: float) -> dict[str, Any]:

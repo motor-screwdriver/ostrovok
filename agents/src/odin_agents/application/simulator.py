@@ -106,6 +106,8 @@ async def handle_simulate(ctx: Ctx, job: Job) -> dict[str, Any]:
         unit = await repo.get_unit(q["unit_id"]) if q and q.get("unit_id") else None
     if q is None or spec is None:
         raise DeadLetter(f"нет вопроса {qid}")
+    if q.get("answered_by") not in (None, "simulator") or q.get("status") != "open":
+        return {"skipped": "вопрос уже получил ответ"}
     side = unit.facade_side if unit and unit.level == "facade" and unit.facade_side else "hotel"
     rng = _rng(ctx.seed, q["hotel_id"], spec.code, side)
     has, truth = ctx.truth.truth(q["hotel_id"], side, spec.code)
@@ -117,6 +119,9 @@ async def handle_simulate(ctx: Ctx, job: Job) -> dict[str, Any]:
         return {"skipped": "такой ответ уже был", "answer": text}
     key = f"answer:{qid}:{hashlib.sha1(text.encode()).hexdigest()}"
     async with ctx.uow() as repo:
+        latest = await repo.get_question(qid, lock=True)
+        if latest is None or latest.get("status") != "open" or latest.get("answered_by") not in (None, "simulator"):
+            return {"skipped": "вопрос уже получил ответ"}
         await repo.update_question(qid, answer_text=text, answered_by="simulator", status="parsing")
         await repo.enqueue("hotelier_answer", {"question_id": qid}, key, PRIORITY_INTERACTIVE)
     return {"answer": text, "mode": mode}

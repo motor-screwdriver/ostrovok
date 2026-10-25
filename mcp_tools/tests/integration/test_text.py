@@ -122,7 +122,7 @@ async def test_extract_without_text_fetches_site_and_empty_text_skips_llm(server
     deps.llm = empty_llm
     empty = await run(deps, "text.extract", unit_id=UNIT_HOTEL, feature_codes=["pets_allowed"], text="   ")
 
-    assert from_site["source"] == "hotel_website" and len(from_site["result"]["items"]) == 1
+    assert from_site["source"] == "hotel_website_keywords" and len(from_site["result"]["items"]) == 1
     assert llm.requests[0].purpose == "extract" and "Pets are welcome" in llm.requests[0].user
     assert empty["result"] == {"items": [], "dropped": 0} and empty_llm.requests == []
 

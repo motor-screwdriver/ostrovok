@@ -1,0 +1,27 @@
+"""Навигация ограничена сайтом отеля; исходный путь website не теряется."""
+
+import pytest
+
+from odin_mcp.application.hotel_site import target
+from odin_mcp.domain.model import ToolFailure
+from odin_mcp.domain.site_links import site_links
+
+
+def test_links_include_same_site_pages_and_drop_other_origins():
+    html = '<a href="/faq">FAQ</a><a href="services">Services</a><a href="https://evil.test/a">No</a>'
+    html += '<a href="//evil.test/">No</a><a href="mailto:a@hotel.test">No</a><a href="/faq">Again</a>'
+    assert site_links(html, "https://hotel.test/en/") == ["/faq", "/en/services"]
+
+
+def test_brand_hotel_path_is_preserved_by_default():
+    assert target("https://chain.test/hotels/barcelona/hotel-a", None) == (
+        "https://chain.test/",
+        "https://chain.test/hotels/barcelona/hotel-a",
+    )
+    assert target("hotel.test", "/faq") == ("https://hotel.test/", "https://hotel.test/faq")
+
+
+@pytest.mark.parametrize("path", ["https://evil.test/", "//evil.test/", "faq", "file:///etc/passwd"])
+def test_absolute_or_non_site_paths_are_rejected(path):
+    with pytest.raises(ToolFailure, match="path"):
+        target("https://hotel.test", path)

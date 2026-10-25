@@ -23,6 +23,9 @@ NOT_CONFIGURED_MARKERS = (
     "llm недоступна",
     "нет текстового блока",
 )
+# Источник надолго закрыл доступ (403 Forbidden / 410 Gone): повтор бессмыслен — идём к другому источнику
+# или вопросу отельеру. Текст приходит из mcp http-клиента: «<source>: HTTP 403».
+BLOCKED_SOURCE_MARKERS = ("http 403", "http 410")
 
 
 class ToolError(Exception):
@@ -34,13 +37,22 @@ class ToolError(Exception):
 
     @property
     def retryable(self) -> bool:
-        if any(m in self.message.lower() for m in NOT_CONFIGURED_MARKERS):
+        lowered = self.message.lower()
+        if any(m in lowered for m in NOT_CONFIGURED_MARKERS) or any(m in lowered for m in BLOCKED_SOURCE_MARKERS):
             return False
         return self.code in RETRYABLE_TOOL_CODES
 
 
 class Retry(Exception):
-    """Задачу стоит повторить позже (attempts+1, бэкофф)."""
+    """Задачу стоит повторить позже (attempts+1, бэкофф).
+
+    defer=True — ждём восстановления лимита LLM-провайдера: run_after = реальное время восстановления,
+    попытки не расходуются."""
+
+    def __init__(self, message: str, *, retry_after_s: float | None = None, defer: bool = False) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+        self.defer = defer
 
 
 class DeadLetter(Exception):
@@ -108,7 +120,7 @@ class Repo(Protocol):
     async def sync_feature(self, spec: FeatureSpec) -> bool: ...
     async def get_unit(self, unit_id: str) -> Unit | None: ...
     async def hotel_units(self, hotel_id: str) -> list[Unit]: ...
-    async def unit_ids(self, level: str) -> list[str]: ...
+    async def unit_ids(self, level: str, limit: int = 20) -> list[str]: ...
     async def add_room_units(self, hotel_id: str, facade_side: str | None, rooms: list[str]) -> int: ...
     async def insert_observation(self, obs: NewObs) -> bool: ...
     async def observations(self, unit_id: str, code: str) -> list[Obs]: ...
@@ -129,7 +141,7 @@ class Repo(Protocol):
     async def has_open_question(self, hotel_id: str, code: str, unit_id: str | None) -> bool: ...
     async def close_conflict_questions(self, unit_id: str, code: str) -> int: ...
     async def insert_question(self, row: dict[str, Any]) -> str: ...
-    async def get_question(self, question_id: str) -> dict[str, Any] | None: ...
+    async def get_question(self, question_id: str, *, lock: bool = False) -> dict[str, Any] | None: ...
     async def update_question(self, question_id: str, **fields: Any) -> None: ...
     async def hotel_name(self, hotel_id: str) -> str | None: ...
 

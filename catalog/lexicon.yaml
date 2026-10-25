@@ -48,8 +48,10 @@
    phrases: [трамвай, остановка трамвая, tram]}
 - {code: train_station_nearby, title_ru: Рядом ж/д вокзал, tags: {railway: station}, threshold_m: 1000, group: access,
    phrases: [вокзал, железнодорожная станция, поезд, train station]}
+- {code: parking_available, title_ru: Парковка в отеле, kind: amenity, osm_key: parking, group: access,
+   phrases: [парковка в отеле, парковка у отеля, парковка, стоянка отеля], ask: парковка для гостей}
 - {code: parking_nearby, title_ru: Рядом парковка, tags: {amenity: parking}, threshold_m: 300, group: access,
-   phrases: [парковка, припарковать машину, стоянка, паркинг, parking]}
+   phrases: [рядом парковка, припарковать машину, стоянка, паркинг, parking]}
 - {code: fuel_station_nearby, title_ru: Рядом заправка, tags: {amenity: fuel}, threshold_m: 1000, group: access,
    phrases: [заправка, автозаправка, бензин, gas station, fuel]}
 - {code: bank_nearby, title_ru: Рядом банк, tags: {amenity: bank}, threshold_m: 400,

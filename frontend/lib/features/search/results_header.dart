@@ -6,7 +6,12 @@ import 'package:odin_app/core/labels.dart';
 
 /// Распознано ли хоть одно условие: признак или фильтр по этажу/стороне.
 bool queryUnderstood(ParsedQuery p) =>
-    p.must.isNotEmpty || p.nice.isNotEmpty || p.unitFilter != null;
+    p.must.isNotEmpty || p.nice.isNotEmpty || p.unitFilter != null || p.location != null;
+
+/// Only a rejection of the whole query can hide search results.
+bool searchRejected(SearchResponse response) => response.pendingFeatures.any(
+  (p) => p.status == PendingFeatureStatusEnum.rejected && p.requestId == null,
+);
 
 /// «Нашли N отелей» + разобранные условия маленькими неинтерактивными чипами.
 class ResultsHeader extends StatelessWidget {
@@ -55,7 +60,7 @@ class ResultsHeader extends StatelessWidget {
                 _Cond(
                   icon: Icons.help_outline_rounded,
                   text: p.unmapped.join(', '),
-                  tooltip: 'не понял эту часть',
+                  tooltip: 'Условие пока не проверено',
                   grey: true,
                 ),
             ],

@@ -5,7 +5,7 @@ from typing import Any
 from odin_common.db.geo_tables import districts
 from odin_common.db.tables import feature_values as fv
 from odin_common.db.tables import hotel_media, hotels, observations, units
-from sqlalchemy import Float, Text, case, cast, select
+from sqlalchemy import Float, Text, any_, case, cast, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlalchemy.sql import Select
 
@@ -48,6 +48,13 @@ def summary_select() -> Select[Any]:
             units.c.level == "hotel",
             fv.c.feature_code == "stars_official",
             fv.c.status == "known",  # звёзды из unknown/conflict/stale не показываем
+            ~exists().where(
+                observations.c.id == any_(fv.c.observation_ids),
+                or_(
+                    observations.c.evidence["answered_by"].astext.in_(["simulator", "test"]),
+                    observations.c.evidence["test"].astext == "true",
+                ),
+            ),
         )
         .limit(1)
         .scalar_subquery()

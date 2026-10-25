@@ -4,7 +4,7 @@ import pytest
 from odin_common.db import tables as t
 from sqlalchemy import select, text, update
 
-from odin_agents.infrastructure.queue import JobQueue
+from odin_agents.infrastructure.queue import MAX_DEFERS, JobQueue
 from odin_agents.infrastructure.repo import make_uow
 
 
@@ -92,6 +92,68 @@ async def test_fail_dead_flag_skips_retries(engine) -> None:
     await q.fail(await q.claim(), "нет смысла повторять", dead=True)
 
     assert (await row(engine, "x")).status == "dead"
+
+
+async def test_defer_waits_quota_without_spending_attempts(engine) -> None:
+    await add(engine, "x")
+    q = JobQueue(engine, "w")
+    job = await q.claim()
+
+    status = await q.defer(job, "gemini: локальный лимит запросов исчерпан", 180)
+
+    r = await row(engine, "x")
+    assert (status, r.status, r.attempts, r.payload["defers"]) == ("queued", "queued", 0, 1)
+    assert (r.run_after - r.updated_at).total_seconds() >= 180
+    assert await q.claim() is None  # ждём восстановления квоты, не крутим повтор
+
+
+async def test_defer_longer_than_a_day_spends_attempts(engine) -> None:
+    await add(engine, "x")
+    q = JobQueue(engine, "w")
+    job = await q.claim()
+
+    status = await q.defer(job, "wait", 86401)  # дольше суток ждать смысла нет
+
+    r = await row(engine, "x")
+    assert (status, r.status, r.attempts) == ("queued", "queued", 1)
+
+
+async def test_defer_counter_cap_hands_over_to_fail(engine) -> None:
+    await add(engine, "x")
+    q = JobQueue(engine, "w")
+
+    async with engine.begin() as conn:
+        await conn.execute(update(t.jobs).values(payload={"defers": MAX_DEFERS}))
+    status = await q.defer(await q.claim(), "wait", 60)
+
+    r = await row(engine, "x")
+    assert (status, r.status, r.attempts) == ("queued", "queued", 1)
+
+
+async def test_claim_skip_filters_kinds(engine) -> None:
+    await add(engine, "c", kind="collect")
+    await add(engine, "v", kind="verify")
+    q = JobQueue(engine, "w")
+
+    claimed = [(await q.claim(skip=("collect", "composite"))).key]
+    claimed.append(await q.claim(skip=("collect", "composite")))
+
+    assert claimed == ["v", None]
+    async with engine.begin() as conn:
+        await conn.execute(update(t.jobs).values(run_after=text("now()")))
+    assert (await q.claim()).key == "c"  # без skip — обычный порядок
+
+
+async def test_done_clears_last_error(engine) -> None:
+    await add(engine, "x")
+    q = JobQueue(engine, "w")
+    await q.fail(await q.claim(), "boom")
+    async with engine.begin() as conn:
+        await conn.execute(update(t.jobs).values(run_after=text("now()")))
+
+    await q.done(await q.claim(), {"ok": True})
+
+    assert (await row(engine, "x")).last_error is None
 
 
 @pytest.mark.parametrize(("age_s", "expected"), [(10, "running"), (1000, "queued")])

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from odin_common.clock import SystemClock
 from odin_common.db.tables import feature_values as fv
 from odin_common.db.tables import features, hotel_media, hotel_source_links, hotelier_questions, observations, units
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from odin_api.domain.labels import unit_label
 from odin_api.domain.media import media_url
 from odin_api.infrastructure.common import iso, sid, uuids
+from odin_api.infrastructure.knowledge import snapshot, supporting
 
 Json = dict[str, Any]
 
@@ -57,7 +59,9 @@ async def feature_views(conn: AsyncConnection, hotel_ids: list[str]) -> list[Jso
             for o in (await conn.execute(select(observations).where(observations.c.id.in_(obs_ids)))).all()
         }
     questions = await _conflict_questions(conn, hotel_ids)
-    views = [_view(r, obs, questions) for r in rows]
+    raw_obs = await supporting(conn, rows)
+    now = SystemClock().now()
+    views = [_view(r, obs, questions, snapshot(r, raw_obs, now)) for r in rows]
     return sorted(views, key=lambda v: (v["hotel_id"], v["group"], v["title"].casefold(), v["unit_label"]))
 
 
@@ -69,22 +73,18 @@ async def _conflict_questions(conn: AsyncConnection, hotel_ids: list[str]) -> di
     return {(r.feature_code, sid(r.unit_id)): str(r.id) for r in (await conn.execute(stmt)).all()}
 
 
-def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], str]) -> Json:
+def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], str], safe: Json) -> Json:
     spec = r.spec or {}
     schema = spec.get("value_schema") or {}
     details = r.details or {}
     label = unit_label(r.unit_level, r.unit_name, details) or r.unit_name
     return {
+        **safe,
         "hotel_id": str(r.hotel_id),
         "unit_id": str(r.unit_id),
         "feature_code": r.feature_code,
-        "value": r.value,
-        "details": details,
-        "confidence": r.confidence,
-        "status": r.status,
-        "has_conflict": r.has_conflict,
+        "has_conflict": r.has_conflict and safe["status"] == "conflict",
         "conflict": _conflict(r.conflict, questions.get((r.feature_code, str(r.unit_id)))) if r.has_conflict else None,
-        "observation_ids": [str(i) for i in r.observation_ids],
         "next_check_at": iso(r.next_check_at),
         "version": r.version,
         "updated_at": iso(r.updated_at),

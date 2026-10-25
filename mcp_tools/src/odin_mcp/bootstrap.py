@@ -9,7 +9,7 @@ import structlog
 from odin_common.catalog import load_catalog
 from odin_common.clock import SystemClock
 from odin_common.db.session import make_engine
-from odin_common.llm import build_llm
+from odin_common.llm.collection import build_collection_llm
 from odin_common.settings import CommonSettings
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -54,11 +54,13 @@ def _deps(
     sources = SourceClient(http, RedisCache(redis), PgCache(engine), RateLimiter(LIMITS, redis), now=clock.now)
     rasters = FileRasters(Path(os.environ.get("DATA_DIR", "../data")) / "demo" / "rasters")
     key_vars = {"openaq": "OPENAQ_API_KEY", "opencellid": "OPENCELLID_API_KEY", "mapillary": "MAPILLARY_CLIENT_TOKEN"}
+    store = PgStore(engine)
     deps = Deps(
-        store=PgStore(engine),
+        store=store,
+        feature_loader=store.load_feature_spec,
         rasters=rasters,
         sources=sources,
-        llm=build_llm(s.llm_mode, s.anthropic_api_key, s.cassette_dir, s.models),
+        llm=build_collection_llm(s),
         now=clock.now,
         urls={
             "graphhopper": os.environ.get("GRAPHHOPPER_URL", "http://localhost:8989"),

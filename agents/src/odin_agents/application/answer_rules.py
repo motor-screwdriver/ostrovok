@@ -64,7 +64,7 @@ def _topic_clauses(text: str, topic: Sequence[str]) -> str:
 
 def _verdict(text: str) -> bool | None:
     if YES_START.search(text):
-        return True
+        return None if NO_ANY.search(text) else True
     if NO_START.search(text) or NO_ANY.search(text):
         return False
     return True if YES_ANY.search(text) else None
@@ -77,6 +77,8 @@ def yes_no(text: str, quiet: bool = False, topic: Sequence[str] = ()) -> bool | 
             return True
         if QUIET_NO.search(text):
             return False
+    if YES_START.search(text) and NO_ANY.search(text) and len([c for c in CLAUSE.split(text) if c.strip()]) <= 2:
+        return None
     scoped = _topic_clauses(text, topic)
     verdict = _verdict(scoped) if scoped else None
     return verdict if verdict is not None else _verdict(text)

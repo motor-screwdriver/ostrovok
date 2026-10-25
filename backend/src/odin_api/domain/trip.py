@@ -53,6 +53,8 @@ def season_share(details: dict[str, Any], trip: Trip) -> float | None:
 
 def for_trip(value: UnitValue, trip: Trip | None) -> UnitValue:
     """Помесячная температура (details.temp_c) → значение для месяцев поездки; прочее без изменений."""
+    if trip and value.feature_code == "events_on_dates":
+        return _dated_events(value, trip)
     temps: Any = value.details.get("temp_c")
     ok = isinstance(temps, list) and len(temps) == 12 and all(isinstance(t, int | float) for t in temps)
     if trip is None or not ok or value.status == "unknown":
@@ -60,3 +62,24 @@ def for_trip(value: UnitValue, trip: Trip | None) -> UnitValue:
     mean = round(sum(temps[m - 1] for m in trip.months()) / len(trip.months()), 1)
     details = {**value.details, "trip_months": list(trip.months()), "trip_temp_c": mean}
     return replace(value, value=mean, details=details)
+
+
+def _dated_events(value: UnitValue, trip: Trip) -> UnitValue:
+    start, end = value.details.get("date_from"), value.details.get("date_to")
+    exact = (start, end) == (trip.date_from.isoformat(), trip.date_to.isoformat())
+    covered_zero = (
+        isinstance(start, str)
+        and isinstance(end, str)
+        and value.value == 0
+        and start <= trip.date_from.isoformat() <= trip.date_to.isoformat() <= end
+    )
+    if exact or covered_zero:
+        return value
+    return replace(
+        value,
+        value=None,
+        confidence=0.0,
+        status="unknown",
+        observation_ids=(),
+        details={"knowledge_status": "dates_not_collected", "trip_dates": trip.label()},
+    )

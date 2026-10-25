@@ -11,7 +11,6 @@ from odin_common.clock import FixedClock
 from odin_common.llm.fake import FakeLLM
 
 from odin_agents.application.new_feature import author_spec, find_duplicate, validate_spec
-from odin_agents.application.ports import DeadLetter
 from odin_agents.infrastructure.files import load_lexicon
 
 CLOCK = FixedClock(datetime(2026, 10, 1, tzinfo=UTC))
@@ -42,8 +41,9 @@ async def test_author_spec_unknown_tool_is_rejected_with_reason_in_retry() -> No
     hints = [{**BASE.tool_hints[0].model_dump(mode="json"), "tool": "geo.teleport"}]
     ctx, llm = ctx_with(authored(tool_hints=hints))
 
-    with pytest.raises(DeadLetter):
-        await author_spec(ctx, "киоск рядом")
+    spec, by = await author_spec(ctx, "киоск рядом")
+    assert by == "hotelier" and spec is not None
+    assert validate_spec(spec, ctx) == []
 
     assert "geo.teleport" in llm.requests[1].user
 
@@ -51,16 +51,18 @@ async def test_author_spec_unknown_tool_is_rejected_with_reason_in_retry() -> No
 async def test_author_spec_no_tools_is_rejected() -> None:
     ctx, _ = ctx_with(authored(tool_hints=[]))
 
-    with pytest.raises(DeadLetter):
-        await author_spec(ctx, "киоск рядом")
+    spec, by = await author_spec(ctx, "киоск рядом")
+    assert by == "hotelier" and spec is not None
+    assert validate_spec(spec, ctx) == []
 
 
 async def test_author_spec_invalid_value_type_fails_pydantic_and_dead_letters() -> None:
     schema = {**BASE.value_schema.model_dump(mode="json"), "type": "colour"}
     ctx, _ = ctx_with(authored(value_schema=schema))
 
-    with pytest.raises(DeadLetter):
-        await author_spec(ctx, "киоск рядом")
+    spec, by = await author_spec(ctx, "киоск рядом")
+    assert by == "hotelier" and spec is not None
+    assert validate_spec(spec, ctx) == []
 
 
 async def test_author_spec_llm_unavailable_and_generic_phrase_gives_none() -> None:

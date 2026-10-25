@@ -1,7 +1,7 @@
 """LLM-шлюз: один метод `complete_json` со строгой JSON-схемой ответа.
 
 Режимы (`LLM_MODE`):
-- live   — Anthropic API (нужен ANTHROPIC_API_KEY);
+- live   — API выбранного провайдера (нужен его ключ);
 - record — live + запись ответа в кассету;
 - replay — только кассета (`data/demo/llm_cassette/<purpose>/<sha256>.json`), промах -> LLMUnavailable.
 
@@ -10,48 +10,41 @@
 
 import hashlib
 import json
-import time
 import unicodedata
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Protocol
 
-from prometheus_client import Counter, Histogram
+from odin_common.llm.anthropic import AnthropicLLM
+from odin_common.llm.gemini import GeminiLLM
+from odin_common.llm.groq import GroqLLM
+from odin_common.llm.openrouter import OpenRouterLLM
+from odin_common.llm.runtime import OpenRouterOptions
+from odin_common.llm.types import (
+    LLM_CALLS,
+    LLMPort,
+    LLMRequest,
+    LLMResult,
+    LLMUnavailable,
+    Tier,
+)
+from odin_common.llm.validation import validate_data
 
-Tier = Literal["smart", "fast"]
-
-LLM_CALLS = Counter("odin_llm_calls_total", "Вызовы LLM", ["purpose", "mode", "outcome"])
-LLM_TOKENS = Counter("odin_llm_tokens_total", "Токены LLM", ["purpose", "direction"])
-LLM_LATENCY = Histogram("odin_llm_latency_seconds", "Задержка LLM", ["purpose"])
-
-
-class LLMUnavailable(Exception):
-    """LLM недоступна (нет ключа, нет записи в кассете, ошибка API). Нужен фолбэк."""
-
-
-@dataclass(frozen=True)
-class LLMRequest:
-    purpose: str  # query_understanding | explanation | plan | extract | hotelier_parse | feature_author | ...
-    tier: Tier
-    system: str
-    user: str
-    schema: dict[str, Any]  # JSON Schema ответа (additionalProperties: false)
-    replay_key: str | None = None  # нормализованный вход для кассеты; по умолчанию — весь запрос
-    max_tokens: int = 4000
-
-
-@dataclass(frozen=True)
-class LLMResult:
-    data: dict[str, Any]
-    model: str
-    input_tokens: int = 0
-    output_tokens: int = 0
-    from_cassette: bool = False
-    meta: dict[str, Any] = field(default_factory=dict)
-
-
-class LLMPort(Protocol):
-    async def complete_json(self, req: LLMRequest) -> LLMResult: ...
+__all__ = [
+    "AnthropicLLM",
+    "Cassette",
+    "GeminiLLM",
+    "GroqLLM",
+    "LLMPort",
+    "LLMRequest",
+    "LLMResult",
+    "LLMUnavailable",
+    "OpenRouterLLM",
+    "RecordingLLM",
+    "ReplayLLM",
+    "Tier",
+    "build_llm",
+    "cassette_key",
+    "normalize_text",
+]
 
 
 def normalize_text(text: str) -> str:
@@ -107,69 +100,53 @@ class ReplayLLM:
         self.cassette = cassette
 
     async def complete_json(self, req: LLMRequest) -> LLMResult:
-        res = self.cassette.load(req)
+        try:
+            res = self.cassette.load(req)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise LLMUnavailable("кассета повреждена или недоступна") from exc
         LLM_CALLS.labels(req.purpose, "replay", "hit" if res else "miss").inc()
         if res is None:
             raise LLMUnavailable(f"нет записи в кассете для {req.purpose}")
+        validate_data(res.data, req.schema)
         return res
 
 
-class AnthropicLLM:
-    def __init__(self, api_key: str, models: dict[Tier, str], timeout_s: float = 60.0) -> None:
-        import anthropic  # noqa: PLC0415 — импорт только в live-режиме
-
-        self._client = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout_s, max_retries=2)
-        self._errors: tuple[type[Exception], ...] = (anthropic.APIError,)
-        self.models = models
-
-    async def complete_json(self, req: LLMRequest) -> LLMResult:
-        model = self.models[req.tier]
-        started = time.perf_counter()
-        try:
-            resp = await self._client.messages.create(
-                model=model,
-                max_tokens=req.max_tokens,
-                system=req.system,
-                messages=[{"role": "user", "content": req.user}],
-                output_config={"format": {"type": "json_schema", "schema": req.schema}},
-            )
-        except self._errors as exc:
-            LLM_CALLS.labels(req.purpose, "live", "error").inc()
-            raise LLMUnavailable(f"ошибка API: {type(exc).__name__}") from exc
-        finally:
-            LLM_LATENCY.labels(req.purpose).observe(time.perf_counter() - started)
-        if resp.stop_reason in ("refusal", "max_tokens"):
-            LLM_CALLS.labels(req.purpose, "live", resp.stop_reason).inc()
-            raise LLMUnavailable(f"stop_reason={resp.stop_reason}")
-        text = next((b.text for b in resp.content if b.type == "text"), None)
-        if text is None:  # ответ без текстового блока (только tool_use/thinking) — как ошибка LLM, не StopIteration
-            LLM_CALLS.labels(req.purpose, "live", "no_text").inc()
-            raise LLMUnavailable("в ответе нет текстового блока")
-        LLM_CALLS.labels(req.purpose, "live", "ok").inc()
-        LLM_TOKENS.labels(req.purpose, "input").inc(resp.usage.input_tokens)
-        LLM_TOKENS.labels(req.purpose, "output").inc(resp.usage.output_tokens)
-        return LLMResult(
-            data=json.loads(text),
-            model=model,
-            input_tokens=resp.usage.input_tokens,
-            output_tokens=resp.usage.output_tokens,
-        )
-
-
 class RecordingLLM:
-    def __init__(self, inner: AnthropicLLM, cassette: Cassette) -> None:
+    def __init__(self, inner: LLMPort, cassette: Cassette) -> None:
         self.inner, self.cassette = inner, cassette
 
     async def complete_json(self, req: LLMRequest) -> LLMResult:
         res = await self.inner.complete_json(req)
-        self.cassette.save(req, res)
+        validate_data(res.data, req.schema)
+        try:
+            self.cassette.save(req, res)
+        except OSError as exc:
+            raise LLMUnavailable("кассета недоступна для записи") from exc
         return res
 
 
-def build_llm(mode: str, api_key: str | None, cassette_dir: Path, models: dict[Tier, str]) -> LLMPort:
-    """Composition root для LLM. Без ключа live/record деградируют в replay."""
+def build_llm(  # noqa: PLR0913 — старый API + выбор провайдера
+    mode: str,
+    api_key: str | None,
+    cassette_dir: Path,
+    models: dict[Tier, str],
+    *,
+    provider: str = "anthropic",
+    options: OpenRouterOptions | None = None,
+) -> LLMPort:
+    """Без ключа — replay. Старый вызов с четырьмя аргументами сохраняет Anthropic."""
     cassette = Cassette(cassette_dir)
-    if mode in ("live", "record") and api_key:
+    if mode not in ("live", "record") or not api_key:
+        return ReplayLLM(cassette)
+    live: LLMPort
+    if provider == "gemini":
+        live = GeminiLLM(api_key, models, options=options)
+    elif provider == "groq":
+        live = GroqLLM(api_key, models, options=options)
+    elif provider == "openrouter":
+        live = OpenRouterLLM(api_key, models, options=options)
+    elif provider == "anthropic":
         live = AnthropicLLM(api_key, models)
-        return RecordingLLM(live, cassette) if mode == "record" else live
-    return ReplayLLM(cassette)
+    else:
+        raise ValueError("неизвестный LLM_PROVIDER")
+    return RecordingLLM(live, cassette) if mode == "record" else live

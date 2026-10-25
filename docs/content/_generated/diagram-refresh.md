@@ -10,7 +10,7 @@ flowchart LR
     stale["feature_values:<br/>next_check_at в прошлом"]:::general
     src["source_versions: вышла новая<br/>версия, например выгрузка OSM"]:::general
     mark["status = stale"]:::general
-    req["collect с refresh=дата-час<br/>приоритет 200"]:::general
+    req["collect с refresh=дата-час<br/>приоритет 200, до 100 новых задач"]:::general
     verify["verify: свёртка<br/>старых и новых наблюдений"]:::general
     changed{{"Значение или статус<br/>изменились?"}}:::decision
     upd["Новое значение, version + 1,<br/>строка в feature_value_history"]:::general

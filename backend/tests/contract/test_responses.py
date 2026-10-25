@@ -98,7 +98,7 @@ async def test_search_with_llm_explanations_matches_contract(make_client):
         }
     )
 
-    response = await make_client(llm=llm).post("/api/v1/search", json={"query": "тихий номер"})
+    response = await make_client(llm=llm, explanation_mode="llm").post("/api/v1/search", json={"query": "тихий номер"})
 
     validate(response, "POST", "/api/v1/search")
     assert response.json()["results"][0]["explanation"]["generated_by"] == "llm"

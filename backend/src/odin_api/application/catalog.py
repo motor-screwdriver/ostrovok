@@ -2,13 +2,14 @@
 
 import hashlib
 import re
-from typing import Any
 
+from odin_common.feature_policy import safe_feature_text
 from odin_common.llm import normalize_text
 
-from odin_api.application.errors import NotFound
+from odin_api.application.errors import InvalidInput, NotFound
 from odin_api.application.ports import CatalogStore, Json
 from odin_api.domain.entries import to_entry
+from odin_api.domain.models import Ranked
 from odin_api.domain.qu_rules import parse_rules
 
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -18,7 +19,8 @@ CODE = re.compile(r"^[a-z][a-z0-9_]{2,47}$")
 
 def request_id_for(text: str) -> str:
     """Один и тот же текст (после нормализации) — один запрос: идемпотентность на уровне очереди."""
-    return "nf-" + hashlib.sha1(normalize_text(text).encode()).hexdigest()[:16]
+    canonical = " ".join(re.findall(r"\w+", normalize_text(text)))
+    return "nf-" + hashlib.sha1(canonical.encode()).hexdigest()[:16]
 
 
 class CatalogService:
@@ -34,8 +36,10 @@ class CatalogService:
             raise NotFound("Такого признака нет в каталоге", {"code": code})
         return found
 
-    async def request_feature(self, text: str) -> Json:
+    async def request_feature(self, text: str, hotel_ids: list[str] | None = None) -> Json:
         """Признак уже есть (по коду или синонимам) → reused; иначе задача `new_feature` в очереди."""
+        if not safe_feature_text(text):
+            raise InvalidInput("Назовите конкретное допустимое удобство отеля")
         entries = [to_entry(code, spec) for code, spec in await self.store.specs()]
         for e in entries:
             if normalize_text(text) in (e.code, normalize_text(e.title)):
@@ -49,7 +53,7 @@ class CatalogService:
                 "feature_code": found[0].feature_code,
             }
         request_id = request_id_for(text)
-        await self.store.enqueue_new_feature(request_id, " ".join(text.split()))
+        await self.store.enqueue_new_feature(request_id, " ".join(text.split()), hotel_ids)
         return {"request_id": request_id, "reused": False, "feature_code": None}
 
     async def progress(self, request_id: str) -> Json:
@@ -68,7 +72,7 @@ class CatalogService:
             "status": status,
             "feature_code": code,
             "spec": None,
-            "reason": result.get("reason") or (job.get("last_error") if status == "rejected" else None),
+            "reason": result.get("reason") or (job.get("last_error") if status in {"rejected", "failed"} else None),
             "total": 0,
             "done": 0,
             "failed": 0,
@@ -113,38 +117,52 @@ class CatalogService:
         if out["status"] == "computing" and total and done + failed >= total:
             out["status"] = "ready"
 
-    async def pending(self, texts: list[str], create: bool) -> list[Json]:
-        """PendingFeature для unmapped-частей поиска."""
-        out: list[dict[str, Any]] = []
-        for text in texts:
-            if not create:
-                if len(normalize_text(text)) < 3:
-                    continue
+    async def pending(self, texts: list[str], create: bool, hotel_ids: list[str] | None = None) -> list[Json]:
+        """Only concrete safe requests may be proposed; creation requires confirmation."""
+        out = []
+        for text in texts[:3]:
+            if not safe_feature_text(text) or len(normalize_text(text)) < 3:
+                continue
+            request_id = request_id_for(text)
+            existing = await self.store.request_job(request_id) if not create else None
+            if create:
+                accepted = await self.request_feature(text, hotel_ids)
+                request_id = accepted["request_id"]
+            if create or existing:
+                progress = await self.progress(request_id)
+                out.append(
+                    {
+                        "text": text,
+                        "request_id": request_id,
+                        "feature_code": progress["feature_code"],
+                        "status": progress["status"],
+                        "message": progress.get("reason"),
+                    }
+                )
+            else:
                 out.append(
                     {
                         "text": text,
                         "request_id": None,
                         "feature_code": None,
                         "status": "proposed",
-                        "message": "Можно создать новый признак: подтвердите, и он будет собран по отелям",
+                        "message": "Можно создать новый признак и исследовать ограниченный набор отелей",
                     }
                 )
-                continue
-            if len(normalize_text(text)) < 3:
-                continue
-            accepted = await self.request_feature(text)
-            progress = await self.progress(accepted["request_id"])
-            out.append(
-                {
-                    "text": text,
-                    "request_id": accepted["request_id"],
-                    "feature_code": progress["feature_code"],
-                    "status": progress["status"],
-                    "message": progress.get("reason"),
-                }
-            )
         return out
+
+    async def research_missing(self, ranked: list[Ranked]) -> None:
+        pairs = sorted(
+            {
+                (r.hotel_id, m.feature_code)
+                for r in ranked[:5]
+                for m in r.matches
+                if m.status in {"unknown", "conflict"} or m.details.get("knowledge_status") == "stale"
+            }
+        )
+        if pairs:
+            await self.store.enqueue_missing(pairs[:20])
 
 
 def _job_status(status: str) -> str:
-    return "rejected" if status in ("failed", "dead") else "creating"
+    return "failed" if status in ("failed", "dead") else "creating"

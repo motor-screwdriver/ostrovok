@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,10 +13,15 @@ part 'new_feature_request.g.dart';
 ///
 /// Properties:
 /// * [text] 
+/// * [hotelIds] - Ограничить исследование выбранными отелями
 @BuiltValue()
 abstract class NewFeatureRequest implements Built<NewFeatureRequest, NewFeatureRequestBuilder> {
   @BuiltValueField(wireName: r'text')
   String get text;
+
+  /// Ограничить исследование выбранными отелями
+  @BuiltValueField(wireName: r'hotel_ids')
+  BuiltList<String>? get hotelIds;
 
   NewFeatureRequest._();
 
@@ -45,6 +51,13 @@ class _$NewFeatureRequestSerializer implements PrimitiveSerializer<NewFeatureReq
       object.text,
       specifiedType: const FullType(String),
     );
+    if (object.hotelIds != null) {
+      yield r'hotel_ids';
+      yield serializers.serialize(
+        object.hotelIds,
+        specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
+      );
+    }
   }
 
   @override
@@ -74,6 +87,14 @@ class _$NewFeatureRequestSerializer implements PrimitiveSerializer<NewFeatureReq
             specifiedType: const FullType(String),
           ) as String;
           result.text = valueDes;
+          break;
+        case r'hotel_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>?;
+          if (valueDes == null) continue;
+          result.hotelIds.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -148,6 +148,8 @@ void _part5() {
     await _search(tester, 'с джакузи');
 
     expect(find.text('«с джакузи» пока не умеем искать'), findsOneWidget);
+    expect(find.text('Не поняли запрос'), findsNothing);
+    expect(find.text('Нужно исследовать новый признак'), findsOneWidget);
     expect(find.byTooltip('Добавить условие'), findsOneWidget);
     expect(find.text('Считаем новое условие'), findsNothing);
   });

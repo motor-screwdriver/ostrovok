@@ -1,12 +1,17 @@
 """Задачи collect и verify."""
 
+from datetime import timedelta
 from typing import Any
 
 import structlog
 from odin_common.catalog import FeatureSpec, ToolHint
+from odin_common.feature_value import valid_value
+from odin_common.llm.policy import fallback_enabled
 
-from odin_agents.application.collect import run_plan
+from odin_agents.application.collect import Collected, run_plan
 from odin_agents.application.context import PRIORITY_COLLECT, Ctx
+from odin_agents.application.enrichment import complete_missing
+from odin_agents.application.orchestrator import enqueue_collect
 from odin_agents.application.plan import make_plan
 from odin_agents.application.ports import DeadLetter, Job, Repo, Retry
 from odin_agents.domain.fold import Folded, fold
@@ -20,7 +25,8 @@ async def ensure_plan(ctx: Ctx, spec: FeatureSpec) -> list[ToolHint]:
     """План кэшируется в features.plan по spec_version: LLM планирует один раз на признак."""
     async with ctx.uow() as repo:
         cached = await repo.get_plan(spec.code, spec.version)
-    if cached is not None:
+    # Старый кэш не хранит происхождение плана: в строгом режиме не доверяем hints.
+    if cached is not None and fallback_enabled():
         return [ToolHint.model_validate(s) for s in cached]
     steps, by = await make_plan(spec, ctx.tools, ctx.llm, ctx.limits.budget())
     async with ctx.uow() as repo:
@@ -46,6 +52,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
             payload = {"unit_id": unit_id, "feature_code": code, **({"refresh": refresh} if refresh else {})}
             await repo.enqueue("composite", payload, key, PRIORITY_COLLECT)
             return {"composite": True}
+        name = (await repo.hotel_name(unit.hotel_id) or "") if ctx.adaptive_collection else ""
     steps = await ensure_plan(ctx, spec)
     now = ctx.clock.now()
     got = await run_plan(
@@ -59,6 +66,8 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
         now=now,
         timeout_s=ctx.limits.timeout_s,
     )
+    if ctx.adaptive_collection:
+        got = await complete_missing(ctx, spec, unit, job.key, got, hotel_name=name)
     if got.retryable and not job.last_attempt:  # ничего не пишем: повтор соберёт задачу целиком
         raise Retry("; ".join(got.retryable))
     async with ctx.uow() as repo:  # все наблюдения задачи — одной транзакцией
@@ -68,7 +77,7 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
                 written += 1
                 OBSERVATIONS.labels(code, obs.method).inc()
         await enqueue_verify(repo, unit_id, code)
-    return {"observations": written, "skipped": got.skipped + got.retryable}
+    return _report(got, written)
 
 
 def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
@@ -107,7 +116,7 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
         spec, unit = await repo.get_spec(code), await repo.get_unit(unit_id)
         if spec is None or unit is None:
             raise DeadLetter(f"нет признака {code} или юнита {unit_id}")
-        observations = await repo.observations(unit_id, code)
+        observations = [o for o in await repo.observations(unit_id, code) if valid_value(spec, o.value)]
         folded = fold(
             observations,
             tolerance=spec.value_schema.tolerance,
@@ -115,6 +124,8 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
             trust=ctx.trust,
             now=ctx.clock.now(),
         )
+        if folded.has_conflict:
+            folded = _conflict_recheck(ctx, folded)
         prev = await repo.get_value(unit_id, code)
         changed = value_changed(None if prev is None else (prev.value, prev.status), folded)
         version = (prev.version if prev else 0) + (1 if changed else 0)
@@ -127,7 +138,34 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
             again = f":v{version}" if reason == "stale" else ""  # каждое новое устаревание — новый вопрос
             if await repo.enqueue("ask_hotelier", payload, f"ask:{unit.hotel_id}:{code}:{unit_id}:{reason}{again}", 50):
                 HOTELIER_QUESTIONS.labels(code, reason).inc()
+        if folded.has_conflict:
+            await enqueue_collect(repo, unit_id, spec, f"conflict-v{version}", 25)
         if changed:
             await _after_change(repo, spec, unit.hotel_id, f"{code}@{unit_id}v{version}")
     VERIFY_OUTCOMES.labels(code, folded.status).inc()
     return {"status": folded.status, "value": folded.value, "changed": changed, "version": version, "ask": reason}
+
+
+def _conflict_recheck(ctx: Ctx, folded: Folded) -> Folded:
+    from dataclasses import replace  # noqa: PLC0415
+
+    due = ctx.clock.now() + timedelta(days=1)
+    return replace(folded, next_check_at=min(due, folded.next_check_at) if folded.next_check_at else due)
+
+
+def _report(got: Collected, written: int) -> dict[str, Any]:
+    # исход done-задачи: found — есть наблюдение с настоящим значением (null фактом не считается);
+    # no_data — источники ответили, значения нет; source_unavailable — инструменты ошибились
+    # (в т.ч. на последней попытке). limit_wait и техотказ видны по очереди (queued+run_after / dead).
+    if any(o.value is not None for o in got.observations):
+        outcome = "found"
+    elif got.retryable or got.skipped:
+        outcome = "source_unavailable"
+    else:
+        outcome = "no_data"
+    return {
+        "outcome": outcome,
+        "observations": written,
+        "skipped": got.skipped + got.retryable,
+        **({"enrichment": got.decisions} if got.decisions else {}),
+    }

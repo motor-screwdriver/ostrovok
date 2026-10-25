@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/providers.dart';
+import 'package:odin_app/api/serializers.dart';
 
 final catalogProvider = FutureProvider<List<FeatureInfo>>((ref) async {
   final r = await ref.watch(apiProvider).getCatalogApi().listFeatures();
@@ -12,9 +13,22 @@ class NewFeatureFlow extends Notifier<AsyncValue<NewFeatureAccepted>?> {
   @override
   AsyncValue<NewFeatureAccepted>? build() => null;
 
-  Future<void> submit(String text) async {
+  Future<void> submit(String text, {List<String>? hotelIds}) async {
     state = const AsyncLoading();
     try {
+      if (hotelIds != null) {
+        final reply = await ref
+            .read(dioProvider)
+            .post<Object>(
+              '/api/v1/catalog/features',
+              data: {'text': text, 'hotel_ids': hotelIds.take(5).toList()},
+            );
+        state = AsyncData(
+          odinSerializers.deserializeWith(NewFeatureAccepted.serializer, reply.data)!,
+        );
+        ref.invalidate(catalogProvider);
+        return;
+      }
       final r = await ref
           .read(apiProvider)
           .getCatalogApi()

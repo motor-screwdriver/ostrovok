@@ -49,3 +49,38 @@ Backend отдаёт `FeatureProgress.status=computing`, пока `done+failed <
 - `pattern: '\S'` для `SearchRequest.query`, `NewFeatureRequest.text`, `HotelierAnswer.text`; `pattern` для `compare.ids` — ПРИНЯТО.
 - `Scalar` без `type` — ОТКЛОНЕНО: `oneOf` из трёх типов в OpenAPI 3.0 ломает генерацию Dart-клиента; backend сам валидирует тип значения по `value_schema` признака.
 - Циклический импорт `odin_common.db.tables` ↔ `service_tables` — ИСПРАВЛЕНО: общая `metadata` и помощники вынесены в `odin_common.db.base`.
+
+## Lead: адаптивный сбор через MCP (2026-10-24)
+
+ПРИНЯТО: `text.fetch_hotel_text` и `text.extract` получают необязательный `path` на том же сайте отеля.
+`fetch_hotel_text.result.links` содержит необязательный список относительных ссылок.
+Прежние аргументы/обязательные поля не изменяются. Схема решения LLM остаётся внутренней для agents,
+публичный LLMPort и контракты очереди не меняются. Значения по-прежнему берутся из MCP-ответов.
+
+
+## Lead: два контура (2026-10-25)
+
+ПРИНЯТО: необязательный `hotel_ids` для new_feature/fan_out и ограниченный `limit` для fan_out.
+Потребители проверены: backend, agents, контракты и Flutter. Обязательные поля OpenAPI не меняются.
+В `FeatureMatch.details` используется существующий произвольный объект для `knowledge_status`.
+Индекс `ix_jobs_active_collect` добавлен в metadata и миграцию 0003 без изменения данных.
+
+
+## Lead: доверие к цитатам сайта (2026-10-25)
+
+ПРИНЯТО: новая категория источника hotel_website_quote. Публичные поля text.extract и тип метода
+text_extract сохранены. Свободный evidence расширен verified_claims, origin_verified, requested_url,
+website, document_sha256; observation сохраняет также claim_validation и исходную quote.
+Проверены потребители MCP, agents, PostgreSQL и контрактные тесты. Высокое доверие пока только для
+строго проверенных утверждений breakfast; keyword/LLM-кандидаты без такого доказательства остаются
+слабыми. Глобальный known_min_confidence не меняется.
+
+
+## Lead: активный поиск и безопасные запросы признаков (2026-10-25)
+
+ПРИНЯТО: GET /api/v1/search/{query_id} возвращает прежний SearchResponse в течение 10 минут,
+без QU, LLM/MCP, постановки задач и новых search_log. Добавлен необязательный hotel_ids (до 5 UUID)
+в NewFeatureRequest для подтверждения одного предложения в выдаче. В свободном FeatureMatch.details
+передаются research_status и research_active на основании очереди/вопросов/сохранённых фактов.
+Семантическая модерация Catalog API возвращает 422 без задач. Существующие обязательные поля
+и статусы MatchStatus/PendingFeature не изменены. Генерируемые JSON Schema обновлены.

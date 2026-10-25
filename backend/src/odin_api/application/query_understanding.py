@@ -1,13 +1,16 @@
 """Query Understanding: кэш → LLM (строгая схема) → пост-обработка → фолбэк на правила."""
 
+import asyncio
 import hashlib
 import json
 
 import structlog
 from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
+from odin_common.llm.policy import require_fallback
 
 from odin_api.application.errors import CacheUnavailable
 from odin_api.application.ports import Cache
+from odin_api.application.prompts import QUERY_UNDERSTANDING
 from odin_api.application.qu_prompt import build_schema, build_system
 from odin_api.domain.models import CatalogEntry, District, ParsedQuery
 from odin_api.domain.qu_or import attach_or_groups
@@ -21,8 +24,9 @@ CACHE_TTL_S = 24 * 3600
 
 
 class QueryUnderstanding:
-    def __init__(self, llm: LLMPort, cache: Cache, llm_mode: str) -> None:
+    def __init__(self, llm: LLMPort, cache: Cache, llm_mode: str, *, timeout_s: float = 12.0) -> None:
         self.llm, self.cache, self.llm_mode = llm, cache, llm_mode
+        self.timeout_s = timeout_s
 
     async def parse(
         self, text: str, catalog: list[CatalogEntry], districts: list[District]
@@ -35,6 +39,7 @@ class QueryUnderstanding:
             return cached, degraded
         parsed = await self._ask_llm(text, catalog, districts, degraded)
         if parsed is None:
+            require_fallback("Query Understanding не вернул пригодный разбор")
             return parse_rules(text, catalog, districts), degraded
         await self._cache_set(key, parsed, degraded)
         return parsed, degraded
@@ -52,11 +57,12 @@ class QueryUnderstanding:
             max_tokens=1500,
         )
         try:
-            result = await self.llm.complete_json(request)
-        except LLMUnavailable as exc:
+            result = await asyncio.wait_for(self.llm.complete_json(request), timeout=self.timeout_s)
+        except (LLMUnavailable, TimeoutError) as exc:
+            require_fallback(str(exc) or "таймаут Query Understanding")
             if self.llm_mode != "replay":  # в replay промах кассеты — штатный путь, не деградация
                 degraded.append("llm")
-            log.info("qu_llm_unavailable", reason=str(exc))
+            log.info("qu_llm_unavailable", reason=str(exc) or "LLM response deadline exceeded")
             return None
         parsed = postprocess(
             result.data,
@@ -92,7 +98,17 @@ class QueryUnderstanding:
 def _cache_key(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
     """Каталог входит в ключ целиком (коды, синонимы, умолчания): правка синонимов меняет разбор, кэш не мешает."""
     entries = sorted(
-        [e.code, e.title, sorted(e.synonyms), e.default_op, e.default_value, list(e.detail_keys)] for e in catalog
+        [
+            e.code,
+            e.title,
+            e.description,
+            e.level,
+            sorted(e.synonyms),
+            e.default_op,
+            e.default_value,
+            list(e.detail_keys),
+        ]
+        for e in catalog
     )
     fingerprint = json.dumps([entries, sorted(d.code for d in districts)], ensure_ascii=False, default=str)
-    return "qu3:" + hashlib.sha1((normalize_text(text) + fingerprint).encode()).hexdigest()
+    return "qu4:" + hashlib.sha256((normalize_text(text) + fingerprint + QUERY_UNDERSTANDING).encode()).hexdigest()

@@ -29,6 +29,7 @@ class FakeCatalogStore:
         self._specs, self.job = specs, job
         self.enqueued: list[tuple[str, str]] = []
         self.feature_info: dict[str, Any] = {}
+        self.missing: list[tuple[str, str]] = []
         self.collect = {"total": 0, "done": 0, "failed": 0}
 
     async def specs(self) -> list[tuple[str, dict[str, Any]]]:
@@ -42,8 +43,11 @@ class FakeCatalogStore:
             return self.feature_info[code]
         return {"spec": self._specs[code], "coverage": {"units_total": 10, "known": 5}} if code in self._specs else None
 
-    async def enqueue_new_feature(self, request_id: str, text: str) -> None:
+    async def enqueue_new_feature(self, request_id: str, text: str, hotel_ids: list[str] | None = None) -> None:
         self.enqueued.append((request_id, text))
+
+    async def enqueue_missing(self, pairs: list[tuple[str, str]]) -> None:
+        self.missing.extend(pairs)
 
     async def request_job(self, request_id: str) -> dict[str, Any] | None:
         return self.job

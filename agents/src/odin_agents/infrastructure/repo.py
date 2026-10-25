@@ -9,6 +9,8 @@ from typing import Any
 from odin_common.catalog import FeatureSpec, unit_level
 from odin_common.catalog_sync import sync_spec
 from odin_common.db import tables as t
+from odin_common.db.evidence import unsafe_observations
+from odin_common.db.job_guard import collection_active
 from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -68,6 +70,7 @@ class PgRepo:
 
     # ---- юниты ----
     async def get_unit(self, unit_id: str) -> Unit | None:
+        await self.c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": unit_id})
         r = (await self.c.execute(select(t.units).where(t.units.c.id == _u(unit_id)))).first()
         return None if r is None else _unit(r)
 
@@ -75,8 +78,10 @@ class PgRepo:
         rows = await self.c.execute(select(t.units).where(t.units.c.hotel_id == _u(hotel_id)).order_by(t.units.c.label))
         return [_unit(r) for r in rows]
 
-    async def unit_ids(self, level: str) -> list[str]:
-        rows = await self.c.execute(select(t.units.c.id).where(t.units.c.level == unit_level(level)))
+    async def unit_ids(self, level: str, limit: int = 20) -> list[str]:
+        rows = await self.c.execute(
+            select(t.units.c.id).where(t.units.c.level == unit_level(level)).order_by(t.units.c.id).limit(limit)
+        )
         return [str(r.id) for r in rows]
 
     async def add_room_units(self, hotel_id: str, facade_side: str | None, rooms: list[str]) -> int:
@@ -118,7 +123,13 @@ class PgRepo:
         rows = await self.c.execute(
             select(o).where(o.c.unit_id == _u(unit_id), o.c.feature_code == code).order_by(o.c.observed_at, o.c.id)
         )
-        return [Obs(str(r.id), r.value, r.source, r.method, r.confidence, r.observed_at, r.details) for r in rows]
+        items = rows.all()
+        unsafe = await unsafe_observations(self.c, items)
+        return [
+            Obs(str(r.id), r.value, r.source, r.method, r.confidence, r.observed_at, r.details)
+            for r in items
+            if r.id not in unsafe
+        ]
 
     async def last_observation_at(self, unit_id: str, code: str) -> str:
         o = t.observations
@@ -180,6 +191,8 @@ class PgRepo:
 
     # ---- очередь, вопросы ----
     async def enqueue(self, kind: str, payload: dict[str, Any], key: str, priority: int = 100) -> bool:
+        if kind == "collect" and await collection_active(self.c, payload):
+            return False
         stmt = insert(t.jobs).values(
             kind=kind, payload=payload, idempotency_key=key, priority=priority, max_attempts=self.max_attempts
         )
@@ -206,9 +219,10 @@ class PgRepo:
             ).scalar()
         )
 
-    async def get_question(self, question_id: str) -> dict[str, Any] | None:
+    async def get_question(self, question_id: str, *, lock: bool = False) -> dict[str, Any] | None:
         q = t.hotelier_questions
-        r = (await self.c.execute(select(q).where(q.c.id == _u(question_id)))).first()
+        stmt = select(q).where(q.c.id == _u(question_id))
+        r = (await self.c.execute(stmt.with_for_update() if lock else stmt)).first()
         if r is None:
             return None
         d = dict(r._mapping)

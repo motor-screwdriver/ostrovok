@@ -42,6 +42,7 @@ _FILLER = frozenset(
         "которая",
         "которое",
         "есть",
+        "ли",
         "очень",
         "барселона",
         "барселоне",
@@ -67,9 +68,11 @@ MAX_FRAGMENT = 300
 def _fragments(tokens: list[Token], consumed: set[int]) -> list[list[int]]:
     out: list[list[int]] = [[]]
     for i, t in enumerate(tokens):
-        boundary = i in consumed or t.kind == "sep" or t.text in _SPLIT
+        boundary = t.kind == "sep" or t.text in _SPLIT
         if boundary:
             out.append([])
+            continue
+        if i in consumed:
             continue
         prev = tokens[i - 1].text if i else ""
         if t.text in _WITH and out[-1] and prev not in _LINKED:
