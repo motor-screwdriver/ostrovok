@@ -18,14 +18,18 @@ COPY frontend/packages ./packages
 RUN flutter pub get
 COPY frontend/ ./
 # API_BASE_URL=/ — тот же origin: nginx проксирует /api, /tiles, /basemap (как в frontend/Makefile build-web)
-RUN flutter pub get && flutter build web --release --dart-define=API_BASE_URL=/
+RUN flutter pub get && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/
 
 FROM nginx:1.27-alpine AS base
 COPY infra/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY infra/web/media.inc /etc/nginx/conf.d/media.inc
+COPY infra/web/precompress.sh /usr/local/bin/precompress
 
 FROM base AS prebuilt
 ARG WEB_DIST=infra/web/placeholder
 COPY ${WEB_DIST} /usr/share/nginx/html
+RUN precompress  # main.dart.js 4 МБ -> ~1 МБ, canvaskit.wasm 7 -> ~3 МБ
 
 FROM base AS built
 COPY --from=build /src/frontend/build/web /usr/share/nginx/html
+RUN precompress  # main.dart.js 4 МБ -> ~1 МБ, canvaskit.wasm 7 -> ~3 МБ

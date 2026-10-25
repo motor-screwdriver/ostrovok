@@ -70,6 +70,8 @@ class _QueryBarState extends ConsumerState<QueryBar> {
 
   Widget _field() {
     final h = widget.band ? 52.0 : 48.0;
+    const none = OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none);
+    final flat = widget.band ? none : null;
     return Row(
       children: [
         Expanded(
@@ -84,16 +86,14 @@ class _QueryBarState extends ConsumerState<QueryBar> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  hintText: 'Опишите отель своими словами',
+                  hintText: widget.band
+                      ? 'Опишите отель своими словами'
+                      : 'Тишина, море, с собакой…',
                   counterText: '',
                   prefixIcon: const Icon(Icons.search_rounded, color: Palette.ink3, size: 24),
                   contentPadding: EdgeInsets.zero,
-                  border: widget.band
-                      ? const OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none)
-                      : null,
-                  enabledBorder: widget.band
-                      ? const OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none)
-                      : null,
+                  border: flat,
+                  enabledBorder: flat,
                 ),
               ),
             ),

@@ -37,7 +37,10 @@ class _HotelPickerState extends State<HotelPicker> {
           children: [
             Text('Кабинет отельера', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
-            Text('Выберите отель — демо без входа', style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'Найдите свой отель: подтвердите или поправьте, что о нём собрали. Цифра рядом: сколько у нас к вам вопросов. Демо без входа.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 16),
             TextField(
               onChanged: (v) => setState(() => _query = v),
@@ -127,12 +130,18 @@ class _Count extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => n > 0
-      ? Badge(
-          label: Text('$n'),
-          backgroundColor: Palette.blue,
-          largeSize: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          textStyle: sans(size: 13, weight: FontWeight.w700, color: Colors.white),
+      ? Tooltip(
+          message: 'Вопросов к отелю: $n',
+          child: Badge(
+            label: Text('$n'),
+            backgroundColor: Palette.blue,
+            largeSize: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            textStyle: sans(size: 13, weight: FontWeight.w700, color: Colors.white),
+          ),
         )
-      : const Icon(Icons.check_circle_rounded, size: 22, color: Palette.greenInk);
+      : const Tooltip(
+          message: 'Вопросов нет',
+          child: Icon(Icons.check_circle_rounded, size: 22, color: Palette.greenInk),
+        );
 }

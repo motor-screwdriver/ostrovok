@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/providers.dart';
+import 'package:odin_app/features/hotel/hotel_providers.dart';
 
 /// Примеры запросов для чипов (раздел 9.1 ТЗ).
 const exampleQueries = [
@@ -35,8 +36,14 @@ final searchProvider = FutureProvider<SearchResponse?>((ref) async {
             ..limit = 10,
         ),
       );
+  // Карточки первых отелей подтягиваются фоном: тап по результату открывает отель без ожидания сети.
+  for (final x in r.data?.results.take(_prefetch) ?? const <SearchResult>[]) {
+    ref.read(hotelProvider(x.hotel.id).future).ignore();
+  }
   return r.data;
 });
+
+const _prefetch = 3;
 
 /// Отели, выбранные для сравнения (2–3).
 class CompareSelection extends Notifier<List<String>> {

@@ -84,7 +84,6 @@ class _CatalogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = info.coverage;
-    final share = c.unitsTotal == 0 ? 0.0 : c.known / c.unitsTotal;
     final group = info.spec.group.name;
     return Semantics(
       container: true,
@@ -104,18 +103,43 @@ class _CatalogRow extends StatelessWidget {
                 ],
               ),
             ),
-            Tooltip(
-              message: 'Известно ${c.known} из ${c.unitsTotal}',
-              child: SizedBox(
-                width: 72,
-                child: ClipRRect(
-                  borderRadius: Radii.s,
-                  child: LinearProgressIndicator(value: share, minHeight: 6),
-                ),
-              ),
-            ),
+            _Coverage(c),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Покрытие признака: полоска и доля отелей, у которых ответ уже известен (полоска без числа непонятна).
+class _Coverage extends StatelessWidget {
+  const _Coverage(this.c);
+
+  final FeatureInfoCoverage c;
+
+  @override
+  Widget build(BuildContext context) {
+    final share = c.unitsTotal == 0 ? 0.0 : c.known / c.unitsTotal;
+    return Tooltip(
+      message: 'Известно ${c.known} из ${c.unitsTotal}',
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72,
+            child: ClipRRect(
+              borderRadius: Radii.s,
+              child: LinearProgressIndicator(value: share, minHeight: 6),
+            ),
+          ),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '${(share * 100).round()}%',
+              textAlign: TextAlign.end,
+              style: numeric(size: 12, color: Palette.ink2),
+            ),
+          ),
+        ],
       ),
     );
   }

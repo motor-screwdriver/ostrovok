@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/reels/agent_sheet.dart';
-import 'package:odin_app/features/reels/reel_actions.dart';
+import 'package:odin_app/features/reels/reel_controls.dart';
 import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_page.dart';
 import 'package:odin_app/features/reels/reel_share.dart';
@@ -35,6 +35,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   PageController? _controller; // создаётся с выдачей: старт из середины «бесконечной» ленты
   var _current = 0;
   var _detailsOpen = false;
+  var _swiped = false; // подсказку «листайте вверх» показываем до первого свайпа
   final _liked = <String>{}; // лайки живут в сессии: бекенда пока нет
 
   /// Лента бесконечная: n*1000 страниц со стартом в середине, отель = индекс по модулю.
@@ -99,7 +100,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     }
     if (!queryUnderstood(reels.parsed)) {
       return EmptyView(
-        icon: Icons.help_outline,
+        icon: Icons.help_outline_rounded,
         title: 'Не поняли запрос',
         text: 'Назовите вид, тишину, пляж — или добавьте признак',
         action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
@@ -111,16 +112,11 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     return _pages(reels);
   }
 
-  /// Тёмный экран, лента на весь экран; сверху хром, справа панель действий и панель
-  /// справки (на широком экране), снизу лоток сравнения.
+  /// Тёмный экран, лента на весь экран; сверху хром и подсказка «листайте», справа
+  /// панель справки (на широком экране), снизу лоток сравнения.
   Widget _pages(ReelsResponse reels) {
     final n = reels.results.length;
-    if (_controller == null) {
-      _controller = PageController(initialPage: n * _loops ~/ 2);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _precache(reels);
-      });
-    }
+    if (_controller == null) _controller = PageController(initialPage: n * _loops ~/ 2);
     final wide = MediaQuery.sizeOf(context).width >= _wideDetails;
     return ColoredBox(
       color: Palette.ink,
@@ -135,6 +131,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
             itemBuilder: (context, i) => _item(reels, i % n),
           ),
           Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
+          if (!_swiped && n > 1)
+            Positioned(top: 56, left: 0, right: 0, child: Center(child: SwipeHint(more: n - 1))),
           if (wide && _detailsOpen) Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
           // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
           const Positioned(left: 0, right: 0, bottom: 0, child: CompareTray(autoHide: Duration(seconds: 2))),
@@ -144,8 +142,10 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   }
 
   void _onPage(ReelsResponse reels, int i) {
-    setState(() => _current = i % reels.results.length);
-    _precache(reels, i % reels.results.length);
+    setState(() {
+      _current = i % reels.results.length;
+      _swiped = true;
+    });
   }
 
   Widget _item(ReelsResponse reels, int hotel) {
@@ -163,18 +163,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
       onComment: () => unawaited(showAgentSheet(context, reel)),
       onShare: () => unawaited(shareReel(context, reel)),
     );
-  }
-
-  /// Прогрев следующих двух отелей: свайп не должен проваливаться в штриховку.
-  /// Провайдер — через Image(...).image: тот же ключ кэша, что у кадра рилса.
-  /// Ошибка загрузки тихая: рилс сам покажет штриховку через errorBuilder.
-  void _precache(ReelsResponse reels, [int hotel = 0]) {
-    final n = reels.results.length;
-    for (var k = 1; k <= 2; k++) {
-      final photos = reels.results[(hotel + k) % n].photos;
-      if (photos.isEmpty) continue;
-      unawaited(precacheImage(Image.network(photos.first.url, cacheWidth: 1280).image, context, onError: (_, _) => {}));
-    }
   }
 
   Widget _detailsPanel(ReelsResponse reels) => DecoratedBox(
@@ -214,7 +202,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
     child: Row(
       children: [
-        CircleIconButton(
+        CircleButton(
           icon: Icons.arrow_back_rounded,
           tooltip: 'К результатам поиска',
           onTap: () => context.go('/?q=${Uri.encodeComponent(reels.query)}'),

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from odin_api.domain.labels import unit_label
+from odin_api.domain.media import media_url
 from odin_api.infrastructure.common import iso, sid, uuids
 
 Json = dict[str, Any]
@@ -98,7 +99,7 @@ def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], 
 
 
 def media_view(m: Any) -> Json:
-    return {"url": m.url, "thumb_url": m.thumb_url, "source": m.source,
+    return {"url": media_url(m.url), "thumb_url": media_url(m.thumb_url), "source": m.source,
             "license": m.license, "author": m.author, "title": m.title}  # fmt: skip
 
 

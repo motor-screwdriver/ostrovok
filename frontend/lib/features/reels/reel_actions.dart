@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:odin_app/app/theme.dart';
 
-/// Хром поверх медиа рилса: панель действий справа (лайк, агент, шеринг),
-/// вспыхивающее сердце двойного тапа и круглая кнопка ленты (назад к поиску).
+/// Хром поверх медиа рилса: панель действий справа (лайк, агент, шеринг)
+/// и вспыхивающее сердце двойного тапа. Круглые кнопки ленты — CircleButton в reel_controls.
 class ReelActions extends StatelessWidget {
   const ReelActions({
     required this.liked,
@@ -94,30 +94,6 @@ class HeartPop extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    ),
-  );
-}
-
-/// Круглая кнопка на тёмном фоне ленты (назад к результатам поиска).
-class CircleIconButton extends StatelessWidget {
-  const CircleIconButton({required this.icon, required this.tooltip, required this.onTap, super.key});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Material(
-      color: Colors.white,
-      elevation: 2, // кнопка висит над фото — тень отделяет от светлых кадров
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox.square(dimension: 44, child: Icon(icon, size: 22, color: Palette.ink2)),
       ),
     ),
   );

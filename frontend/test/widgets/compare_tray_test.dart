@@ -18,13 +18,13 @@ void main() {
 
     container.read(compareSelectionProvider.notifier).toggle('a');
     await tester.pump();
-    expect(find.textContaining('К сравнению: 1'), findsOneWidget);
+    expect(find.textContaining('Отель отмечен'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2, milliseconds: 50)); // сама ушла
-    expect(find.textContaining('К сравнению'), findsNothing);
+    expect(find.textContaining('Отель отмечен'), findsNothing);
 
     container.read(compareSelectionProvider.notifier).toggle('b'); // выбор сохранился, панель вернулась
     await tester.pump();
-    expect(find.textContaining('К сравнению: 2'), findsOneWidget);
+    expect(find.textContaining('Отмечено 2 из'), findsOneWidget);
   });
 }

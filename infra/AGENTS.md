@@ -18,9 +18,13 @@
 - `tiles/` — nginx раздаёт `data/demo/tiles/*.pmtiles` по `/tiles/<имя>.pmtiles` (Range + CORS). Стиль карты — в
   `tiles/tileserver/light.json` (сервис `basemap`, :8083). Память `basemap` держат пулы рендереров tileserver-gl:
   в `tileserver/config.json` они урезаны (`min/maxRendererPoolSizes`), по умолчанию 14 рендереров занимают ~700 МиБ.
-- `web/` — nginx: статика Flutter + прокси `/api/`, `/health` -> api, `/tiles/`, `/basemap/`. Два пути сборки образа (`WEB_TARGET`):
+- `web/` — nginx, единый шлюз web и мобильного приложения: статика Flutter + прокси `/api/`, `/health` -> api, `/tiles/`, `/basemap/`, `/media/` (Wikimedia). Два пути сборки образа (`WEB_TARGET`):
   `prebuilt` — локальный `make -C frontend build-web` и `WEB_DIST=frontend/build/web`; `built` — стадия сборки (debian + Flutter из git-тега 3.47.7)
-  собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Кэш: всё `no-cache` (ETag), имена файлов Flutter не хэшируются.
+  собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Статика: `no-cache` (ETag), имена файлов Flutter не
+  хэшируются; сжата при сборке (`precompress.sh`, gzip_static), CanvasKit локальный (`--no-web-resources-cdn`). Дисковые кэши в томе
+  `web-cache`: тайлы подложки и фото — на год (первый рендер тайла ~0,5 с, дальше с диска), GET API (отель, каталог, районы,
+  сравнение) — 5 с + stale при падении api. Заголовок `X-Cache` (MISS/HIT/STALE) показывает, откуда ответ.
+  `infra/warm.sh` (`make warm`, вызывается из `make prod`) прогревает фото и тайлы z11–15 @2x: ~1100 адресов, ~1,5 мин.
 - `check-data.sh` — `make check-data`: файлы `data/demo` из Git LFS не указатели. `smoke.sh` — `make smoke`: 5 примеров-чипов через `/api/v1/search`.
 - docs — собирается `docs/Dockerfile` (контекст `docs/`).
 - `caddy/Caddyfile` + `docker-compose.prod.yml` — прод-надстройка для `make prod`: Caddy единственный

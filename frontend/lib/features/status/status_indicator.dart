@@ -37,7 +37,8 @@ class StatusIndicator extends ConsumerWidget {
     final (icon, color) = switch (x?.mark) {
       MatchStatus.match => (Icons.cloud_done_rounded, Palette.greenInk),
       MatchStatus.mismatch => (Icons.cloud_off_rounded, Palette.red),
-      MatchStatus.unknown => (Icons.warning_amber_rounded, Palette.amber),
+      // часть источников с перебоями — поиск работает, тревожный значок на первом экране только пугает
+      MatchStatus.unknown => (Icons.cloud_queue_rounded, Palette.ink2),
       _ => (Icons.cloud_queue_rounded, Palette.ink2),
     };
     final lines = s == null

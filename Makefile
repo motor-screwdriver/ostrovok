@@ -7,7 +7,7 @@ PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
 PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web caddy
 PYTHON := libs/pycommon/.venv/bin/python
 
-.PHONY: help demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
+.PHONY: help warm demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
         test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke \
         prod prod-down prod-logs
 
@@ -47,7 +47,11 @@ prod: ## Деплой на сервер: собрать и поднять про
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
 	@docker info >/dev/null 2>&1 || { echo "docker не доступен"; exit 1; }
 	WEB_TARGET=built WEB_DIST=frontend/build/web $(COMPOSE) $(PROD_FILES) --profile core up -d --build --wait $(PROD_SERVICES)
+	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/warm.sh  # фото и тайлы в кэш шлюза до первого пользователя
 	@echo "Прод поднят: https://$$(grep -m1 '^DOMAIN=' .env | cut -d= -f2)  (сертификат Let's Encrypt выпускается автоматически)"
+
+warm: ## Прогреть кэш шлюза (фото отелей, тайлы региона) на локальном стеке
+	infra/warm.sh
 
 prod-down: ## Остановить прод-стек (тома и БД сохраняются)
 	$(COMPOSE) $(PROD_FILES) --profile core down
