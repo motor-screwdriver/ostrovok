@@ -116,7 +116,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   /// панель справки (на широком экране), снизу лоток сравнения.
   Widget _pages(ReelsResponse reels) {
     final n = reels.results.length;
-    if (_controller == null) _controller = PageController(initialPage: n * _loops ~/ 2);
+    _controller ??= PageController(initialPage: n * _loops ~/ 2);
     final wide = MediaQuery.sizeOf(context).width >= _wideDetails;
     return ColoredBox(
       color: Palette.ink,
