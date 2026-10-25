@@ -20,9 +20,11 @@ class PendingBanner extends ConsumerWidget {
     final id = pending.requestId;
     final progress = id == null ? null : ref.watch(featureProgressProvider(id)).asData?.value;
     final ready = progress?.status == FeatureProgressStatusEnum.ready;
-    final rejected = pending.status == PendingFeatureStatusEnum.rejected ||
+    final rejected =
+        pending.status == PendingFeatureStatusEnum.rejected ||
         progress?.status == FeatureProgressStatusEnum.rejected;
-    final failed = pending.status == PendingFeatureStatusEnum.failed ||
+    final failed =
+        pending.status == PendingFeatureStatusEnum.failed ||
         progress?.status == FeatureProgressStatusEnum.failed;
     final proposed = id == null && pending.status == PendingFeatureStatusEnum.proposed;
     final title = proposed
@@ -31,8 +33,7 @@ class PendingBanner extends ConsumerWidget {
         ? 'Не удалось создать признак'
         : _title(rejected: rejected, ready: ready);
     final reason = progress?.reason ?? pending.message;
-    final done = progress?.done ?? 0;
-    final total = progress?.total ?? 0;
+    final (done, total) = (progress?.done ?? 0, progress?.total ?? 0);
     return Panel(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
