@@ -20,7 +20,7 @@ void _part1() {
   testWidgets('test_search_initial_state_shows_hint_and_five_examples', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Что важно в отеле?'), findsOneWidget);
+    expect(find.text('Отели Барселоны по тому, что важно вам'), findsOneWidget);
     expect(find.byType(ActionChip), findsNWidgets(5));
     expect(find.text('Зарядка для электромобиля'), findsOneWidget);
   });
@@ -160,9 +160,14 @@ void _part4() {
 
     await tester.tap(find.text('Сравнить').first);
     await tester.pump();
-    expect(find.textContaining('К сравнению: 1'), findsOneWidget);
-    final button = find.widgetWithText(FilledButton, 'Сравнить');
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(find.text('В сравнении'), findsOneWidget);
+    expect(find.textContaining('Отметьте ещё один'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Сравнить'), findsNothing);
+
+    await tester.tap(find.text('Сравнить').first); // следующий отель
+    await tester.pump();
+    expect(find.text('Отмечено 2 из 3'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Сравнить'), findsOneWidget);
   });
 }
 

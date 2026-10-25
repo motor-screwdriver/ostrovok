@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:built_collection/built_collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
+import 'package:odin_app/api/config.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
+import 'package:odin_app/widgets/net_image.dart';
 import 'package:video_player/video_player.dart';
 
 /// Медиа рилса на весь экран: видео (когда есть) или фото, листаемые тапами по половинам;
@@ -23,6 +26,9 @@ class ReelMedia extends StatefulWidget {
   @override
   State<ReelMedia> createState() => _ReelMediaState();
 }
+
+/// Полноэкранный кадр: стандартное превью Commons 960 px вместо оригинала в мегабайты.
+const _px = 960;
 
 class _ReelMediaState extends State<ReelMedia> {
   VideoPlayerController? _video;
@@ -52,7 +58,9 @@ class _ReelMediaState extends State<ReelMedia> {
   Future<void> _prepareVideo() async {
     final url = widget.videoUrl;
     if (url == null) return;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(gatewayUrl(url, pageOrigin: kIsWeb ? Uri.base : null)),
+    );
     _video = controller;
     try {
       await controller.initialize();
@@ -78,16 +86,32 @@ class _ReelMediaState extends State<ReelMedia> {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _warmNext();
+  }
+
   void _flip(int delta) {
     if (widget.photos.length < 2) return;
     setState(() => _slide = (_slide + delta) % widget.photos.length);
+    _warmNext();
+  }
+
+  /// Следующий кадр скачивается, пока смотрят текущий: тап — и он уже на экране.
+  void _warmNext() {
+    if (widget.photos.length < 2) return;
+    final next = photoUrls(widget.photos[(_slide + 1) % widget.photos.length], px: _px);
+    precachePhotos(context, next.take(1), width: MediaQuery.sizeOf(context).width);
   }
 
   @override
   Widget build(BuildContext context) {
     final video = _video;
     return Semantics(
-      label: _hasVideo ? 'Видео отеля, без звука' : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
+      label: _hasVideo
+          ? 'Видео отеля, без звука'
+          : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -119,10 +143,9 @@ class _ReelMediaState extends State<ReelMedia> {
     duration: const Duration(milliseconds: 250),
     child: SizedBox.expand(
       key: ValueKey(widget.photos[_slide].url),
-      child: Image.network(
-        widget.photos[_slide].url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const CustomPaint(painter: HatchPainter()),
+      child: NetImage(
+        photoUrls(widget.photos[_slide], px: _px),
+        fallback: const CustomPaint(painter: HatchPainter()),
       ),
     ),
   );
@@ -130,8 +153,12 @@ class _ReelMediaState extends State<ReelMedia> {
   Widget _tapZones() => Positioned.fill(
     child: Row(
       children: [
-        Expanded(child: GestureDetector(onTap: () => _flip(-1), behavior: HitTestBehavior.translucent)),
-        Expanded(child: GestureDetector(onTap: () => _flip(1), behavior: HitTestBehavior.translucent)),
+        Expanded(
+          child: GestureDetector(onTap: () => _flip(-1), behavior: HitTestBehavior.translucent),
+        ),
+        Expanded(
+          child: GestureDetector(onTap: () => _flip(1), behavior: HitTestBehavior.translucent),
+        ),
       ],
     ),
   );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/widgets/net_image.dart';
 import 'package:odin_app/widgets/status_mark.dart';
 
 /// Фото отеля; нет фото или не загрузилось — штриховка (как «неизвестно»), без декоративных картинок.
@@ -18,14 +19,12 @@ class HotelPhoto extends StatelessWidget {
       borderRadius: radius,
       child: u == null || u.isEmpty
           ? Semantics(label: 'Фото нет', child: placeholder)
-          : Image.network(
-              u,
+          : NetImage(
+              [u],
               width: width,
               height: height,
-              fit: BoxFit.cover,
               semanticLabel: 'Фото отеля',
-              errorBuilder: (_, _, _) => placeholder,
-              loadingBuilder: (_, child, p) => p == null ? child : placeholder,
+              fallback: placeholder,
             ),
     );
   }
@@ -39,8 +38,11 @@ class HatchBox extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(width: width, height: height, child: const CustomPaint(painter: HatchPainter()));
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: const CustomPaint(painter: HatchPainter()),
+  );
 }
 
 /// Тот же узор россыпью: рилс кладёт его на всю доступную площадь.

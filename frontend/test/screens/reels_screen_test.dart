@@ -2,6 +2,7 @@
 // Ловит: пропавшую карточку отеля, сломанный счётчик слайдов, потерю запроса при смене вида.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 
 import '../support/pump_app.dart';
@@ -32,7 +33,10 @@ void _feed() {
     await tester.pump(const Duration(seconds: 4, milliseconds: 10));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('2/3'), findsOneWidget); // карусель в шторке листается сама
+    expect(
+      find.descendant(of: find.byType(ReelDetails), matching: find.text('2/3')),
+      findsOneWidget, // карусель в шторке листается сама («2/3» есть и у балла совпадений)
+    );
     await disposeApp(tester);
   });
 
@@ -47,15 +51,15 @@ void _feed() {
     expect(find.text('Всё об отеле'), findsOneWidget);
     await disposeApp(tester);
   });
+}
 
+void _switch() {
   testWidgets('test_reels_without_query_invites_to_search', (tester) async {
     await pumpApp(tester, location: '/reels');
 
     expect(find.text('Что важно в отеле?'), findsOneWidget);
   });
-}
 
-void _switch() {
   testWidgets('test_reels_switch_to_list_keeps_the_query', (tester) async {
     await pumpApp(tester, location: '/reels?q=тихий номер');
 

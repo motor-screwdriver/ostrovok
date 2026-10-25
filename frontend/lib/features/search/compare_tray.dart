@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 
-/// Тёмная плавающая панель выбранных для сравнения (внизу списка).
+/// Тёмная плавающая панель выбранных для сравнения (внизу списка и ленты).
 class CompareTray extends ConsumerWidget {
   const CompareTray({super.key});
 
@@ -18,9 +18,14 @@ class CompareTray extends ConsumerWidget {
       decoration: const BoxDecoration(color: Palette.ink, borderRadius: Radii.m),
       child: Row(
         children: [
+          const Icon(Icons.compare_arrows_rounded, color: Colors.white, size: 20),
+          const SizedBox(width: 8),
+          // Что выбрано и что делать дальше: с одним отелем сравнивать не с чем.
           Expanded(
             child: Text(
-              'К сравнению: ${ids.length}',
+              ids.length < 2
+                  ? 'Отель отмечен. Отметьте ещё один, чтобы сравнить'
+                  : 'Отмечено ${ids.length} из ${CompareSelection.max}',
               style: sans(weight: FontWeight.w500, color: Colors.white),
             ),
           ),
@@ -30,10 +35,11 @@ class CompareTray extends ConsumerWidget {
             child: const Text('Сбросить'),
           ),
           const SizedBox(width: 4),
-          FilledButton(
-            onPressed: ids.length < 2 ? null : () => context.go('/compare?ids=${ids.join(',')}'),
-            child: const Text('Сравнить'),
-          ),
+          if (ids.length >= 2)
+            FilledButton(
+              onPressed: () => context.go('/compare?ids=${ids.join(',')}'),
+              child: const Text('Сравнить'),
+            ),
         ],
       ),
     );

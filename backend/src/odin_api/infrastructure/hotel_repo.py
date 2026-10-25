@@ -9,6 +9,7 @@ from sqlalchemy import Float, Text, case, cast, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlalchemy.sql import Select
 
+from odin_api.domain.media import media_url
 from odin_api.infrastructure.common import listed, uuids
 from odin_api.infrastructure.views import (
     Json,
@@ -59,7 +60,7 @@ def summary_select() -> Select[Any]:
 
 def summary_view(r: Any) -> Json:
     return {"id": str(r.id), "name": r.name, "lat": r.lat, "lon": r.lon, "address": r.address,
-            "district": r.district, "photo_url": r.photo_url, "stars": r.stars}  # fmt: skip
+            "district": r.district, "photo_url": media_url(r.photo_url), "stars": r.stars}  # fmt: skip
 
 
 class HotelRepo:
@@ -144,7 +145,7 @@ def _reel_media(rows: Any) -> dict[str, Json]:
     for m in rows:
         reel = media.setdefault(str(m.hotel_id), {"video_url": None, "photos": []})
         if reel["video_url"] is None and m.url.split("?")[0].lower().endswith(VIDEO_EXT):
-            reel["video_url"] = m.url
+            reel["video_url"] = media_url(m.url)
         elif len(reel["photos"]) < REEL_PHOTOS:
             reel["photos"].append(media_view(m))
     return media

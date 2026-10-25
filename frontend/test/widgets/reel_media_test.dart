@@ -20,12 +20,21 @@ void main() {
 
     expect(find.text('0/0'), findsNothing);
     // штриховка «данных нет» (второй CustomPaint в дереве — внутренний у Tooltip)
-    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HatchPainter), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HatchPainter),
+      findsOneWidget,
+    );
   });
 
   testWidgets('test_reel_media_tap_zones_flip_slides', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: ReelMedia(videoUrl: null, photos: BuiltList<Media>([_photo('a'), _photo('b')]), active: true)),
+      MaterialApp(
+        home: ReelMedia(
+          videoUrl: null,
+          photos: BuiltList<Media>([_photo('a'), _photo('b')]),
+          active: true,
+        ),
+      ),
     );
 
     expect(find.text('1/2'), findsOneWidget);

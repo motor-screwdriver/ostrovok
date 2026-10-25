@@ -54,9 +54,7 @@ const _fullAttribution =
 
 /// Обязательная атрибуция: короткая строка всегда видна, полная — в подсказке и по нажатию.
 class MapAttribution extends StatelessWidget {
-  const MapAttribution({super.key, this.vector = false});
-
-  final bool vector;
+  const MapAttribution({super.key});
 
   @override
   Widget build(BuildContext context) {

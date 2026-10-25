@@ -9,6 +9,7 @@ import 'package:odin_app/features/search/result_card.dart';
 import 'package:odin_app/features/search/results_header.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/search/view_switch.dart';
+import 'package:odin_app/features/search/welcome.dart';
 import 'package:odin_app/widgets/states.dart';
 
 export 'package:odin_app/features/search/compare_tray.dart';
@@ -28,13 +29,7 @@ class SearchResults extends ConsumerWidget {
       loading: () => _scroll(const Skeleton(lines: 4, label: 'Ищем отели')),
       error: (e, _) => _scroll(ErrorView(error: e, onRetry: () => ref.invalidate(searchProvider))),
       data: (r) => r == null
-          ? _scroll(
-              const EmptyView(
-                icon: Icons.travel_explore_rounded,
-                title: 'Что важно в отеле?',
-                text: 'Вид, тишина, пляж, питомцы — своими словами',
-              ),
-            )
+          ? _scroll(const Welcome())
           : _List(
               response: r,
               controller: controller,

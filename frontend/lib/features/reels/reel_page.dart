@@ -65,7 +65,9 @@ class ReelPage extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: _Title(hotel: hotel, onOpenDetails: onOpenDetails)),
+            Expanded(
+              child: _Title(hotel: hotel, onOpenDetails: onOpenDetails),
+            ),
             if (reel.matches.isNotEmpty) ...[
               const SizedBox(width: 8),
               ScoreBox(matches: distinctMatches(reel.matches)),
@@ -110,7 +112,6 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stars = hotel.stars?.round() ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -135,29 +136,38 @@ class _Title extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            if (stars > 0)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < stars; i++)
-                  const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
-              ]),
-            if (hotel.district != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
-                  const SizedBox(width: 2),
-                  Text(
-                    hotel.district!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-                  ),
-                ],
+        _meta(context),
+      ],
+    );
+  }
+
+  /// Звёзды и район под названием.
+  Widget _meta(BuildContext context) {
+    final stars = hotel.stars?.round() ?? 0;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        if (stars > 0)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < stars; i++)
+                const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+            ],
+          ),
+        if (hotel.district != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
+              const SizedBox(width: 2),
+              Text(
+                hotel.district!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
               ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }
@@ -206,8 +216,10 @@ class _Compare extends ConsumerWidget {
           ).showSnackBar(const SnackBar(content: Text('Сравнивать можно не больше трёх отелей.')));
         }
       },
-      avatar: const Icon(Icons.compare_arrows_rounded),
-      label: const Text('Сравнить'),
+      // Состояние видно словом, а не только рамкой: «Сравнить» → «В сравнении».
+      avatar: Icon(selected ? Icons.check_rounded : Icons.add_rounded),
+      showCheckmark: false,
+      label: Text(selected ? 'В сравнении' : 'Сравнить'),
       tooltip: selected ? 'Убрать из сравнения' : 'Добавить к сравнению',
       visualDensity: VisualDensity.compact,
       side: selected ? const BorderSide(color: Palette.blue) : null,

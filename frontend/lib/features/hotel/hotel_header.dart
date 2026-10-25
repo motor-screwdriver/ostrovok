@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/widgets/net_image.dart';
 import 'package:odin_app/widgets/panel.dart';
 import 'package:odin_app/widgets/status_mark.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -35,7 +36,7 @@ class HotelHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Photo(
-            url: heroUrl(media) ?? h.photoUrl,
+            urls: [...photoUrls(media, px: 960), ?h.photoUrl],
             credit: _credit(media),
             height: wide ? 320 : 220,
           ),
@@ -110,15 +111,14 @@ class _Stars extends StatelessWidget {
 }
 
 class _Photo extends StatelessWidget {
-  const _Photo({required this.url, required this.credit, required this.height});
+  const _Photo({required this.urls, required this.credit, required this.height});
 
-  final String? url;
+  final List<String> urls;
   final String? credit;
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    final u = url;
     const placeholder = CustomPaint(painter: _HatchPainter());
     return ClipRRect(
       borderRadius: Radii.l,
@@ -128,16 +128,10 @@ class _Photo extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (u == null || u.isEmpty)
+            if (urls.isEmpty)
               placeholder
             else
-              Image.network(
-                u,
-                fit: BoxFit.cover,
-                semanticLabel: 'Фото отеля',
-                errorBuilder: (_, _, _) => placeholder,
-                loadingBuilder: (_, child, p) => p == null ? child : placeholder,
-              ),
+              NetImage(urls, semanticLabel: 'Фото отеля', fallback: placeholder),
             if (credit != null && credit!.isNotEmpty) _Credit(credit!),
           ],
         ),
@@ -186,11 +180,4 @@ class _HatchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HatchPainter old) => false;
-}
-
-/// Оригинал с Commons бывает в десятки мегабайт: берём стандартное превью 960 px.
-String? heroUrl(Media? m) {
-  final thumb = m?.thumbUrl;
-  if (thumb != null && thumb.contains('/330px-')) return thumb.replaceFirst('/330px-', '/960px-');
-  return thumb ?? m?.url;
 }

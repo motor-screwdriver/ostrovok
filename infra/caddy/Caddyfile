@@ -6,6 +6,6 @@
 }
 
 {$DOMAIN} {
-  encode gzip
+  encode zstd gzip  # .gz от nginx (gzip_static) проходит как есть, остальное — zstd для поддерживающих клиентов
   reverse_proxy web:80
 }
