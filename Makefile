@@ -82,6 +82,8 @@ dev-db: ## Postgres/PostGIS (55432) и Redis (56379) для тестов
 	@docker start odin-dev-db >/dev/null 2>&1 || docker run -d --name odin-dev-db -e POSTGRES_USER=odin \
 	  -e POSTGRES_PASSWORD=odin -e POSTGRES_DB=odin -p 127.0.0.1:55432:5432 imresamu/postgis:16-3.4 >/dev/null
 	@docker start odin-dev-redis >/dev/null 2>&1 || docker run -d --name odin-dev-redis -p 127.0.0.1:56379:6379 redis:7-alpine >/dev/null
+	@# свежий контейнер ещё в initdb; по TCP (-h): временный сервер initdb слушает только сокет
+	@for i in $$(seq 60); do docker exec odin-dev-db pg_isready -q -h 127.0.0.1 -U odin && break; sleep 1; done
 	@echo "dev-db: postgres localhost:55432, redis localhost:56379"
 
 dev-db-down:
