@@ -23,6 +23,9 @@ NOT_CONFIGURED_MARKERS = (
     "llm недоступна",
     "нет текстового блока",
 )
+# Источник надолго закрыл доступ (403 Forbidden / 410 Gone): повтор бессмыслен — идём к другому источнику
+# или вопросу отельеру. Текст приходит из mcp http-клиента: «<source>: HTTP 403».
+BLOCKED_SOURCE_MARKERS = ("http 403", "http 410")
 
 
 class ToolError(Exception):
@@ -34,17 +37,22 @@ class ToolError(Exception):
 
     @property
     def retryable(self) -> bool:
-        if any(m in self.message.lower() for m in NOT_CONFIGURED_MARKERS):
+        lowered = self.message.lower()
+        if any(m in lowered for m in NOT_CONFIGURED_MARKERS) or any(m in lowered for m in BLOCKED_SOURCE_MARKERS):
             return False
         return self.code in RETRYABLE_TOOL_CODES
 
 
 class Retry(Exception):
-    """Задачу стоит повторить позже (attempts+1, бэкофф)."""
+    """Задачу стоит повторить позже (attempts+1, бэкофф).
 
-    def __init__(self, message: str, *, retry_after_s: float | None = None) -> None:
+    defer=True — ждём восстановления лимита LLM-провайдера: run_after = реальное время восстановления,
+    попытки не расходуются."""
+
+    def __init__(self, message: str, *, retry_after_s: float | None = None, defer: bool = False) -> None:
         super().__init__(message)
         self.retry_after_s = retry_after_s
+        self.defer = defer
 
 
 class DeadLetter(Exception):

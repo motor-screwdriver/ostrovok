@@ -26,6 +26,7 @@ class App:
     queue: JobQueue
     settings: AgentSettings
     common: CommonSettings
+    llm_wait_until: float = 0.0  # timestamp, до которого квота LLM исчерпана: collect/composite не берём
 
 
 async def build_app(

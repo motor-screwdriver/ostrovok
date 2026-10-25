@@ -154,7 +154,17 @@ def _conflict_recheck(ctx: Ctx, folded: Folded) -> Folded:
 
 
 def _report(got: Collected, written: int) -> dict[str, Any]:
+    # исход done-задачи: found — есть наблюдение с настоящим значением (null фактом не считается);
+    # no_data — источники ответили, значения нет; source_unavailable — инструменты ошибились
+    # (в т.ч. на последней попытке). limit_wait и техотказ видны по очереди (queued+run_after / dead).
+    if any(o.value is not None for o in got.observations):
+        outcome = "found"
+    elif got.retryable or got.skipped:
+        outcome = "source_unavailable"
+    else:
+        outcome = "no_data"
     return {
+        "outcome": outcome,
         "observations": written,
         "skipped": got.skipped + got.retryable,
         **({"enrichment": got.decisions} if got.decisions else {}),

@@ -160,6 +160,13 @@ async def test_run_plan_rate_limit_stays_retryable() -> None:
     assert len(got.retryable) == 1 and got.skipped == []
 
 
+@pytest.mark.parametrize("message", ["osm: HTTP 403", "wikidata: HTTP 410"])
+async def test_run_plan_blocked_source_is_skipped_without_retry(message: str) -> None:
+    got = await collect("sea_view", FakeMcp({"view.visibility": ToolError("source_unavailable", message)}))
+
+    assert (got.observations, got.retryable, len(got.skipped)) == ([], [], 1)
+
+
 @pytest.mark.parametrize("code", ["night_pharmacy", "store_24h", "late_food", "cafe_nearby", "pediatric_hospital"])
 async def test_run_plan_nothing_in_radius_gives_radius_and_beyond_flag(code: str) -> None:
     tool = spec_of(code).tool_hints[0].tool

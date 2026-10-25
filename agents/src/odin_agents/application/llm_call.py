@@ -57,7 +57,8 @@ async def call_json(
         except LLMRefused:
             raise
         except LLMDeferred as exc:
-            raise Retry(str(exc), retry_after_s=exc.retry_after_s) from exc
+            # Исчерпание квоты провайдера — не сбой задачи: ждём восстановления, attempts не тратим.
+            raise Retry(str(exc), retry_after_s=exc.retry_after_s, defer=True) from exc
         except LLMUnavailable as exc:
             require_fallback(str(exc))
             log.info("llm_fallback", purpose=req.purpose, **validation_diagnostic(exc))

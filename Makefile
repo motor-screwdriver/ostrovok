@@ -35,20 +35,20 @@ demo-smoke: ## Автопроверка после запуска: поиск с
 
 demo: check-data web ## Поднять демо; смоук-поиск, если включены LLM-фолбэки
 	@test -f .env || cp .env.example .env
-	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection up -d --build --wait
 	@$(MAKE) --no-print-directory demo-smoke
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
 
 demo-full: check-data web ## То же + OpenTripPlanner
 	@test -f .env || cp .env.example .env
-	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile full up -d --build --wait
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection --profile full up -d --build --wait
 
 down: ## Остановить
-	$(COMPOSE) --profile core --profile full down
+	$(COMPOSE) --profile core --profile collection --profile full down
 
 clean: ## Остановить и удалить тома
-	$(COMPOSE) --profile core --profile full down -v
+	$(COMPOSE) --profile core --profile collection --profile full down -v
 
 logs:
 	$(COMPOSE) logs -f --tail=100
