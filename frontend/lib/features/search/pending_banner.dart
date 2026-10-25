@@ -20,11 +20,9 @@ class PendingBanner extends ConsumerWidget {
     final id = pending.requestId;
     final progress = id == null ? null : ref.watch(featureProgressProvider(id)).asData?.value;
     final ready = progress?.status == FeatureProgressStatusEnum.ready;
-    final rejected =
-        pending.status == PendingFeatureStatusEnum.rejected ||
+    final rejected = pending.status == PendingFeatureStatusEnum.rejected ||
         progress?.status == FeatureProgressStatusEnum.rejected;
-    final failed =
-        pending.status == PendingFeatureStatusEnum.failed ||
+    final failed = pending.status == PendingFeatureStatusEnum.failed ||
         progress?.status == FeatureProgressStatusEnum.failed;
     final proposed = id == null && pending.status == PendingFeatureStatusEnum.proposed;
     final title = proposed
