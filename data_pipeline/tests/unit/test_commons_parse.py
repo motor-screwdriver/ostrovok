@@ -20,11 +20,15 @@ def _page(url: str) -> dict:
 
 
 def test_photos_and_videos_are_candidates_other_files_are_dropped() -> None:
-    doc = {"query": {"pages": {
-        "1": _page("https://commons/1.jpg"),
-        "2": _page("https://commons/2.webm?utm_source=x"),
-        "3": _page("https://commons/3.pdf"),
-    }}}
+    doc = {
+        "query": {
+            "pages": {
+                "1": _page("https://commons/1.jpg"),
+                "2": _page("https://commons/2.webm?utm_source=x"),
+                "3": _page("https://commons/3.pdf"),
+            }
+        }
+    }
 
     out = parse_pages(doc, "geo")
 

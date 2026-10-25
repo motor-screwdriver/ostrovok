@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
-import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/hotel/hotel_providers.dart';
+import 'package:odin_app/features/reels/agent_facts.dart';
 import 'package:odin_app/features/search/result_card.dart' show firstSentence;
 import 'package:odin_app/widgets/status_mark.dart';
 
@@ -46,7 +46,7 @@ class AgentChat extends ConsumerStatefulWidget {
 
 class _AgentChatState extends ConsumerState<AgentChat> {
   final _input = TextEditingController();
-  final _answers = <({String question, List<_Fact> facts})>[];
+  final _answers = <({String question, List<AgentFact> facts})>[];
 
   @override
   void dispose() {
@@ -55,10 +55,10 @@ class _AgentChatState extends ConsumerState<AgentChat> {
   }
 
   /// Всё, что агент знает об отеле: сначала совпадения по запросу, остальное — из карточки.
-  List<_Fact> get _facts {
-    final out = <String, _Fact>{};
+  List<AgentFact> get _facts {
+    final out = <String, AgentFact>{};
     for (final m in widget.reel.matches) {
-      out[m.featureCode] = _Fact(
+      out[m.featureCode] = AgentFact(
         m.title,
         m.featureCode,
         m.value,
@@ -72,7 +72,14 @@ class _AgentChatState extends ConsumerState<AgentChat> {
       for (final f in detail.features) {
         out.putIfAbsent(
           f.featureCode,
-          () => _Fact(f.title, f.featureCode, f.value, f.valueUnit, f.unitLabel, _status(f.status)),
+          () => AgentFact(
+            f.title,
+            f.featureCode,
+            f.value,
+            f.valueUnit,
+            f.unitLabel,
+            factStatus(f.status),
+          ),
         );
       }
     }
@@ -80,15 +87,18 @@ class _AgentChatState extends ConsumerState<AgentChat> {
   }
 
   /// Подсказки-вопросы: короткие известные признаки отеля.
-  List<String> get _chips =>
-      _facts.where((f) => f.status != MatchStatus.unknown && f.title.length <= 24).map((f) => f.title).take(4).toList();
+  List<String> get _chips => _facts
+      .where((f) => f.status != MatchStatus.unknown && f.title.length <= 24)
+      .map((f) => f.title)
+      .take(4)
+      .toList();
 
   void _ask(String q) {
     final text = q.trim();
     if (text.isEmpty) return;
-    final tokens = _tokens(text);
+    final tokens = questionTokens(text);
     final facts = _facts
-        .where((f) => tokens.any((t) => _hits(t, '${f.title} ${f.code.replaceAll('_', ' ')}')))
+        .where((f) => tokens.any((t) => tokenHits(t, '${f.title} ${f.code.replaceAll('_', ' ')}')))
         .toList();
     setState(() {
       _answers.add((question: text, facts: facts));
@@ -100,7 +110,12 @@ class _AgentChatState extends ConsumerState<AgentChat> {
   Widget build(BuildContext context) => Column(
     children: [
       _header(context),
-      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), children: _messages(context))),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          children: _messages(context),
+        ),
+      ),
       _askBar(),
     ],
   );
@@ -115,8 +130,18 @@ class _AgentChatState extends ConsumerState<AgentChat> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Агент по отелю', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              Text(widget.reel.hotel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink3)),
+              Text(
+                'Агент по отелю',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                widget.reel.hotel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink3),
+              ),
             ],
           ),
         ),
@@ -135,7 +160,10 @@ class _AgentChatState extends ConsumerState<AgentChat> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: const BoxDecoration(color: Palette.blueTint, borderRadius: Radii.m),
-          child: Text(a.question, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          child: Text(
+            a.question,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
         ),
       ),
       if (a.facts.isEmpty)
@@ -147,7 +175,7 @@ class _AgentChatState extends ConsumerState<AgentChat> {
           ),
         )
       else
-        for (final f in a.facts) _FactRow(fact: f),
+        for (final f in a.facts) AgentFactRow(fact: f),
     ],
   ];
 
@@ -172,65 +200,6 @@ class _AgentChatState extends ConsumerState<AgentChat> {
               tooltip: 'Спросить',
               onPressed: () => _ask(_input.text),
             ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Статус признака из карточки в статус поиска: measured → совпадение по виду.
-MatchStatus _status(FeatureValueStatusEnum s) => switch (s.name) {
-  'known' => MatchStatus.match,
-  'conflict' => MatchStatus.conflict,
-  _ => MatchStatus.unknown,
-};
-
-/// Вопрос → значимые слова; короткие и служебные («есть ли», «про») выкидываем.
-List<String> _tokens(String q) =>
-    q.toLowerCase().replaceAll('ё', 'е').split(RegExp('[^a-zа-я0-9]+')).where((t) => t.length >= 3 && !_stop.contains(t)).toList();
-
-const _stop = {'есть', 'нет', 'про', 'отель', 'отеле', 'отеля', 'какой', 'какая', 'какие', 'сколько', 'где', 'как', 'можно', 'будет', 'или', 'чем', 'что', 'нужно', 'хочу', 'нужен', 'хорошо', 'правда'};
-
-/// Слово вопроса против слов названия: «тихо» ловит «тихий», «бассейна» — «бассейн».
-bool _hits(String token, String haystack) =>
-    haystack.toLowerCase().replaceAll('ё', 'е').split(RegExp('[^a-zа-я0-9]+')).any((w) => w.length >= 3 && (w.startsWith(token) || token.startsWith(w)));
-
-class _Fact {
-  const _Fact(this.title, this.code, this.value, this.unit, this.where, this.status);
-
-  final String title;
-  final String code;
-  final Object? value;
-  final String? unit;
-
-  /// Где измерено: «западный фасад, с 5-го этажа».
-  final String? where;
-  final MatchStatus status;
-}
-
-class _FactRow extends StatelessWidget {
-  const _FactRow({required this.fact});
-
-  final _Fact fact;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StatusMark(fact.status, size: 22),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(fact.title, style: Theme.of(context).textTheme.titleSmall),
-              Text(formatValue(fact.value, unit: fact.unit, code: fact.code), style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-              if (fact.where != null)
-                Text(fact.where!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink3)),
-            ],
           ),
         ),
       ],

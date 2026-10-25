@@ -11,6 +11,8 @@ import '../support/pump_app.dart';
 
 void main() {
   _feed();
+  _actions();
+  _details();
   _switch();
 }
 
@@ -37,10 +39,16 @@ void _feed() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // карусель в шторке листается сама (ScoreBox рилса тоже показывает «2/3» — ищем в шторке)
-    expect(find.descendant(of: find.byType(ReelDetails), matching: find.text('2/3')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(ReelDetails), matching: find.text('2/3')),
+      findsOneWidget,
+    );
     await disposeApp(tester);
   });
+}
 
+/// Действия рилса: лайк, окно агента, шеринг, справка по названию.
+void _actions() {
   testWidgets('test_reel_double_tap_likes_and_actions_open_windows', (tester) async {
     await pumpApp(tester, location: '/reels?q=тихий номер');
 
@@ -67,7 +75,10 @@ void _feed() {
     expect(find.text('Ссылка скопирована'), findsOneWidget);
     await disposeApp(tester);
   });
+}
 
+/// Справка по названию и пустая лента.
+void _details() {
   testWidgets('test_reel_tap_hotel_name_opens_details_sheet', (tester) async {
     await pumpApp(tester, location: '/reels?q=тихий номер'); // 800x600 — узко, значит шторка
 

@@ -8,6 +8,7 @@ import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/config.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/reels/reel_actions.dart';
+import 'package:odin_app/features/reels/reel_controls.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 import 'package:odin_app/widgets/net_image.dart';
 import 'package:video_player/video_player.dart';
@@ -17,9 +18,6 @@ import 'package:video_player/video_player.dart';
 /// Двойной тап — лайк с сердцем (локально, без бекенда); одиночный тап ждёт 300 мс,
 /// чтобы отличить его от двойного. Звук выключен: внезапный звук в ленте недопустим.
 
-/// Устройства, которыми можно таскать фото: палец, мышь, стилус, тачпад.
-const _dragDevices = {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.stylus, PointerDeviceKind.trackpad};
-
 /// Сколько ждём второй тап, прежде чем считать тап одиночным (листание слайда).
 const _tapDelay = Duration(milliseconds: 300);
 
@@ -27,7 +25,13 @@ const _tapDelay = Duration(milliseconds: 300);
 const _px = 960;
 
 class ReelMedia extends StatefulWidget {
-  const ReelMedia({required this.videoUrl, required this.photos, required this.active, this.onDoubleTapLike, super.key});
+  const ReelMedia({
+    required this.videoUrl,
+    required this.photos,
+    required this.active,
+    this.onDoubleTapLike,
+    super.key,
+  });
 
   final String? videoUrl;
   final BuiltList<Media> photos;
@@ -115,7 +119,11 @@ class _ReelMediaState extends State<ReelMedia> {
   void _flip(int delta) {
     if (widget.photos.length < 2) return;
     final target = (_slide + delta) % widget.photos.length;
-    _photos?.animateToPage(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _photos?.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
     setState(() => _slide = target);
   }
 
@@ -146,7 +154,9 @@ class _ReelMediaState extends State<ReelMedia> {
   Widget build(BuildContext context) {
     final video = _video;
     return Semantics(
-      label: _hasVideo ? 'Видео отеля, без звука' : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
+      label: _hasVideo
+          ? 'Видео отеля, без звука'
+          : 'Фото отеля: ${_slide + 1} из ${widget.photos.length}',
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -161,7 +171,7 @@ class _ReelMediaState extends State<ReelMedia> {
             _counter(),
           ],
           _tapZones(), // поверх всего: тапы и двойные тапы-лайки работают и на видео
-          if (_hasVideo) _silentBadge(),
+          if (_hasVideo) const Positioned(top: 12, right: 12, child: SilentBadge()),
           if (_hearts > 0) HeartPop(key: ValueKey(_hearts)),
         ],
       ),
@@ -180,7 +190,9 @@ class _ReelMediaState extends State<ReelMedia> {
     _photos ??= PageController();
     return ScrollConfiguration(
       // PageView по умолчанию не листается мышью — на ПК это главный способ
-      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: _dragDevices),
+      behavior: ScrollConfiguration.of(
+        context,
+      ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
       child: PageView.builder(
         controller: _photos,
         itemCount: widget.photos.length,
@@ -217,54 +229,18 @@ class _ReelMediaState extends State<ReelMedia> {
     left: 12,
     right: 12,
     top: 60,
-    child: Row(
-      children: [
-        for (var i = 0; i < widget.photos.length; i++)
-          Expanded(
-            child: Container(
-              height: 3,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: i == _slide ? Colors.white : Colors.white30,
-                borderRadius: Radii.s,
-              ),
-            ),
-          ),
-      ],
-    ),
+    child: SlideBars(index: _slide, total: widget.photos.length),
   );
 
   /// Счётчик слайдов, в подсказке — автор и лицензия снимка.
   Widget _counter() {
     final m = widget.photos[_slide];
     final credit = [m.author, m.license].nonNulls.join(' · ');
+    final tip = credit.isEmpty ? m.source_ : credit;
     return Positioned(
       left: 12,
       top: 70,
-      child: Tooltip(
-        message: credit.isEmpty ? m.source_ : credit,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: const BoxDecoration(color: Colors.white, borderRadius: Radii.s),
-          child: Text(
-            '${_slide + 1}/${widget.photos.length}',
-            style: numeric(size: 12, weight: FontWeight.w700),
-          ),
-        ),
-      ),
+      child: SlidePill(index: _slide, total: widget.photos.length, tooltip: tip),
     );
   }
-
-  Widget _silentBadge() => Positioned(
-    top: 12,
-    right: 12,
-    child: Tooltip(
-      message: 'Видео без звука',
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: const Icon(Icons.volume_off_rounded, size: 18, color: Palette.ink2),
-      ),
-    ),
-  );
 }

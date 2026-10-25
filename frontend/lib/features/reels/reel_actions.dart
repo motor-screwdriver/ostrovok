@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/search/search_providers.dart';
 
 /// Хром поверх медиа рилса: панель действий справа (лайк, агент, шеринг)
 /// и вспыхивающее сердце двойного тапа. Круглые кнопки ленты — CircleButton в reel_controls.
@@ -39,7 +41,13 @@ class ReelActions extends StatelessWidget {
     ],
   );
 
-  Widget _button(BuildContext context, IconData icon, String label, VoidCallback onTap, {Color? tint}) => Padding(
+  Widget _button(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Color? tint,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Tooltip(
       message: label,
@@ -63,7 +71,10 @@ class ReelActions extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white)),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white),
+            ),
           ],
         ),
       ),
@@ -97,4 +108,33 @@ class HeartPop extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Добавить отель рилса к сравнению (до трёх), лоток сравнения внизу ленты.
+class CompareChip extends ConsumerWidget {
+  const CompareChip({required this.hotelId, super.key});
+
+  final String hotelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(compareSelectionProvider).contains(hotelId);
+    return FilterChip(
+      selected: selected,
+      onSelected: (_) {
+        if (!ref.read(compareSelectionProvider.notifier).toggle(hotelId)) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Сравнивать можно не больше трёх отелей.')));
+        }
+      },
+      // Состояние видно словом, а не только рамкой: «Сравнить» → «В сравнении».
+      avatar: Icon(selected ? Icons.check_rounded : Icons.add_rounded),
+      showCheckmark: false,
+      label: Text(selected ? 'В сравнении' : 'Сравнить'),
+      tooltip: selected ? 'Убрать из сравнения' : 'Добавить к сравнению',
+      visualDensity: VisualDensity.compact,
+      side: selected ? const BorderSide(color: Palette.blue) : null,
+    );
+  }
 }

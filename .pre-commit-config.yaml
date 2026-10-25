@@ -9,7 +9,7 @@ repos:
         types_or: [python, dart]
       - id: contracts
         name: производные контракты актуальны
-        entry: libs/pycommon/.venv/bin/python scripts/gen_contracts.py --check
+        entry: uv run -q --project libs/pycommon python scripts/gen_contracts.py --check
         language: system
         files: ^(contracts/|libs/pycommon/src/odin_common/catalog.py)
         pass_filenames: false

@@ -52,6 +52,10 @@ OpenAQ, OpenCellID, Mapillary) добавляют источники — см. [
 
 ## Разработка
 
+**Push только с зелёным гейтом.** `.githooks/pre-push` гоняет `lint` + unit/integration/contract тех модулей, что меняет
+push (frontend — `make -C frontend lint test`), и включается сам при любом `make`. CI (`.github/workflows/ci.yml`)
+гоняет `make lint test` целиком на push в main и PR. Обход хука — `git push --no-verify`, только в аварии.
+
 `make lint`, `make test` (unit + integration + contract), `make test-e2e` (на своей копии стека:
 БД `odin_e2e` из демо-дампа, свой Redis, `api-e2e` на :18000, `worker-e2e`, `mcp-tools-e2e`; демо-данные не трогает,
 после прогона всё удаляется), `make eval` (точность против разметки `data/labels`), `make data` (полный пайплайн из сети).

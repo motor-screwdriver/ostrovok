@@ -77,7 +77,11 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   void _page(int delta) {
     final c = _controller;
     if (c == null || !c.hasClients) return;
-    c.animateToPage(c.page!.round() + delta, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+    c.animateToPage(
+      c.page!.round() + delta,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -125,17 +129,29 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           PageView.builder(
             controller: _controller,
             scrollDirection: Axis.vertical, // лента листается вверх-вниз, как шортсы
-            allowImplicitScrolling: true, // соседние страницы живы — переход без провала в штриховку
+            allowImplicitScrolling:
+                true, // соседние страницы живы — переход без провала в штриховку
             itemCount: n * _loops,
             onPageChanged: (i) => _onPage(reels, i),
             itemBuilder: (context, i) => _item(reels, i % n),
           ),
           Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
           if (!_swiped && n > 1)
-            Positioned(top: 70, left: 0, right: 0, child: Center(child: SwipeHint(more: n - 1))),
-          if (wide && _detailsOpen) Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
+            Positioned(
+              top: 70,
+              left: 0,
+              right: 0,
+              child: Center(child: SwipeHint(more: n - 1)),
+            ),
+          if (wide && _detailsOpen)
+            Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
           // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
-          const Positioned(left: 0, right: 0, bottom: 0, child: CompareTray(autoHide: Duration(seconds: 2))),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: CompareTray(autoHide: Duration(seconds: 2)),
+          ),
         ],
       ),
     );

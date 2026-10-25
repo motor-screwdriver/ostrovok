@@ -12,7 +12,14 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: CompareTray(autoHide: Duration(seconds: 2))))),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: CompareTray(autoHide: Duration(seconds: 2)),
+            ),
+          ),
+        ),
       ),
     );
 
@@ -23,7 +30,9 @@ void main() {
     await tester.pump(const Duration(seconds: 2, milliseconds: 50)); // сама ушла
     expect(find.textContaining('Отель отмечен'), findsNothing);
 
-    container.read(compareSelectionProvider.notifier).toggle('b'); // выбор сохранился, панель вернулась
+    container
+        .read(compareSelectionProvider.notifier)
+        .toggle('b'); // выбор сохранился, панель вернулась
     await tester.pump();
     expect(find.textContaining('Отмечено 2 из'), findsOneWidget);
   });

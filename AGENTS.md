@@ -71,3 +71,7 @@
 
 `make lint`, `make test` (unit + integration + contract), `make test-e2e`, `make test-mut`, `make eval`,
 `make demo`. В каждом модуле — те же цели в его `Makefile`.
+
+**Push только с зелёным гейтом.** `.githooks/pre-push` гоняет `lint` + unit/integration/contract тех модулей, что меняет
+push (frontend — `make -C frontend lint test`), и включается сам при любом `make`. CI (`.github/workflows/ci.yml`)
+гоняет `make lint test` целиком на push в main и PR. Обход хука — `git push --no-verify`, только в аварии.

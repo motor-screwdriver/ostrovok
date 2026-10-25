@@ -5,7 +5,9 @@ PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
 # Прод-стек: только нужное для приложения (без docs/prometheus/grafana/otp — тяжело и не нужно гостям).
 # graphhopper нужен гео-фишкам (прогулки/изохроны); caddy — единственный публичный вход (80/443).
 PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web caddy
-PYTHON := libs/pycommon/.venv/bin/python
+PYTHON := uv run -q --project libs/pycommon python
+# Гейт перед push (.githooks/pre-push): включается при любом make, если свой hooksPath не задан
+$(shell git config core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null)
 
 .PHONY: help warm bundle docs-site gh-graph demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
         test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke \

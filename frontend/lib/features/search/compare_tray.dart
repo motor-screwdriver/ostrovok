@@ -28,18 +28,20 @@ class _CompareTrayState extends ConsumerState<CompareTray> {
     super.dispose();
   }
 
+  /// Любое изменение выбора в режиме autoHide: показать и перезапустить таймер.
+  void _rearm(List<String> next) {
+    _hide?.cancel();
+    if (next.isEmpty || widget.autoHide == null) return;
+    setState(() => _hidden = false);
+    _hide = Timer(widget.autoHide!, () {
+      if (mounted) setState(() => _hidden = true);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ids = ref.watch(compareSelectionProvider);
-    // любое изменение выбора в режиме autoHide: показать и перезапустить таймер
-    ref.listen(compareSelectionProvider, (_, next) {
-      _hide?.cancel();
-      if (next.isEmpty || widget.autoHide == null) return;
-      setState(() => _hidden = false);
-      _hide = Timer(widget.autoHide!, () {
-        if (mounted) setState(() => _hidden = true);
-      });
-    });
+    ref.listen(compareSelectionProvider, (_, next) => _rearm(next));
     if (ids.isEmpty || _hidden) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),

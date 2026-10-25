@@ -47,3 +47,61 @@ class SwipeHint extends StatelessWidget {
     ),
   );
 }
+
+/// Белая плашка «2/5» поверх фото: номер слайда, в подсказке — автор снимка.
+class SlidePill extends StatelessWidget {
+  const SlidePill({required this.index, required this.total, this.tooltip, super.key});
+
+  final int index;
+  final int total;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: Radii.s),
+      child: Text('${index + 1}/$total', style: numeric(size: 12, weight: FontWeight.w700)),
+    );
+    return tooltip == null ? pill : Tooltip(message: tooltip, child: pill);
+  }
+}
+
+/// Полоски прогресса как в сторис: текущий слайд белый.
+class SlideBars extends StatelessWidget {
+  const SlideBars({required this.index, required this.total, super.key});
+
+  final int index;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < total; i++)
+        Expanded(
+          child: Container(
+            height: 3,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: i == index ? Colors.white : Colors.white30,
+              borderRadius: Radii.s,
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class SilentBadge extends StatelessWidget {
+  const SilentBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Видео без звука',
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+      child: const Icon(Icons.volume_off_rounded, size: 18, color: Palette.ink2),
+    ),
+  );
+}

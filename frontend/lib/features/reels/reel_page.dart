@@ -7,7 +7,6 @@ import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 import 'package:odin_app/features/search/card_pills.dart';
 import 'package:odin_app/features/search/result_card.dart' show firstSentence;
-import 'package:odin_app/features/search/search_providers.dart';
 
 /// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
 /// совпавшие признаки, объяснение), справа панель действий: лайк, агент, шеринг.
@@ -59,7 +58,12 @@ class ReelPage extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ReelMedia(videoUrl: reel.videoUrl, photos: reel.photos, active: active, onDoubleTapLike: onDoubleLike),
+          ReelMedia(
+            videoUrl: reel.videoUrl,
+            photos: reel.photos,
+            active: active,
+            onDoubleTapLike: onDoubleLike,
+          ),
           const _Scrim(),
           Positioned(left: 0, right: 0, bottom: 0, child: _caption(hotel)),
           if (active)
@@ -87,7 +91,9 @@ class ReelPage extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: _Title(hotel: hotel, onOpenDetails: onOpenDetails)),
+            Expanded(
+              child: _Title(hotel: hotel, onOpenDetails: onOpenDetails),
+            ),
             if (reel.matches.isNotEmpty) ...[
               const SizedBox(width: 8),
               ScoreBox(matches: distinctMatches(reel.matches)),
@@ -100,7 +106,7 @@ class ReelPage extends ConsumerWidget {
           children: [
             Expanded(child: _Explanation(reel: reel)),
             const SizedBox(width: 8),
-            _Compare(hotelId: hotel.id),
+            CompareChip(hotelId: hotel.id),
           ],
         ),
       ],
@@ -135,7 +141,6 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stars = hotel.stars?.round() ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -160,29 +165,38 @@ class _Title extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            if (stars > 0)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < stars; i++)
-                  const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
-              ]),
-            if (hotel.district != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
-                  const SizedBox(width: 2),
-                  Text(
-                    hotel.district!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-                  ),
-                ],
+        _meta(context),
+      ],
+    );
+  }
+
+  /// Звёзды и район под названием.
+  Widget _meta(BuildContext context) {
+    final stars = hotel.stars?.round() ?? 0;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        if (stars > 0)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < stars; i++)
+                const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+            ],
+          ),
+        if (hotel.district != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
+              const SizedBox(width: 2),
+              Text(
+                hotel.district!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
               ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }
@@ -210,32 +224,6 @@ class _Explanation extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
         ),
       ),
-    );
-  }
-}
-
-class _Compare extends ConsumerWidget {
-  const _Compare({required this.hotelId});
-
-  final String hotelId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(compareSelectionProvider).contains(hotelId);
-    return FilterChip(
-      selected: selected,
-      onSelected: (_) {
-        if (!ref.read(compareSelectionProvider.notifier).toggle(hotelId)) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Сравнивать можно не больше трёх отелей.')));
-        }
-      },
-      avatar: const Icon(Icons.compare_arrows_rounded),
-      label: const Text('Сравнить'),
-      tooltip: selected ? 'Убрать из сравнения' : 'Добавить к сравнению',
-      visualDensity: VisualDensity.compact,
-      side: selected ? const BorderSide(color: Palette.blue) : null,
     );
   }
 }

@@ -14,6 +14,11 @@ Media _photo(String name) => Media(
 );
 
 void main() {
+  _slides();
+  _likes();
+}
+
+void _slides() {
   testWidgets('test_reel_media_empty_shows_hatch_without_counter', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: ReelMedia(videoUrl: null, photos: BuiltList<Media>(), active: true)),
@@ -21,12 +26,21 @@ void main() {
 
     expect(find.text('0/0'), findsNothing);
     // штриховка «данных нет» (второй CustomPaint в дереве — внутренний у Tooltip)
-    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HatchPainter), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HatchPainter),
+      findsOneWidget,
+    );
   });
 
   testWidgets('test_reel_media_tap_zones_flip_slides', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: ReelMedia(videoUrl: null, photos: BuiltList<Media>([_photo('a'), _photo('b')]), active: true)),
+      MaterialApp(
+        home: ReelMedia(
+          videoUrl: null,
+          photos: BuiltList<Media>([_photo('a'), _photo('b')]),
+          active: true,
+        ),
+      ),
     );
 
     expect(find.text('1/2'), findsOneWidget);
@@ -41,7 +55,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1/2'), findsOneWidget);
   });
+}
 
+void _likes() {
   testWidgets('test_reel_media_double_tap_likes_with_heart', (tester) async {
     var likes = 0;
     await tester.pumpWidget(

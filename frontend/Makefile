@@ -1,12 +1,17 @@
-.PHONY: lint test build-web build-apk run-android gen-api fixtures
+.PHONY: lint test test-golden build-web build-apk run-android gen-api fixtures
 
 lint:
 	dart format --output=none --set-exit-if-changed lib test integration_test test_driver
 	flutter analyze
 	python3 ../scripts/check_size.py .
 
+# Golden-снимки зависят от шрифтового рендера ОС: в гейт (pre-push, CI) не входят.
 test:
-	flutter test
+	flutter test --exclude-tags golden
+
+# Обновить снимки после правки вёрстки: make test-golden ARGS=--update-goldens (на той же машине, что и прошлые)
+test-golden:
+	flutter test --tags golden $(ARGS)
 
 # Статика для infra/web: WEB_DIST=frontend/build/web. API_BASE_URL=/ — тот же origin, nginx проксирует /api и /tiles.
 # --no-web-resources-cdn: CanvasKit и шрифты с нашего сервера, а не с gstatic.com (меньше внешних зависимостей).

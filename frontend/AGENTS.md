@@ -24,14 +24,15 @@
 ## Команды
 **После правок frontend — `make bundle` из корня и коммит `infra/bundles/web.*`**: жюри поднимает стек из чистого клона,
 и без свежего бандла Flutter соберётся в Docker (минуты). `make -C frontend build-web` пишет хэш исходников в `build/web/.src-hash`.
-`make lint` (format + analyze + check_size), `make test`, `make build-web`, `make gen-api`.
+`make lint` (format + analyze + check_size), `make test` (без golden), `make test-golden`, `make build-web`, `make gen-api`.
 Web для compose: `make build-web` -> `WEB_DIST=frontend/build/web` (образ `infra/web`, он же проксирует /api, /tiles).
 Без бэкенда: `make fixtures` (сервер на фикстурах, :8001) и `--dart-define=API_BASE_URL=http://localhost:8001`.
 Как nginx локально: `python3 tool/dev_server.py 8090` (статика + прокси /api на :8000 + /tiles с Range, без /basemap и /media), сборка с `API_BASE_URL=/`.
 
 ## Тесты
 unit/widget/screens/golden/contract — `flutter test` (без сети: `test/support/fake_api.dart` подменяет dio-адаптер,
-фикстуры — `test/fixtures`, шрифты грузятся реальные). Goldens: `flutter test --update-goldens test/golden`.
+фикстуры — `test/fixtures`, шрифты грузятся реальные). Goldens (тег `golden`) зависят от шрифтового рендера ОС, поэтому вне гейта: `make test-golden`,
+обновить — `make test-golden ARGS=--update-goldens` (на той же машине, что и прошлые снимки).
 Интеграционный (web, против живого API или `make fixtures`):
 `chromedriver --port=4444 &` затем
 `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d chrome --dart-define=API_BASE_URL=http://localhost:8001`.

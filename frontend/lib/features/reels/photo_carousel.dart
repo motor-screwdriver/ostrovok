@@ -5,10 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/reels/reel_controls.dart';
 import 'package:odin_app/widgets/net_image.dart';
-
-/// Устройства, которыми можно таскать карусель: палец, мышь, стилус, тачпад.
-const _dragDevices = {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.stylus, PointerDeviceKind.trackpad};
 
 /// Карусель фото: крупный кадр на всю ширину панели, свайп по горизонтали.
 class PhotoCarousel extends StatefulWidget {
@@ -63,7 +61,9 @@ class PhotoCarouselState extends State<PhotoCarousel> {
         children: [
           ScrollConfiguration(
             // PageView по умолчанию не листается мышью — на ПК это главный способ
-            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: _dragDevices),
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
             child: PageView.builder(
               controller: _controller,
               itemCount: widget.photos.length,
@@ -86,14 +86,7 @@ class PhotoCarouselState extends State<PhotoCarousel> {
           Positioned(
             right: 12,
             bottom: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(color: Colors.white, borderRadius: Radii.s),
-              child: Text(
-                '${_index + 1}/${widget.photos.length}',
-                style: numeric(size: 12, weight: FontWeight.w700),
-              ),
-            ),
+            child: SlidePill(index: _index, total: widget.photos.length),
           ),
         ],
       ),
