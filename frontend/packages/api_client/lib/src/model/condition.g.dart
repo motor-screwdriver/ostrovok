@@ -89,6 +89,8 @@ class _$Condition extends Condition {
   @override
   final String? sourceText;
   @override
+  final bool? hard;
+  @override
   final String? group;
 
   factory _$Condition([void Function(ConditionBuilder)? updates]) =>
@@ -101,6 +103,7 @@ class _$Condition extends Condition {
       this.detail,
       this.values,
       this.sourceText,
+      this.hard,
       this.group})
       : super._();
   @override
@@ -120,6 +123,7 @@ class _$Condition extends Condition {
         detail == other.detail &&
         values == other.values &&
         sourceText == other.sourceText &&
+        hard == other.hard &&
         group == other.group;
   }
 
@@ -132,6 +136,7 @@ class _$Condition extends Condition {
     _$hash = $jc(_$hash, detail.hashCode);
     _$hash = $jc(_$hash, values.hashCode);
     _$hash = $jc(_$hash, sourceText.hashCode);
+    _$hash = $jc(_$hash, hard.hashCode);
     _$hash = $jc(_$hash, group.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -146,6 +151,7 @@ class _$Condition extends Condition {
           ..add('detail', detail)
           ..add('values', values)
           ..add('sourceText', sourceText)
+          ..add('hard', hard)
           ..add('group', group))
         .toString();
   }
@@ -178,6 +184,10 @@ class ConditionBuilder implements Builder<Condition, ConditionBuilder> {
   String? get sourceText => _$this._sourceText;
   set sourceText(String? sourceText) => _$this._sourceText = sourceText;
 
+  bool? _hard;
+  bool? get hard => _$this._hard;
+  set hard(bool? hard) => _$this._hard = hard;
+
   String? _group;
   String? get group => _$this._group;
   set group(String? group) => _$this._group = group;
@@ -195,6 +205,7 @@ class ConditionBuilder implements Builder<Condition, ConditionBuilder> {
       _detail = $v.detail;
       _values = $v.values?.toBuilder();
       _sourceText = $v.sourceText;
+      _hard = $v.hard;
       _group = $v.group;
       _$v = null;
     }
@@ -226,6 +237,7 @@ class ConditionBuilder implements Builder<Condition, ConditionBuilder> {
             detail: detail,
             values: _values?.build(),
             sourceText: sourceText,
+            hard: hard,
             group: group,
           );
     } catch (_) {

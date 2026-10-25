@@ -64,14 +64,18 @@ def test_same_website_categories_are_not_independent_support():
     latest = replace(old, id="new", source="hotel_website_keywords", observed_at=NOW)
     pasted = replace(latest, id="pasted", source="provided_text_keywords")
     folded = fold([old, latest, pasted], tolerance=0, ttl_days=365, trust=trust, now=NOW)
-    assert folded.status == "unknown" and folded.confidence == pytest.approx(0.385)
-    confirmed = replace(latest, id="proof", source="hotel_website_quote", confidence=0.595)
+    assert folded.status == "unknown" and folded.confidence == 0
+    confirmed = replace(
+        latest, id="proof", source="hotel_website_quote", confidence=0.595, evidence=observation(envelope()).evidence
+    )
     folded = fold([old, latest, confirmed], tolerance=0, ttl_days=365, trust=trust, now=NOW)
-    assert folded.status == "known" and folded.confidence == pytest.approx(0.595)
+    assert folded.status == "unknown" and folded.confidence == 0
+    assert folded.details["verification_status"] == "hotelier_attested"
 
 
 def test_verified_quote_does_not_override_conflicting_independent_source():
     quote = Obs("quote", True, "hotel_website_quote", "text_extract", 0.595, NOW)
     other = Obs("osm", False, "osm", "osm_tag", 0.6, NOW)
     folded = fold([quote, other], tolerance=0, ttl_days=365, trust=load_trust(CATALOG), now=NOW)
-    assert folded.status == "conflict" and folded.has_conflict
+    assert folded.status == "known" and folded.value is False and folded.confidence == 0.6
+    assert not folded.has_conflict  # malformed quote without a citation proof is not usable evidence

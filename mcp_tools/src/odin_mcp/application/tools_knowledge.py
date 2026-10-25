@@ -1,5 +1,6 @@
 """knowledge-mcp: здание и отель (Catastro/OSM, реестр туризма, Wikidata, Commons, Mapillary)."""
 
+import re
 from typing import Any
 
 from odin_mcp.application.common import envelope, number
@@ -22,9 +23,13 @@ async def hotel_tags(d: Deps, args: dict[str, Any]) -> Envelope:
     picked = {k: tags[k] for k in keys if k in tags}
     evidence = {
         "osm_record_found": osm_id is not None,
+        "identity_verified": bool(osm_id and str(u.extra.get("osm_id")) == str(osm_id)),
+        "hotel_id": u.hotel_id,
         "keys_requested": keys,
         "keys_missing": [k for k in keys if k not in tags],
     }
+    if osm_id and re.fullmatch(r"(?:node|way|relation)/\d+", osm_id):
+        evidence["url"] = f"https://www.openstreetmap.org/{osm_id}"
     return envelope({"tags": picked, "osm_id": osm_id}, "osm", await d.store.source_version("osm"), "osm_tag", evidence)
 
 

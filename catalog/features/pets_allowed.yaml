@@ -24,6 +24,6 @@ ask_hotelier:
   fields: {allowed: boolean, species: "list[string]", max_weight_kg: number, fee_eur_per_night: number}
   value_field: allowed
 query:
-  synonyms_ru: [с собакой, с питомцем, с животными, с кошкой, можно с собакой, pet friendly, dog friendly]
+  synonyms_ru: [разрешены питомцы, с собакой, с питомцем, с животными, с кошкой, можно с собакой, pet friendly, dog friendly]
   default_op: eq
   default_value: true

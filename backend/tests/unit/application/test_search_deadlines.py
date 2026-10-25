@@ -40,7 +40,7 @@ async def test_slow_qu_is_cancelled_and_returns_rules(catalog, districts):
             raise AssertionError("unreachable")
 
     qu = QueryUnderstanding(SlowLLM(), MemoryCache(), "live", timeout_s=0.01)
-    parsed, degraded = await asyncio.wait_for(qu.parse("тихий номер", catalog, districts), timeout=1)
+    parsed, degraded = await asyncio.wait_for(qu.parse("тихая сторона", catalog, districts), timeout=1)
     assert parsed.parsed_by == "rules" and "llm" in degraded
     assert cancelled.is_set()
 
@@ -50,7 +50,7 @@ async def test_qu_deadline_includes_wait_for_provider_lock(catalog, districts):
     await llm.lock.acquire()
     try:
         qu = QueryUnderstanding(llm, MemoryCache(), "live", timeout_s=0.01)
-        parsed, degraded = await asyncio.wait_for(qu.parse("тихий номер", catalog, districts), timeout=1)
+        parsed, degraded = await asyncio.wait_for(qu.parse("тихая сторона", catalog, districts), timeout=1)
         assert parsed.parsed_by == "rules" and degraded == ["llm"]
         assert llm.runtime.daily == 0
     finally:
@@ -80,7 +80,7 @@ async def test_five_parallel_searches_return_results_when_provider_hangs(monkeyp
     monkeypatch.setattr("odin_api.application.search.EXPLAIN_TIMEOUT_S", 0.02)
     llm = provider()
     service = search_service(llm)
-    searches = [service.search(f"тихий номер {i}", 10, False) for i in range(5)]
+    searches = [service.search(f"тихая сторона {i}", 10, False) for i in range(5)]
     results = await asyncio.wait_for(asyncio.gather(*searches), timeout=1)
     assert len(results) == 5
     for result in results:
@@ -92,7 +92,7 @@ async def test_five_parallel_searches_return_results_when_provider_hangs(monkeyp
 
 async def test_external_cancellation_is_not_swallowed(catalog, districts):
     qu = QueryUnderstanding(provider(), MemoryCache(), "live")
-    task = asyncio.create_task(qu.parse("тихий номер", catalog, districts))
+    task = asyncio.create_task(qu.parse("тихая сторона", catalog, districts))
     await asyncio.sleep(0)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):

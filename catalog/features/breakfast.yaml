@@ -5,7 +5,12 @@ description_ru: >-
 group: building
 level: hotel
 ttl_days: 365
-value_schema: {type: boolean}
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      included: {type: boolean}
 tool_hints:
 - tool: text.extract
   args:

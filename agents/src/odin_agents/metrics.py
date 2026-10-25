@@ -9,3 +9,9 @@ VERIFY_OUTCOMES = Counter("odin_verify_total", "Итоги свёртки", ["fe
 HOTELIER_QUESTIONS = Counter("odin_hotelier_questions_total", "Вопросы отельеру", ["feature_code", "reason"])
 HOTELIER_ANSWERS = Counter("odin_hotelier_answers_total", "Разобранные ответы отельера", ["understood", "parser"])
 OBSERVATIONS = Counter("odin_observations_total", "Записанные наблюдения", ["feature_code", "method"])
+
+INDEPENDENT_CHECKS = Counter(
+    "odin_independent_checks_total", "Независимые проверки заявлений", ["feature_code", "status"]
+)
+COLLECTION_OUTCOMES = Counter("odin_collection_outcomes_total", "Результаты сбора, не статусы задач", ["outcome"])
+SOURCE_FAILURES = Counter("odin_source_failures_total", "Отказы источников", ["tool", "category"])

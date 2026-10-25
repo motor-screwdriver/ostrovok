@@ -121,15 +121,17 @@ class PgRepo:
     async def observations(self, unit_id: str, code: str) -> list[Obs]:
         o = t.observations
         rows = await self.c.execute(
-            select(o).where(o.c.unit_id == _u(unit_id), o.c.feature_code == code).order_by(o.c.observed_at, o.c.id)
+            select(o, t.features.c.version.label("spec_version"), t.features.c.updated_at.label("spec_updated_at"))
+            .join(t.features, t.features.c.code == o.c.feature_code)
+            .where(o.c.unit_id == _u(unit_id), o.c.feature_code == code)
+            .order_by(o.c.observed_at, o.c.id)
         )
         items = rows.all()
         unsafe = await unsafe_observations(self.c, items)
-        return [
-            Obs(str(r.id), r.value, r.source, r.method, r.confidence, r.observed_at, r.details)
-            for r in items
-            if r.id not in unsafe
-        ]
+        return [refresh.observation_row(r) for r in items if r.id not in unsafe]
+
+    async def record_verification(self, observation_id: str, proof: dict[str, Any]) -> None:
+        await refresh.record_verification(self.c, _u(observation_id), proof)
 
     async def last_observation_at(self, unit_id: str, code: str) -> str:
         o = t.observations

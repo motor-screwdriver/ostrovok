@@ -19,6 +19,7 @@ part 'condition.g.dart';
 /// * [detail] - Сравнивать не скаляр, а details[detail] (напр. pets_allowed.max_weight_kg >= 10)
 /// * [values] - Для op=in
 /// * [sourceText] - Фрагмент запроса, из которого взято условие
+/// * [hard] - Явное жёсткое ограничение; остальные must влияют на важность
 /// * [group] - Группа альтернатив («бассейн или завтрак»): условия с одним group (в одном списке must/nice) — достаточно выполнить любое. Старые клиенты без поддержки читают их как обычные условия.
 @BuiltValue()
 abstract class Condition implements Built<Condition, ConditionBuilder> {
@@ -45,6 +46,10 @@ abstract class Condition implements Built<Condition, ConditionBuilder> {
   @BuiltValueField(wireName: r'source_text')
   String? get sourceText;
 
+  /// Явное жёсткое ограничение; остальные must влияют на важность
+  @BuiltValueField(wireName: r'hard')
+  bool? get hard;
+
   /// Группа альтернатив («бассейн или завтрак»): условия с одним group (в одном списке must/nice) — достаточно выполнить любое. Старые клиенты без поддержки читают их как обычные условия.
   @BuiltValueField(wireName: r'group')
   String? get group;
@@ -54,7 +59,8 @@ abstract class Condition implements Built<Condition, ConditionBuilder> {
   factory Condition([void updates(ConditionBuilder b)]) = _$Condition;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(ConditionBuilder b) => b;
+  static void _defaults(ConditionBuilder b) => b
+      ..hard = false;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<Condition> get serializer => _$ConditionSerializer();
@@ -108,6 +114,13 @@ class _$ConditionSerializer implements PrimitiveSerializer<Condition> {
       yield serializers.serialize(
         object.sourceText,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.hard != null) {
+      yield r'hard';
+      yield serializers.serialize(
+        object.hard,
+        specifiedType: const FullType(bool),
       );
     }
     if (object.group != null) {
@@ -183,6 +196,13 @@ class _$ConditionSerializer implements PrimitiveSerializer<Condition> {
             specifiedType: const FullType(String),
           ) as String;
           result.sourceText = valueDes;
+          break;
+        case r'hard':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.hard = valueDes;
           break;
         case r'group':
           final valueDes = serializers.deserialize(

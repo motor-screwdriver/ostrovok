@@ -27,6 +27,14 @@
         "$ref": "#/$defs/Reel"
       }
     },
+    "needs_verification": {
+      "type": "array",
+      "maxItems": 15,
+      "description": "Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа",
+      "items": {
+        "$ref": "#/$defs/SearchResult"
+      }
+    },
     "pending_features": {
       "type": "array",
       "items": {
@@ -83,6 +91,11 @@
         "source_text": {
           "type": "string",
           "description": "Фрагмент запроса, из которого взято условие"
+        },
+        "hard": {
+          "type": "boolean",
+          "default": false,
+          "description": "Явное жёсткое ограничение; остальные must влияют на важность"
         },
         "group": {
           "type": [
@@ -417,6 +430,18 @@
         "score": {
           "type": "number"
         },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_conditions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "independently_verified_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "matches": {
           "type": "array",
           "items": {
@@ -445,6 +470,44 @@
     },
     "Scalar": {
       "description": "Скаляр значения признака (bool | number | string) или null"
+    },
+    "SearchResult": {
+      "type": "object",
+      "required": [
+        "hotel",
+        "score",
+        "matches",
+        "explanation"
+      ],
+      "properties": {
+        "hotel": {
+          "$ref": "#/$defs/HotelSummary"
+        },
+        "score": {
+          "type": "number"
+        },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_conditions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "independently_verified_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FeatureMatch"
+          }
+        },
+        "explanation": {
+          "$ref": "#/$defs/Explanation"
+        }
+      }
     },
     "UnitFilter": {
       "type": "object",

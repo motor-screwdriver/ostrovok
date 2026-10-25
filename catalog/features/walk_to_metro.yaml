@@ -28,6 +28,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [рядом с метро, близко к метро, у метро, недалеко от метро, до метро]
+  synonyms_ru: [недалеко от станции метро, рядом с метро, близко к метро, у метро, недалеко от метро, до метро]
   default_op: lte
   default_value: 7

@@ -42,7 +42,12 @@ def test_fold_only_null_observations_unknown_but_keeps_ids() -> None:
 
 def test_fold_single_observation_known_with_its_details_and_next_check() -> None:
     r = run(ob("a", True, details={"from_floor": 5}, age=10), ttl=365)
-    assert (r.status, r.value, r.details, r.observation_ids) == ("known", True, {"from_floor": 5}, ["a"])
+    assert (r.status, r.value, r.details, r.observation_ids) == (
+        "known",
+        True,
+        {"from_floor": 5, "verification_status": "independently_verified"},
+        ["a"],
+    )
     assert r.confidence == pytest.approx(0.8 * 2 ** (-10 / 365))
     assert r.next_check_at == NOW - timedelta(days=10) + timedelta(days=365)
 
@@ -88,22 +93,18 @@ def test_fold_low_confidence_divergence_is_not_conflict() -> None:
     assert (r.has_conflict, r.status, r.value) == (False, "known", True)
 
 
-def test_fold_hotelier_overrides_computation_without_conflict() -> None:
+def test_fold_unverified_hotelier_cannot_override_computation() -> None:
     r = run(ob("geo", False, conf=0.85), ob("h", True, method="hotelier", conf=0.95, source="hotelier"))
-    assert (r.value, r.has_conflict, r.status) == (True, False, "known")
+    assert (r.value, r.has_conflict, r.status) == (False, False, "known")
 
 
-def test_fold_hotelier_beats_official_dataset_and_keeps_disagreement() -> None:
-    """ТЗ 5.3: подтверждение отельера главнее; конфликта нет, расхождение видно в details."""
+def test_fold_hotelier_cannot_override_official_dataset() -> None:
     r = run(
         ob("off", False, method="official_dataset", conf=0.9, source="bcn_noise_map"),
-        ob("h", True, method="hotelier", conf=0.95, source="hotelier", details={"note": "x"}),
+        ob("h", True, method="hotelier", conf=0.95, source="hotelier"),
     )
-    assert (r.has_conflict, r.status, r.conflict, r.value) == (False, "known", None, True)
-    assert r.details["note"] == "x"
-    assert [(d["value"], d["source"], d["observation_id"]) for d in r.details["disagrees_with"]] == [
-        (False, "bcn_noise_map", "off")
-    ]
+    assert (r.value, r.status, r.confidence) == (False, "known", 0.9)
+    assert "h" in r.observation_ids
 
 
 def test_fold_hotelier_agreeing_with_dataset_has_no_disagreement() -> None:
@@ -141,7 +142,7 @@ def test_fold_newer_hotelier_answer_wins_without_conflict() -> None:
         ob("new", False, method="hotelier", conf=0.95, age=1),
         ttl=0,
     )
-    assert (r.value, r.has_conflict, r.observation_ids) == (False, False, ["new"])
+    assert (r.value, r.has_conflict, r.observation_ids) == (None, False, ["new"])
 
 
 def test_fold_all_observations_expired_is_stale_with_last_value() -> None:
@@ -194,12 +195,32 @@ def test_fold_status_lifecycle_unknown_known_conflict_known_stale() -> None:
         run().status,
         run(a).status,
         run(a, b).status,
-        run(a, b, hotelier).status,  # отельер разрешил спор
+        run(a, b, hotelier).status,  # неподтверждённый отельер не разрешает спор
         run(ob("a", True, age=400), ttl=365).status,  # всё протухло
     ]
 
-    assert statuses == ["unknown", "known", "conflict", "known", "stale"]
+    assert statuses == ["unknown", "known", "conflict", "conflict", "stale"]
 
 
 def test_fold_observed_at_in_future_does_not_raise_and_stays_known() -> None:
     assert run(ob("a", True, age=-5)).status == "known"
+
+
+def test_previous_spec_conflict_does_not_mark_the_current_feature_conflicted() -> None:
+    claim = Obs(
+        "old-claim",
+        True,
+        "hotelier",
+        "hotelier",
+        0.95,
+        NOW,
+        evidence={
+            "quote": "Есть",
+            "feature_spec_version": 1,
+            "verification": {"status": "conflict"},
+            "spec_compatible": False,
+        },
+    )
+    result = fold([ob("external", False), claim], tolerance=0, ttl_days=365, trust=TRUST, now=NOW, spec_version=2)
+    assert result.status == "known" and result.value is False and result.has_conflict is False
+    assert "old-claim" in result.observation_ids

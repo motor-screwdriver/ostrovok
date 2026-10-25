@@ -62,6 +62,8 @@ class SearchRepo:
                     units.c.floor_to,
                     fv,
                     features.c.spec,
+                    features.c.version.label("spec_version"),
+                    features.c.updated_at.label("spec_updated_at"),
                 )
                 .join(fv, fv.c.unit_id == units.c.id)
                 .join(hotels, hotels.c.id == units.c.hotel_id)

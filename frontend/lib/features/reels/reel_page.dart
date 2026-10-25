@@ -96,7 +96,11 @@ class ReelPage extends ConsumerWidget {
             ),
             if (reel.matches.isNotEmpty) ...[
               const SizedBox(width: 8),
-              ScoreBox(matches: distinctMatches(reel.matches)),
+              ScoreBox(
+                matches: distinctMatches(reel.matches),
+                matchedCount: reel.matchedCount,
+                totalConditions: reel.totalConditions,
+              ),
             ],
           ],
         ),

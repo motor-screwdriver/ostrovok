@@ -106,11 +106,15 @@ class _Body extends ConsumerWidget {
               child: _Title(hotel: hotel, index: index),
             ),
             const SizedBox(width: 8),
-            if (matches.isNotEmpty || unmappedCount > 0)
-              ScoreBox(matches: matches, unmappedCount: unmappedCount),
+            if (matches.isNotEmpty || unmappedCount > 0) _score(),
           ],
         ),
         const SizedBox(height: 8),
+        if (result.totalConditions != null)
+          Text(
+            'Совпадает ${result.matchedCount ?? 0} из ${result.totalConditions} условий',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         CardPills(hotelId: hotel.id, matches: pillMatches(result.matches), showUnit: showUnit),
         const SizedBox(height: 8),
         Row(
@@ -125,7 +129,13 @@ class _Body extends ConsumerWidget {
     );
   }
 
-  /// Нажатие на объяснение ведёт к наблюдениям, на которые опирается его первое предложение.
+  Widget _score() => ScoreBox(
+    matches: matches,
+    unmappedCount: unmappedCount,
+    matchedCount: result.matchedCount,
+    totalConditions: result.totalConditions,
+  );
+
   Widget _explanation(BuildContext context) {
     final sentences = result.explanation.sentences;
     final ids = sentences.isEmpty ? const <String>[] : sentences.first.observationIds;
@@ -150,7 +160,6 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// Первое предложение объяснения.
 String firstSentence(String text) {
   final m = RegExp(r'^.*?[.!?](?=\s|$)', dotAll: true).firstMatch(text.trim());
   return m?.group(0) ?? text.trim();

@@ -10,6 +10,9 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **hotel** | [**HotelSummary**](HotelSummary.md) |  | 
 **score** | **num** |  | 
+**matchedCount** | **int** |  | [optional]
+**totalConditions** | **int** |  | [optional]
+**independentlyVerifiedCount** | **int** |  | [optional]
 **matches** | [**BuiltList&lt;FeatureMatch&gt;**](FeatureMatch.md) |  | 
 **explanation** | [**Explanation**](Explanation.md) |  | 
 **videoUrl** | **String** | Короткое видео отеля; null — интерфейс показывает слайдшоу из photos | 

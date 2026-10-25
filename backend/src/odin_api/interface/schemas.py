@@ -34,7 +34,7 @@ def scalar(value: Any) -> Any:
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: StrictStr = Field(min_length=1, max_length=500)
-    limit: StrictInt = Field(10, ge=1, le=50)
+    limit: StrictInt = Field(15, ge=1, le=15)
     date_from: StrictStr | None = None
     date_to: StrictStr | None = None
     create_missing_features: StrictBool = False  # False: unmapped — только предложение (proposed)

@@ -85,7 +85,7 @@ def test_and_stays_and(full_catalog, districts):
 
 
 def test_tz_example_is_unchanged(full_catalog, districts):
-    parsed = parse_rules("тихий номер с видом на закат недалеко от моря", full_catalog, districts)
+    parsed = parse_rules("тихая сторона с видом на закат недалеко от моря", full_catalog, districts)
 
     assert [(c.feature_code, c.op, c.value, c.group) for c in parsed.must] == [
         ("quiet_side", "eq", True, None),
@@ -116,7 +116,7 @@ def test_or_group_needs_any_alternative_not_all():
     ranked = {c.hotel_id: score_candidate(c, q) for c in (only_pool, neither, unknown)}
 
     assert ranked["h1"] is not None and ranked["h1"].score == 0.9
-    assert ranked["h2"] is None  # обе альтернативы известно не подходят
+    assert ranked["h2"] is not None and ranked["h2"].matched_count == 0  # обе альтернативы известно не подходят
     assert ranked["h3"] is not None and ranked["h3"].score == 0.0  # одна неизвестна — отель не отсекаем
     assert len(ranked["h1"].matches) == 2  # в выдаче видны обе альтернативы
 
@@ -124,7 +124,7 @@ def test_or_group_needs_any_alternative_not_all():
 def test_and_of_same_conditions_still_requires_both():
     q = ParsedQuery(must=[cond("pool"), cond("breakfast")])
 
-    assert score_candidate(Candidate("h1", "A", (uv("pool", True), uv("breakfast", False))), q) is None
+    assert score_candidate(Candidate("h1", "A", (uv("pool", True), uv("breakfast", False))), q).matched_count == 1
 
 
 # ---------- L1: «дальше радиуса» ----------

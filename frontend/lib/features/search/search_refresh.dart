@@ -7,19 +7,20 @@ import 'package:odin_app/api/serializers.dart';
 import 'package:odin_app/core/details.dart';
 
 const researchLabels = {
-  'confirmed': 'Подтверждено',
-  'no_data': 'Нет подтверждённых данных',
+  'confirmed': 'Проверено',
+  'hotelier_attested': 'Подтверждено отельером',
+  'no_data': 'Нет данных',
   'queued': 'Ожидает проверки',
   'running': 'Проверяем источники',
   'unconfirmed': 'Не удалось подтвердить',
   'awaiting_hotelier': 'Уточняем у отеля',
   'stale': 'Требуется повторная проверка',
-  'conflict': 'Источники противоречат друг другу',
+  'conflict': 'Есть противоречие',
   'unavailable': 'Источник временно недоступен',
 };
 
 bool searchActive(SearchResponse response) =>
-    response.results.any(
+    [...response.results, ...?response.needsVerification].any(
       (r) => r.matches.any(
         (m) =>
             plain(m.details)['research_active'] == true ||

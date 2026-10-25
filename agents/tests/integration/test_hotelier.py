@@ -48,16 +48,19 @@ async def test_missing_data_opens_one_question_with_template_text(engine, clock)
     assert len(await questions(engine)) == 1  # повторный засев вопрос не дублирует
 
 
-async def test_hotelier_answer_becomes_known_value_with_parsed_details(engine, clock) -> None:
+async def test_hotelier_answer_is_saved_but_requires_independent_confirmation(engine, clock) -> None:
     _, units, app = await start(engine, clock)
     (q,) = await questions(engine)
 
     await answer(app, str(q.id), "Да, но только собаки до 8 кг, 15 € в сутки.")
 
     v = await value_row(engine, units["hotel"], "pets_allowed")
-    assert (v.value, v.status) == (True, "known")
-    assert v.details["max_weight_kg"] == 8 and v.details["fee_eur_per_night"] == 15
-    (q,) = await questions(engine)
+    assert (v.value, v.status) == (True, "unknown")
+    async with engine.connect() as conn:
+        claim = (await conn.execute(select(t.observations).where(t.observations.c.method == "hotelier"))).one()
+    assert claim.details["max_weight_kg"] == 8 and claim.details["fee_eur_per_night"] == 15
+    assert claim.evidence["verification"]["status"] == "insufficient_evidence"
+    q = next(q for q in await questions(engine) if q.status == "answered")
     assert q.status == "answered" and q.parsed["understood"] is True
 
 
@@ -82,9 +85,9 @@ async def test_later_hotelier_answer_overrides_earlier_and_history_keeps_both(en
     await answer(app, str(q.id), "Нет, к сожалению, животных не принимаем.", "a2")
 
     v = await value_row(engine, units["hotel"], "pets_allowed")
-    assert (v.value, v.status, v.has_conflict) == (False, "known", False)
+    assert (v.value, v.status, v.has_conflict) == (False, "unknown", False)
     hist = await count(engine, t.feature_value_history, t.feature_value_history.c.unit_id == units["hotel"])
-    assert hist == 3  # unknown → да → нет
+    assert hist == 3  # Неподтверждённые ответы не меняют итоговый факт
 
 
 async def test_simulator_answers_question_from_labels_and_its_answer_is_parsed(engine, clock) -> None:
@@ -111,7 +114,7 @@ async def test_fact_review_with_stale_version_finishes_as_version_conflict(engin
         "unit_id": units["hotel"],
         "action": "correct",
         "value": False,
-        "expected_version": 1,
+        "expected_version": 0,
     }
     async with app.ctx.uow() as repo:
         await repo.enqueue("fact_review", payload, "r1", 10)
@@ -143,7 +146,7 @@ async def test_fact_review_correct_with_current_version_changes_value(engine, cl
     await drain(app)
 
     v = await value_row(engine, units["hotel"], "pets_allowed")
-    assert (v.value, v.status) == (False, "known")
+    assert (v.value, v.status) == (False, "unknown")
 
 
 async def test_simulator_repeating_same_answer_does_not_leave_question_in_parsing(engine, clock) -> None:

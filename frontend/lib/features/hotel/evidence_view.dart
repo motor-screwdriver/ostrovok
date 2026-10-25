@@ -6,6 +6,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/icons.dart';
 import 'package:odin_app/core/labels.dart';
+import 'package:odin_app/features/hotel/claim_verification_view.dart';
 import 'package:odin_app/features/hotel/evidence_highlight.dart';
 import 'package:odin_app/widgets/confidence_bar.dart';
 import 'package:odin_app/widgets/panel.dart';
@@ -58,6 +59,7 @@ class _EvidenceViewState extends State<EvidenceView> {
               const SizedBox(height: 4),
               Text('«$quote»', style: Theme.of(context).textTheme.bodyMedium),
             ],
+            if (ev['verification'] is Map) ClaimVerificationView(proof: ev['verification']! as Map),
             if (params is Map && params.isNotEmpty) ..._paramsBlock(params),
           ],
         ),
@@ -187,7 +189,9 @@ class _ConflictLine extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Источники расходятся: $values',
+              conflict.values.map((v) => v.value).toSet().length == 1
+                  ? 'Условия характеристики расходятся. Смотрите независимую проверку ниже.'
+                  : 'Источники расходятся: $values',
               style: sans(size: 14, weight: FontWeight.w500, color: Palette.amber),
             ),
           ),

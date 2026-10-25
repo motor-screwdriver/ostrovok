@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/core/format.dart';
+import 'package:odin_app/core/verification.dart';
 
 enum RowKind { known, unknown, conflict }
 
@@ -9,9 +10,9 @@ enum RowKind { known, unknown, conflict }
 typedef RowSummary = ({String text, RowKind kind, num confidence, bool stale});
 
 bool isUnknown(FeatureValueView v) =>
-    v.status == FeatureValueStatusEnum.unknown || v.value?.value == null;
+    (v.status == FeatureValueStatusEnum.unknown && !isAttested(v)) || v.value?.value == null;
 
-bool isConflict(FeatureValueView v) => v.hasConflict && v.conflict != null;
+bool isConflict(FeatureValueView v) => v.hasConflict || v.status == FeatureValueStatusEnum.conflict;
 
 /// Короткое значение без подробностей: «да», «4 мин», «38 EAQI».
 String shortValue(FeatureValueView v) => isUnknown(v)

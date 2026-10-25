@@ -8,12 +8,13 @@ from odin_common.catalog import FeatureSpec
 from odin_common.feature_policy import safe_feature_text
 from odin_common.feature_value import is_test_evidence, valid_value
 
+from odin_agents.application.claim_verification import claim_of
 from odin_agents.application.collect_jobs import enqueue_verify
 from odin_agents.application.context import Ctx
 from odin_agents.application.hotelier_text import compose_question, parse_reply
 from odin_agents.application.ports import DeadLetter, Job, NewObs, Repo, Unit
 from odin_agents.application.room_sync import inherit_facade_values
-from odin_agents.domain.fold import Scalar
+from odin_agents.domain.fold import Obs, Scalar
 from odin_agents.domain.trust import confidence
 from odin_agents.metrics import HOTELIER_ANSWERS
 
@@ -23,9 +24,11 @@ MAX_ROOMS = 60
 async def _load(repo: Repo, code: str, unit_id: str | None, hotel_id: str) -> tuple[FeatureSpec, Unit]:
     spec = await repo.get_spec(code)
     unit = await repo.get_unit(unit_id) if unit_id else None
+    if unit_id and unit is None:
+        raise DeadLetter(f"нет юнита {unit_id}")
     if unit is None:
         unit = next((u for u in await repo.hotel_units(hotel_id) if u.level == "hotel"), None)
-    if spec is None or unit is None:
+    if spec is None or unit is None or unit.hotel_id != hotel_id:
         raise DeadLetter(f"нет признака {code} или юнита отеля {hotel_id}")
     return spec, unit
 
@@ -77,6 +80,10 @@ def hotelier_obs(
     if not valid_value(spec, value):
         raise ValueError("ответ не по схеме признака")
     now = ctx.clock.now()
+    if spec.code in {"walk_to_metro", "walk_to_beach"}:
+        claim = claim_of(Obs("", value, "hotelier", "hotelier", 0, now, details, evidence), spec)
+        value = None if claim.get("metric") == "distance_m" else claim["value"]
+        details = {**details, "claim": claim}
     return NewObs(
         unit_id=unit_id,
         feature_code=spec.code,
@@ -88,7 +95,7 @@ def hotelier_obs(
         confidence=confidence(ctx.trust, "hotelier", "hotelier", now, now, spec.ttl_days),
         observed_at=now,
         idempotency_key=f"{key}:hotelier:0",
-        evidence=evidence,
+        evidence={**evidence, "feature_spec_version": spec.version},
     )
 
 

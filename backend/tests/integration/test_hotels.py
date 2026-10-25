@@ -97,7 +97,10 @@ async def test_compare_highlights_differences_between_hotels(client):
         (H1, True, "known"), (H2, False, "known"), (H5, None, "unknown")]  # fmt: skip
     assert body["rows"][0]["differs"] is True
     quiet_cells = rows["quiet_side"]["cells"]
-    assert quiet_cells[0]["unit_label"] == "западный фасад" and quiet_cells[0]["details"] == {"db": 47}
+    assert quiet_cells[0]["unit_label"] == "западный фасад" and quiet_cells[0]["details"] == {
+        "db": 47,
+        "verification_status": "independently_verified",
+    }
 
 
 async def test_compare_identical_values_do_not_differ(client):
@@ -179,7 +182,7 @@ async def test_excluded_hotel_hidden_from_lists_but_open_by_link(client, seeded)
                  "'{\"exclude\": {\"reason\": \"duplicate\"}}') on conflict do nothing"), {"h": str(H1)})  # fmt: skip
 
     listed = {h["id"] for h in (await client.get("/api/v1/hotels?limit=50")).json()}
-    found = (await client.post("/api/v1/search", json={"query": "тихий номер"})).json()["results"]
+    found = (await client.post("/api/v1/search", json={"query": "тихая сторона"})).json()["results"]
 
     assert str(H1) not in listed and all(r["hotel"]["id"] != str(H1) for r in found)
     assert (await client.get(f"/api/v1/hotels/{H1}")).status_code == 200

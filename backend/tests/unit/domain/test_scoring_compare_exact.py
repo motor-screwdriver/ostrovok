@@ -55,7 +55,7 @@ def test_score_no_conditions_is_zero_not_division_error() -> None:
 
 
 def test_score_candidate_mismatch_on_must_returns_none_but_nice_mismatch_keeps_hotel() -> None:
-    assert score_candidate(Candidate("h", "H", (uv(value=False),)), query([cond()])) is None
+    assert score_candidate(Candidate("h", "H", (uv(value=False),)), query([cond()])).matched_count == 0
     assert score([uv(value=False)], query(nice=[cond()])) == 0.0
 
 

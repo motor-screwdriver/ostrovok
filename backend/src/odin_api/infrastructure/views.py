@@ -44,7 +44,13 @@ async def feature_views(conn: AsyncConnection, hotel_ids: list[str]) -> list[Jso
     """Все значения признаков отелей по всем юнитам; у каждого свой `hotel_id` (служебный ключ)."""
     stmt = (
         select(
-            fv, units.c.hotel_id, units.c.level.label("unit_level"), units.c.label.label("unit_name"), features.c.spec
+            fv,
+            units.c.hotel_id,
+            units.c.level.label("unit_level"),
+            units.c.label.label("unit_name"),
+            features.c.spec,
+            features.c.version.label("spec_version"),
+            features.c.updated_at.label("spec_updated_at"),
         )
         .join(units, units.c.id == fv.c.unit_id)
         .join(features, features.c.code == fv.c.feature_code)

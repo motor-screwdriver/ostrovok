@@ -1,11 +1,14 @@
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/core/details.dart';
 import 'package:odin_app/core/format.dart';
+import 'package:odin_app/core/verification.dart';
 
 /// Значение признака для людей: «да · с 5-го этажа · апр — авг», «38 EAQI · удовлетворительно».
 String valueText(FeatureValueView v) {
   final value = v.value?.value;
-  if (v.status == FeatureValueStatusEnum.unknown || value == null) return 'нет данных';
+  if ((v.status == FeatureValueStatusEnum.unknown && !isAttested(v)) || value == null) {
+    return 'нет данных';
+  }
   final parts = detailParts(plain(v.details));
   final head = formatValue(value, unit: v.valueUnit, code: v.featureCode);
   // Для «да/нет» подробности важнее, чем голое «да», но «нет» всегда оставляем.

@@ -70,6 +70,15 @@ def _comparator(tokens: list[Token], i: int) -> tuple[Op, list[int]]:
     return "lte", []
 
 
+def _postfix_comparator(tokens: list[Token], i: int) -> tuple[Op, list[int]]:
+    """«4 звезды или выше» → ≥ 4; работает для любого числового признака."""
+    words = {"выше": "gte", "больше": "gte", "ниже": "lte", "меньше": "lte"}
+    for j in range(i + 2, min(i + 5, len(tokens))):
+        if tokens[j].text in words and tokens[j - 1].text in {"и", "или", "and", "or"}:
+            return words[tokens[j].text], [j - 1, j]  # type: ignore[return-value]
+    return "lte", []
+
+
 def find_numbers(tokens: list[Token], consumed: set[int]) -> list[NumberHit]:
     out = []
     for i, t in enumerate(tokens):
@@ -77,6 +86,8 @@ def find_numbers(tokens: list[Token], consumed: set[int]) -> list[NumberHit]:
         if t.kind != "num" or i in consumed:
             continue
         op, cmp_pos = _comparator(tokens, i)
+        if not cmp_pos:
+            op, cmp_pos = _postfix_comparator(tokens, i)
         if unit is None and not cmp_pos:
             continue  # число без единицы берём только с «до/не выше/…»: «индекс не выше 30»
         name, mult = unit or ("", 1.0)
@@ -88,7 +99,7 @@ def find_numbers(tokens: list[Token], consumed: set[int]) -> list[NumberHit]:
 def _target(entry: CatalogEntry, unit: str) -> tuple[bool, str | None] | None:
     """(скаляр?, поле details) или None, если единица не подходит."""
     if unit == "":
-        return (True, None) if entry.unit else None
+        return (True, None) if entry.value_type in {"number", "integer"} else None
     if _CANON.get((entry.unit or "").lower()) == unit:
         return True, None
     detail = next((k for k in entry.detail_keys if k.lower().endswith(f"_{unit}")), None)
@@ -133,6 +144,8 @@ def apply_numbers(
                 conditions[idx] = None  # явное расстояние заменяет умолчание «≤ 15 мин»
         consumed.update(num.positions)
         consumed.update(_measure_label(tokens, num))
+        if num.unit in {"min", "m"}:
+            consumed.update(_travel_verb(tokens, hits[idx], num))
 
 
 def _measure_label(tokens: list[Token], number: NumberHit) -> list[int]:
@@ -144,3 +157,13 @@ def _measure_label(tokens: list[Token], number: NumberHit) -> list[int]:
     }
     start = min(number.positions)
     return [start - 1] if start and tokens[start - 1].text in labels.get(number.unit, set()) else []
+
+
+def _travel_verb(tokens: list[Token], hit: Hit, number: NumberHit) -> list[int]:
+    """Числовое условие пути объясняет глагол движения в той же клаузе."""
+    lo, hi = min(*hit.positions, *number.positions), max(*hit.positions, *number.positions)
+    start = max((i + 1 for i in range(lo) if tokens[i].kind == "sep" or tokens[i].text in {"и", "чтобы"}), default=0)
+    if any(t.kind == "sep" or t.text in {"и", "чтобы"} for t in tokens[lo:hi]):
+        return []
+    verbs = {"дойти", "доходить", "идти", "дойду", "дойдем", "дойдём"}
+    return [i for i in range(start, hi + 1) if tokens[i].text in verbs]

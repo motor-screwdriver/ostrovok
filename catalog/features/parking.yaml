@@ -1,0 +1,28 @@
+code: parking
+title_ru: Парковка отеля
+description_ru: Наличие парковки, явно относящейся к отелю. Не ближайшая общественная парковка. Отсутствие OSM-тега означает неизвестность.
+group: access
+level: hotel
+ttl_days: 180
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      free: {type: boolean}
+      private: {type: boolean}
+tool_hints:
+  - tool: knowledge.hotel_tags
+    args: {unit_id: '{unit_id}', keys: [parking, 'parking:fee', 'parking:ownership', 'parking:access']}
+    value_path: result.tags.parking
+    transform: osm_yesno
+ask_hotelier:
+  template_ru: Есть ли парковка, относящаяся к отелю? Бесплатная ли она и собственная ли?
+  fields: {available: boolean, free: boolean, private: boolean}
+  value_field: available
+query:
+  # «Парковочное место» — отдельное требование (число/бронь места), а не наличие парковки отеля.
+  # ponytail: пока нет отдельного FeatureSpec для мест, оставляем фразу unmapped; добавить его, когда появится источник/вопрос.
+  synonyms_ru: [где оставить машину, парковка, с парковкой, парковкой, parking]
+  default_op: eq
+  default_value: true

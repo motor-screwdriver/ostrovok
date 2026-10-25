@@ -36,6 +36,17 @@ class ToolError(Exception):
         self.code, self.message = code, message
 
     @property
+    def category(self) -> str:
+        text = self.message.lower()
+        if "quota" in text or "429" in text:
+            return "quota"
+        if "http 403" in text:
+            return "http_403"
+        if "http 410" in text:
+            return "http_410"
+        return self.code
+
+    @property
     def retryable(self) -> bool:
         lowered = self.message.lower()
         if any(m in lowered for m in NOT_CONFIGURED_MARKERS) or any(m in lowered for m in BLOCKED_SOURCE_MARKERS):
@@ -124,6 +135,7 @@ class Repo(Protocol):
     async def add_room_units(self, hotel_id: str, facade_side: str | None, rooms: list[str]) -> int: ...
     async def insert_observation(self, obs: NewObs) -> bool: ...
     async def observations(self, unit_id: str, code: str) -> list[Obs]: ...
+    async def record_verification(self, observation_id: str, proof: dict[str, Any]) -> None: ...
     async def last_observation_at(self, unit_id: str, code: str) -> str: ...
     async def get_value(self, unit_id: str, code: str) -> CurrentValue | None: ...
     async def save_value(self, unit_id: str, code: str, folded: Folded, version: int, history: bool) -> None: ...

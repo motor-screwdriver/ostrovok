@@ -114,7 +114,7 @@ def test_apply_transform_comparisons_and_edges(name, value, expected) -> None:
 def test_fold_unknown_has_empty_details_and_no_conflict_flag() -> None:
     r = run()
 
-    assert r.details == {} and r.has_conflict is False and r.conflict is None
+    assert r.details == {"verification_status": "unknown"} and r.has_conflict is False and r.conflict is None
 
 
 def test_fold_conflict_view_lists_method_and_rounded_confidence_of_every_side() -> None:
@@ -153,7 +153,7 @@ def test_fold_known_threshold_is_inclusive() -> None:
 def test_fold_old_hotelier_answers_do_not_boost_confidence_of_newest() -> None:
     r = run(ob("a", True, "hotelier", conf=0.5, age=2), ob("b", True, "hotelier", conf=0.5, age=1), ttl=0)
 
-    assert r.confidence == pytest.approx(0.5) and r.observation_ids == ["b"]
+    assert r.confidence == 0.0 and r.observation_ids == ["b"]
 
 
 def test_fold_ttl_one_day_sets_next_check_one_day_after_last_confirmation() -> None:

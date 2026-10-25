@@ -17,8 +17,10 @@ from odin_api.application.query_understanding import QueryUnderstanding
 from odin_api.application.search_progress import match_view
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
+from odin_api.domain.qu_correction import correct_catalog_typos
 from odin_api.domain.qu_rules import parse_rules
-from odin_api.domain.scoring import rank
+from odin_api.domain.query_safety import unsafe_query
+from odin_api.domain.scoring import partition_rank
 from odin_api.domain.trip import make_trip
 
 log = structlog.get_logger()
@@ -49,13 +51,23 @@ class SearchService:
     ) -> Json:
         started = time.perf_counter()
         entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
-        decision = search_request_decision(query)
+        districts = await self.store.districts()
+        decision = "rejected" if unsafe_query(query) else search_request_decision(query)
         if decision == "allowed":
-            parsed, degraded = await self.qu.parse(query, list(entries.values()), await self.store.districts())
+            query = correct_catalog_typos(query, list(entries.values()), districts)
+            parsed, degraded = await self.qu.parse(query, list(entries.values()), districts)
         else:
+            query = "Недопустимый запрос" if decision == "rejected" else query
             parsed, degraded = ParsedQuery(unmapped=[query], parsed_by="rules"), []
         body = await self._evaluate(
-            query, limit, parsed, entries, create=create_missing, date_from=date_from, date_to=date_to
+            query,
+            limit,
+            parsed,
+            entries,
+            create=create_missing,
+            date_from=date_from,
+            date_to=date_to,
+            decision=decision,
         )
         elapsed = time.perf_counter() - started
         saved = {
@@ -65,7 +77,7 @@ class SearchService:
                 "date_from": date_from,
                 "date_to": date_to,
                 "catalog_codes": sorted(entries),
-                "hotel_ids": [r["hotel"]["id"] for r in body["results"]],
+                "hotel_ids": [r["hotel"]["id"] for r in body["results"] + body["needs_verification"]],
             },
         }
         body["query_id"] = await self.store.log_search(
@@ -89,14 +101,14 @@ class SearchService:
                 parsed = local
         body = await self._evaluate(
             saved["query"],
-            context.get("limit", 10),
+            context.get("limit", 15),
             parsed,
             entries,
             create=False,
             date_from=context.get("date_from"),
             date_to=context.get("date_to"),
             refresh=True,
-            hotel_ids=context.get("hotel_ids", []),
+            hotel_ids=None,
         )
         return {**body, "query_id": query_id, "degraded": []}
 
@@ -112,13 +124,14 @@ class SearchService:
         date_to: str | None,
         refresh: bool = False,
         hotel_ids: list[str] | None = None,
+        decision: str | None = None,
     ) -> Json:
-        decision = search_request_decision(query)
+        decision = decision or search_request_decision(query)
         codes = sorted({c.feature_code for c, _ in parsed.conditions()})
         candidates = []
         if decision == "allowed":
             candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
-        ranked = rank(candidates, parsed, limit, make_trip(date_from, date_to))
+        ranked, uncertain = partition_rank(candidates, parsed, limit, make_trip(date_from, date_to))
         if decision == "rejected":
             pending = [
                 {
@@ -132,12 +145,12 @@ class SearchService:
         elif refresh:
             pending = await self.catalog.pending(parsed.unmapped, False)
         else:
-            pending = await self._pending(parsed, ranked, create)
-        results = await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh)
+            pending = await self._pending(parsed, (ranked + uncertain)[:5], create)
         return {
             "query": query,
             "parsed": parsed.model_dump(mode="json", exclude_none=True),
-            "results": results,
+            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh),
+            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, refresh=True),
             "pending_features": pending,
         }
 
@@ -148,8 +161,7 @@ class SearchService:
         else:
             pending = await self.catalog.pending(parsed.unmapped, False)
 
-        # Исследование существующих неизвестных характеристик
-        # не зависит от разрешения создавать новые FeatureSpec.
+        # Исследование существующих характеристик не зависит от создания новых FeatureSpec.
         try:
             await self.catalog.research_missing(ranked[:5])
         except Exception:
@@ -170,9 +182,7 @@ class SearchService:
         media = await self.hotels.reel_media([r["hotel"]["id"] for r in response["results"]])
         no_media: Json = {"video_url": None, "photos": []}
         results = [{**r, **media.get(r["hotel"]["id"], no_media)} for r in response["results"]]
-        # Сначала отели с видео/фото: рилс без медиа — штриховка, лента из них мертва.
-        # Stable sort сохраняет порядок релевантности внутри групп.
-        results.sort(key=lambda r: not (r["video_url"] or r["photos"]))
+        # Медиа обогащает карточки, сохраняя порядок совпадений основного поиска.
         response["results"] = results
         return response
 
@@ -198,6 +208,9 @@ class SearchService:
             {
                 "hotel": summaries[r.hotel_id],
                 "score": r.score,
+                "matched_count": r.matched_count,
+                "total_conditions": r.total_conditions,
+                "independently_verified_count": r.independently_verified_count,
                 "matches": [
                     match_view(m, entries, states.get(f"{r.hotel_id}/{m.feature_code}", {})) for m in r.matches
                 ],

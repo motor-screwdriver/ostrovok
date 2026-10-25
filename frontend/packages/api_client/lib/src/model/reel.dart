@@ -18,6 +18,9 @@ part 'reel.g.dart';
 /// Properties:
 /// * [hotel] 
 /// * [score] 
+/// * [matchedCount]
+/// * [totalConditions]
+/// * [independentlyVerifiedCount]
 /// * [matches] 
 /// * [explanation] 
 /// * [videoUrl] - Короткое видео отеля; null — интерфейс показывает слайдшоу из photos
@@ -29,6 +32,15 @@ abstract class Reel implements Built<Reel, ReelBuilder> {
 
   @BuiltValueField(wireName: r'score')
   num get score;
+
+  @BuiltValueField(wireName: r'matched_count')
+  int? get matchedCount;
+
+  @BuiltValueField(wireName: r'total_conditions')
+  int? get totalConditions;
+
+  @BuiltValueField(wireName: r'independently_verified_count')
+  int? get independentlyVerifiedCount;
 
   @BuiltValueField(wireName: r'matches')
   BuiltList<FeatureMatch> get matches;
@@ -77,6 +89,27 @@ class _$ReelSerializer implements PrimitiveSerializer<Reel> {
       object.score,
       specifiedType: const FullType(num),
     );
+    if (object.matchedCount != null) {
+      yield r'matched_count';
+      yield serializers.serialize(
+        object.matchedCount,
+        specifiedType: const FullType(int),
+      );
+    }
+    if (object.totalConditions != null) {
+      yield r'total_conditions';
+      yield serializers.serialize(
+        object.totalConditions,
+        specifiedType: const FullType(int),
+      );
+    }
+    if (object.independentlyVerifiedCount != null) {
+      yield r'independently_verified_count';
+      yield serializers.serialize(
+        object.independentlyVerifiedCount,
+        specifiedType: const FullType(int),
+      );
+    }
     yield r'matches';
     yield serializers.serialize(
       object.matches,
@@ -133,6 +166,27 @@ class _$ReelSerializer implements PrimitiveSerializer<Reel> {
             specifiedType: const FullType(num),
           ) as num;
           result.score = valueDes;
+          break;
+        case r'matched_count':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.matchedCount = valueDes;
+          break;
+        case r'total_conditions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.totalConditions = valueDes;
+          break;
+        case r'independently_verified_count':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.independentlyVerifiedCount = valueDes;
           break;
         case r'matches':
           final valueDes = serializers.deserialize(

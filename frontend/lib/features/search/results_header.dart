@@ -37,7 +37,7 @@ class ResultsHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (response.results.isNotEmpty && queryUnderstood(p))
+        if (queryUnderstood(p))
           Semantics(
             header: true,
             liveRegion: true,
@@ -47,7 +47,7 @@ class ResultsHeader extends StatelessWidget {
             ),
           ),
         if (queryUnderstood(p) || p.unmapped.isNotEmpty) ...[
-          if (response.results.isNotEmpty && queryUnderstood(p)) const SizedBox(height: 8),
+          if (queryUnderstood(p)) const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,

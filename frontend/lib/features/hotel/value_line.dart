@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/value_text.dart';
+import 'package:odin_app/core/verification.dart';
 import 'package:odin_app/features/hotel/evidence_highlight.dart';
 import 'package:odin_app/features/hotel/evidence_view.dart';
 import 'package:odin_app/features/hotel/feature_summary.dart';
@@ -46,6 +47,7 @@ class _ValueLineState extends State<ValueLine> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header(v, unit),
+        TrustLabel(view: v),
         if (_open) ...[EvidenceList(view: v), ?widget.actions],
       ],
     );

@@ -30,6 +30,8 @@ def _research_status(match: Match, research: Json) -> str:
         return "conflict"
     if match.details.get("knowledge_status") == "stale":
         return "stale"
+    if match.details.get("verification_status") == "hotelier_attested":
+        return "hotelier_attested"
     if match.status in {"match", "mismatch"} and match.observation_ids:
         return "confirmed"
     return str(research.get("state", "no_data"))

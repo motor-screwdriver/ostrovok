@@ -4,6 +4,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/details.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/icons.dart';
+import 'package:odin_app/core/verification.dart';
 import 'package:odin_app/features/hotel/evidence_highlight.dart';
 import 'package:odin_app/features/hotel/evidence_view.dart';
 import 'package:odin_app/features/hotel/feature_summary.dart';
@@ -118,6 +119,7 @@ class _FeatureBlockState extends State<FeatureBlock> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(parts.join(' · '), style: Theme.of(context).textTheme.bodySmall),
           ),
+        TrustLabel(view: v),
         EvidenceList(view: v),
         ?widget.actions?.call(v),
       ],
@@ -182,7 +184,7 @@ class _Trailing extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         Text(s.text, style: style, textAlign: TextAlign.end),
-        if (s.kind != RowKind.unknown) ...[
+        if (s.kind != RowKind.unknown && s.confidence > 0) ...[
           const SizedBox(width: 8),
           ConfidenceBar(s.confidence, width: 32),
         ],

@@ -4,21 +4,21 @@
 # Порог для нечисловых значений не задаётся фразой, поэтому в ожидании стоит default из catalog/features/*.yaml.
 cases:
   - {id: qu01, kind: basic, query: 'тихий номер с видом на море',
-     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+     must: [{feature_code: quiet_room, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
   - {id: qu02, kind: basic, query: 'хочу закат из окна',
      must: [{feature_code: sunset_view, op: eq, value: true}]}
   - {id: qu03, kind: typo, query: 'тихий нумер с видом на мроe',
-     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+     must: [{feature_code: quiet_room, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
   - {id: qu04, kind: typo, query: 'отель рядом с пляжем где можно с собакай',
      must: [{feature_code: walk_to_beach, op: lte, value: 15}, {feature_code: pets_allowed, op: eq, value: true}]}
   - {id: qu05, kind: translit, query: 'tikhiy nomer s vidom na more',
-     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
+     must: [{feature_code: quiet_room, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true}]}
   - {id: qu06, kind: translit, query: 'zakat iz okna i bassein',
      must: [{feature_code: sunset_view, op: eq, value: true}, {feature_code: pool, op: eq, value: true}]}
   - {id: qu07, kind: mixed_ru_en, query: 'pet friendly отель недалеко от моря',
      must: [{feature_code: pets_allowed, op: eq, value: true}, {feature_code: walk_to_beach, op: lte, value: 15}]}
   - {id: qu08, kind: mixed_ru_en, query: 'quiet room с sea view и завтраком',
-     must: [{feature_code: quiet_side, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true},
+     must: [{feature_code: quiet_room, op: eq, value: true}, {feature_code: sea_view, op: eq, value: true},
             {feature_code: breakfast, op: eq, value: true}]}
   - {id: qu09, kind: negation, query: 'не на шумной улице',
      must: [{feature_code: quiet_side, op: eq, value: true}]}

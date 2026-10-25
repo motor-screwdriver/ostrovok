@@ -84,3 +84,19 @@ website, document_sha256; observation сохраняет также claim_valida
 передаются research_status и research_active на основании очереди/вопросов/сохранённых фактов.
 Семантическая модерация Catalog API возвращает 422 без задач. Существующие обязательные поля
 и статусы MatchStatus/PendingFeature не изменены. Генерируемые JSON Schema обновлены.
+
+
+## PoC: strict search and independent hotelier checks (2026-10-25)
+Lead: SearchRequest limit defaults to 15, maximum 15. SearchResponse/ReelsResponse
+adds optional needs_verification (SearchResult[], max 15); results contains only
+confirmed must groups. Evidence stays an open JSON object: verification holds
+status, reason, checked_at, claim, sources and technical_errors. No new storage.
+
+
+## Partial ranking and hotelier attestation (2026-10-25)
+Condition.hard defaults to false; only explicit hard constraints filter ordinary searches.
+SearchResult/Reel add matched_count, total_conditions, independently_verified_count.
+FeatureValue status enum stays unchanged; details.verification_status distinguishes independently_verified,
+hotelier_attested, unknown and conflict. Hotelier-attested confidence remains independently zero;
+attestation_confidence comes from existing trust/freshness separately. needs_verification is reserved
+for zero matches or an unresolved hard filter. No database migration.

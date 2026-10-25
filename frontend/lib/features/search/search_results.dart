@@ -155,7 +155,7 @@ class _ListState extends ConsumerState<_List> {
         ),
       ];
     }
-    if (r.results.isEmpty && !hasPending) {
+    if (r.results.isEmpty && (r.needsVerification?.isEmpty ?? true) && !hasPending) {
       return const [EmptyView(title: 'Ничего не нашлось', text: 'Уберите одно из условий')];
     }
     return [
@@ -164,6 +164,11 @@ class _ListState extends ConsumerState<_List> {
         const EmptyView(
           title: 'Нужно исследовать новый признак',
           text: 'Добавьте признак, чтобы проверить его у выбранных отелей. Данных пока нет.',
+        ),
+      if (r.results.isEmpty)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text('Подтверждённых совпадений: 0'),
         ),
       for (final (i, x) in r.results.indexed) ...[
         ResultCard(
@@ -175,6 +180,27 @@ class _ListState extends ConsumerState<_List> {
         ),
         const SizedBox(height: 12),
       ],
+      if (r.needsVerification?.isNotEmpty ?? false) ..._unknownResults(r),
     ];
   }
+
+  List<Widget> _unknownResults(SearchResponse r) => [
+    Text(
+      'Требуют проверки: ${r.needsVerification!.length}',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    const Text(
+      'Недостаточно данных для основной выдачи. Эти отели показаны отдельно и не отмечены на карте.',
+    ),
+    const SizedBox(height: 12),
+    for (final (i, x) in r.needsVerification!.indexed) ...[
+      ResultCard(
+        result: x,
+        index: i + 1,
+        showUnit: r.parsed.unitFilter != null,
+        unmappedCount: r.parsed.unmapped.length,
+      ),
+      const SizedBox(height: 12),
+    ],
+  ];
 }

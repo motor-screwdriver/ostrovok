@@ -1,6 +1,8 @@
 """Запросы актуализации: устаревшие значения, unknown к перепроверке, новые версии источников."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from odin_common.db import tables as t
 from sqlalchemy import and_, func, insert, or_, select, text, update
@@ -92,3 +94,36 @@ async def outdated_by_source(c: AsyncConnection) -> list[tuple[str, str, str]]:
     rows = (await c.execute(q, {"sources": watched_sources(versions)})).all()
     latest = [(r[0], r[1], r[2], r[3]) for r in rows]
     return outdated(latest, versions)
+
+
+async def record_verification(conn: AsyncConnection, observation_id: uuid.UUID, proof: dict[str, Any]) -> None:
+    from sqlalchemy import bindparam  # noqa: PLC0415
+    from sqlalchemy.dialects.postgresql import JSONB  # noqa: PLC0415
+
+    await conn.execute(
+        update(t.observations)
+        .where(t.observations.c.id == observation_id)
+        .values(evidence=t.observations.c.evidence.op("||")(bindparam("proof", type_=JSONB))),
+        {"proof": {"verification": proof}},
+    )
+
+
+def observation_row(row: Any) -> Any:
+    from odin_agents.domain.fold import Obs  # noqa: PLC0415
+
+    evidence = row.evidence or {}
+    compatible = (
+        evidence["feature_spec_version"] == row.spec_version
+        if "feature_spec_version" in evidence
+        else row.observed_at >= row.spec_updated_at
+    )
+    return Obs(
+        str(row.id),
+        row.value,
+        row.source,
+        row.method,
+        row.confidence,
+        row.observed_at,
+        row.details,
+        {**evidence, "spec_compatible": compatible},
+    )

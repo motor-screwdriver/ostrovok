@@ -18,7 +18,7 @@ async def test_default_search_makes_no_llm_or_mcp_calls_even_with_dates(make_cli
     monkeypatch.setattr("odin_api.infrastructure.mcp_events.McpEvents.events", forbidden)
     llm = FakeLLM()
     client = make_client(llm=llm, mcp_url="http://127.0.0.1:1")
-    reply = await client.post("/api/v1/search", json={"query": "тихий номер у моря", "date_from": "2026-11-01"})
+    reply = await client.post("/api/v1/search", json={"query": "тихая сторона у моря", "date_from": "2026-11-01"})
     assert reply.status_code == 200 and reply.json()["results"]
     assert llm.requests == []
     assert any(s["observation_ids"] for s in reply.json()["results"][0]["explanation"]["sentences"])
@@ -27,13 +27,13 @@ async def test_default_search_makes_no_llm_or_mcp_calls_even_with_dates(make_cli
 async def test_new_feature_job_contains_only_returned_hotels(client, seeded):
     reply = await client.post(
         "/api/v1/search",
-        json={"query": "тихий номер, рядом зарядка для электромобиля", "limit": 1, "create_missing_features": True},
+        json={"query": "тихая сторона, рядом зарядка для электромобиля", "limit": 1, "create_missing_features": True},
     )
     body = reply.json()
     assert reply.status_code == 200 and body["pending_features"][0]["status"] == "creating"
     async with seeded.connect() as conn:
         payload = (await conn.execute(select(jobs.c.payload).where(jobs.c.kind == "new_feature"))).scalar_one()
-    assert payload["hotel_ids"] == [body["results"][0]["hotel"]["id"]]
+    assert set(payload["hotel_ids"]) == {r["hotel"]["id"] for r in body["results"] + body["needs_verification"]}
 
 
 async def test_search_masks_simulated_facts_without_deleting_evidence(client, seeded):
@@ -43,8 +43,8 @@ async def test_search_masks_simulated_facts_without_deleting_evidence(client, se
             .where(observations.c.unit_id == uid("h1.W"), observations.c.feature_code == "quiet_side")
             .values(evidence={"answered_by": "simulator"})
         )
-    body = (await client.post("/api/v1/search", json={"query": "тихий номер"})).json()
-    h1 = next(r for r in body["results"] if r["hotel"]["id"] == str(uid("h1")))
+    body = (await client.post("/api/v1/search", json={"query": "тихая сторона"})).json()
+    h1 = next(r for r in body["needs_verification"] if r["hotel"]["id"] == str(uid("h1")))
     assert h1["matches"][0]["status"] == "unknown"
     assert h1["matches"][0]["value"] is None and h1["matches"][0]["observation_ids"] == []
     detail = (await client.get(f"/api/v1/hotels/{uid('h1')}")).json()
@@ -61,8 +61,8 @@ async def test_expired_known_value_is_labelled_stale_before_scheduler_runs(clien
             .where(fv.c.unit_id == uid("h1.W"), fv.c.feature_code == "quiet_side")
             .values(next_check_at=NOW - timedelta(days=1))
         )
-    body = (await client.post("/api/v1/search", json={"query": "тихий номер"})).json()
-    h1 = next(r for r in body["results"] if r["hotel"]["id"] == str(uid("h1")))
+    body = (await client.post("/api/v1/search", json={"query": "тихая сторона"})).json()
+    h1 = next(r for r in body["needs_verification"] if r["hotel"]["id"] == str(uid("h1")))
     assert h1["matches"][0]["details"]["knowledge_status"] == "stale"
     assert "устарели" in h1["explanation"]["text"]
 

@@ -121,5 +121,3 @@ lib/src/model/unit.dart
 lib/src/model/unit_filter.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/reel_test.dart
-test/reels_response_test.dart

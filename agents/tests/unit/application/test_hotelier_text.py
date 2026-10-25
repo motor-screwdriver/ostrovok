@@ -84,8 +84,8 @@ async def test_parse_reply_llm_wrong_field_set_is_retried_then_dead_letter() -> 
 async def test_parse_reply_llm_non_boolean_value_is_rejected() -> None:
     llm = FakeLLM({"hotelier_parse": reply(allowed="возможно")})
 
-    with pytest.raises(DeadLetter):
-        await parse_reply(llm, PETS, "q", "возможно", Budget(llm_attempts=1))
+    result = await parse_reply(llm, PETS, "q", "возможно", Budget(llm_attempts=1))
+    assert result["understood"] is False and llm.requests == []
 
 
 async def test_parse_reply_llm_unavailable_falls_back_to_rules() -> None:

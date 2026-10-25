@@ -18,7 +18,6 @@ const _short = {
   'wifi_speed': 'Wi-Fi',
   'ev_charging_nearby': 'зарядка',
   'pool': 'бассейн',
-  'breakfast': 'завтрак',
   'rooftop': 'крыша',
 };
 
@@ -29,12 +28,12 @@ const _rank = {
   MatchStatus.mismatch: 0,
 };
 
-/// По одному совпадению на признак: лучший статус побеждает (два условия «с собакой» + «до 10 кг» — одно).
+/// По одному совпадению на признак: все ограничения должны выполняться (два условия «с собакой» + «до 10 кг» — одно).
 List<FeatureMatch> distinctMatches(Iterable<FeatureMatch> all) {
   final best = <String, FeatureMatch>{};
   for (final m in all) {
     final old = best[m.featureCode];
-    if (old == null || _rank[_status(m)]! > _rank[_status(old)]!) best[m.featureCode] = m;
+    if (old == null || _rank[_status(m)]! < _rank[_status(old)]!) best[m.featureCode] = m;
   }
   return best.values.toList();
 }
@@ -126,19 +125,29 @@ class CardPills extends StatelessWidget {
 
 /// Квадрат «совпало условий» в духе рейтинга Островка.
 class ScoreBox extends StatelessWidget {
-  const ScoreBox({required this.matches, super.key, this.unmappedCount = 0});
+  const ScoreBox({
+    required this.matches,
+    super.key,
+    this.unmappedCount = 0,
+    this.matchedCount,
+    this.totalConditions,
+  });
 
   final List<FeatureMatch> matches;
   final int unmappedCount;
+  final int? matchedCount;
+  final int? totalConditions;
 
   @override
   Widget build(BuildContext context) {
-    final ok = matches.where((m) => _status(m) == MatchStatus.match).length;
+    final distinct = distinctMatches(matches);
+    final ok = matchedCount ?? distinct.where((m) => _status(m) == MatchStatus.match).length;
+    final total = totalConditions ?? distinct.length + unmappedCount;
     final bg = ok == 0 ? Palette.page : Palette.green;
     return Tooltip(
-      message: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
+      message: 'Совпадает $ok из $total условий',
       child: Semantics(
-        label: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
+        label: 'Совпадает $ok из $total условий',
         excludeSemantics: true,
         // Число без подписи непонятно («2/2» — что это?): под ним слово, как у оценок на агрегаторах.
         child: Container(
@@ -150,7 +159,7 @@ class ScoreBox extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                scoreText(matches, unmappedCount: unmappedCount),
+                '$ok/$total',
                 style: numeric(
                   size: 14,
                   weight: FontWeight.w700,

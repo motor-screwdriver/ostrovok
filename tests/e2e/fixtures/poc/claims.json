@@ -1,0 +1,766 @@
+{
+  "data_type": "synthetic",
+  "claims": [
+    {
+      "id": "C01",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false",
+      "source_value": 17
+    },
+    {
+      "id": "C02",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 17 минут пешком",
+      "claim_value": 17,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": 17
+    },
+    {
+      "id": "C03",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 15 минут пешком",
+      "claim_value": 15,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "rounding-boundary",
+      "source_value": 17
+    },
+    {
+      "id": "C04",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 14 минут пешком",
+      "claim_value": 14,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false",
+      "source_value": 17
+    },
+    {
+      "id": "C05",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут на машине",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "different-mode",
+      "source_value": 17
+    },
+    {
+      "id": "C06",
+      "feature_code": "walk_to_metro",
+      "text": "От вокзала до метро 5 минут",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "different-origin",
+      "source_value": 17
+    },
+    {
+      "id": "C07",
+      "feature_code": "walk_to_metro",
+      "text": "До станции «Другая» 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 17,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "different-target",
+      "source_value": 17
+    },
+    {
+      "id": "C08",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 5,
+            "distance_m": 1200,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot",
+            "stale_cache": true
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "stale",
+      "source_value": 5
+    },
+    {
+      "id": "C09",
+      "feature_code": "walk_to_beach",
+      "text": "До пляжа 200 метров",
+      "claim_value": 200,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 9,
+            "distance_m": 650,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false-distance",
+      "source_value": 9
+    },
+    {
+      "id": "C10",
+      "feature_code": "walk_to_beach",
+      "text": "До пляжа 200 метров",
+      "claim_value": 200,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 3,
+            "distance_m": 220,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "distance-tolerance",
+      "source_value": 3
+    },
+    {
+      "id": "C11",
+      "feature_code": "walk_to_beach",
+      "text": "До пляжа 200 метров по прямой",
+      "claim_value": 200,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 9,
+            "distance_m": 650,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "different-metric",
+      "source_value": 9
+    },
+    {
+      "id": "C12",
+      "feature_code": "walk_to_beach",
+      "text": "До пляжа 10 минут пешком",
+      "claim_value": 10,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 12,
+            "distance_m": 900,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": 12
+    },
+    {
+      "id": "C13",
+      "feature_code": "walk_to_beach",
+      "text": "До пляжа 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "result": {
+            "minutes": 20,
+            "distance_m": 1500,
+            "target_name": "Synthetic Station"
+          },
+          "source": "graphhopper",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "profile": "foot"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false",
+      "source_value": 20
+    },
+    {
+      "id": "C14",
+      "feature_code": "quiet_side",
+      "text": "Да, ночью на этой стороне тихо",
+      "claim_value": true,
+      "responses": {
+        "noise.facade_noise": {
+          "result": {
+            "quiet": true,
+            "db": 43,
+            "distance_m": 2
+          },
+          "source": "bcn_noise_map",
+          "method": "official_dataset",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "period": "ln",
+            "layer": "total"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": true
+    },
+    {
+      "id": "C15",
+      "feature_code": "quiet_side",
+      "text": "Да, ночью на этой стороне тихо",
+      "claim_value": true,
+      "responses": {
+        "noise.facade_noise": {
+          "result": {
+            "quiet": false,
+            "db": 68,
+            "distance_m": 2
+          },
+          "source": "bcn_noise_map",
+          "method": "official_dataset",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "period": "ln",
+            "layer": "total"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false",
+      "source_value": false
+    },
+    {
+      "id": "C16",
+      "feature_code": "quiet_side",
+      "text": "В номере тихо при закрытых окнах",
+      "claim_value": true,
+      "responses": {
+        "noise.facade_noise": {
+          "result": {
+            "quiet": false,
+            "db": 68,
+            "distance_m": 2
+          },
+          "source": "bcn_noise_map",
+          "method": "official_dataset",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "period": "ln",
+            "layer": "total"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "indoor-outdoor",
+      "source_value": false
+    },
+    {
+      "id": "C17",
+      "feature_code": "quiet_side",
+      "text": "Да, у нас тихо",
+      "claim_value": true,
+      "responses": {},
+      "expected": "insufficient_evidence",
+      "kind": "airport-proximity-only",
+      "source_value": null
+    },
+    {
+      "id": "C18",
+      "feature_code": "quiet_side",
+      "text": "Да, у нас тихо",
+      "claim_value": true,
+      "responses": {
+        "noise.facade_noise": {
+          "result": {
+            "quiet": false,
+            "nearest_airport_m": 500
+          },
+          "source": "osm",
+          "method": "geo_compute",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {}
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "proxy-only",
+      "source_value": false
+    },
+    {
+      "id": "C19",
+      "feature_code": "parking",
+      "text": "Да, есть парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": true
+    },
+    {
+      "id": "C20",
+      "feature_code": "parking",
+      "text": "Нет, парковки нет",
+      "claim_value": false,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "no"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true-negative",
+      "source_value": false
+    },
+    {
+      "id": "C21",
+      "feature_code": "parking",
+      "text": "Да, есть парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "no"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "false",
+      "source_value": false
+    },
+    {
+      "id": "C22",
+      "feature_code": "parking",
+      "text": "Да, есть бесплатная парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes",
+              "parking:fee": "no"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": true
+    },
+    {
+      "id": "C23",
+      "feature_code": "parking",
+      "text": "Да, есть бесплатная парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes",
+              "parking:fee": "yes"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "partially-true",
+      "source_value": true
+    },
+    {
+      "id": "C24",
+      "feature_code": "parking",
+      "text": "Да, есть собственная парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes",
+              "parking:ownership": "public"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "conflict",
+      "kind": "partially-true",
+      "source_value": true
+    },
+    {
+      "id": "C25",
+      "feature_code": "parking",
+      "text": "Да, есть собственная бесплатная парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes",
+              "parking:fee": "no",
+              "parking:ownership": "private"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "confirmed",
+      "kind": "true",
+      "source_value": true
+    },
+    {
+      "id": "C26",
+      "feature_code": "parking",
+      "text": "Да, есть собственная бесплатная парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes",
+              "parking:fee": "no"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "missing-ownership",
+      "source_value": true
+    },
+    {
+      "id": "C27",
+      "feature_code": "parking",
+      "text": "Да, есть парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {},
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": true,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "missing-tags",
+      "source_value": null
+    },
+    {
+      "id": "C28",
+      "feature_code": "parking",
+      "text": "Да, есть парковка",
+      "claim_value": true,
+      "responses": {
+        "knowledge.hotel_tags": {
+          "result": {
+            "tags": {
+              "parking": "yes"
+            },
+            "osm_id": "node/synthetic"
+          },
+          "source": "osm",
+          "method": "osm_tag",
+          "source_version": "synthetic-2026-10-25",
+          "evidence": {
+            "identity_verified": false,
+            "url": "https://example.invalid/synthetic-osm"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "other-hotel",
+      "source_value": true
+    },
+    {
+      "id": "C29",
+      "feature_code": "breakfast",
+      "text": "Да, завтрак есть",
+      "claim_value": true,
+      "responses": {},
+      "expected": "insufficient_evidence",
+      "kind": "self-reported-only",
+      "source_value": null
+    },
+    {
+      "id": "C30",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "error": {
+            "code": "source_unavailable",
+            "message": "HTTP 403"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "technical-error",
+      "source_value": null
+    },
+    {
+      "id": "C31",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "error": {
+            "code": "source_unavailable",
+            "message": "HTTP 410"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "technical-error",
+      "source_value": null
+    },
+    {
+      "id": "C32",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "error": {
+            "code": "source_unavailable",
+            "message": "Gemini quota HTTP 429"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "technical-error",
+      "source_value": null
+    },
+    {
+      "id": "C33",
+      "feature_code": "walk_to_metro",
+      "text": "До метро 5 минут пешком",
+      "claim_value": 5,
+      "responses": {
+        "route.walk_route": {
+          "error": {
+            "code": "source_unavailable",
+            "message": "connection refused"
+          }
+        }
+      },
+      "expected": "insufficient_evidence",
+      "kind": "technical-error",
+      "source_value": null
+    }
+  ]
+}

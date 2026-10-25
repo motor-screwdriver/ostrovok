@@ -44,7 +44,9 @@ async def test_answer_is_validated_by_feature_schema_and_keeps_original_evidence
         assert await count(engine, t.observations) == 0
     else:
         value = await value_row(engine, units["hotel"], "breakfast")
-        assert value.value is expected and value.status == "known"
+        assert value.value is expected and value.status == "unknown"
+        assert value.details["verification_status"] == "hotelier_attested"
         async with engine.connect() as conn:
             obs = (await conn.execute(select(t.observations))).one()
-        assert obs.evidence["quote"] == answer
+        assert obs.value is expected and obs.evidence["quote"] == answer
+        assert obs.evidence["verification"]["status"] == "insufficient_evidence"

@@ -34,3 +34,10 @@ run:
 
 migrate:
 	$(UV) python -m odin_api.migrate
+
+.PHONY: eval-poc demo-poc
+eval-poc: ## Offline synthetic PoC metrics, no main DB or Gemini
+	$(UV) python ../scripts/evaluate_poc.py
+
+demo-poc: ## Three offline synthetic demonstrations
+	$(UV) python ../scripts/demo_poc.py

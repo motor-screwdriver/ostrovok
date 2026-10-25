@@ -105,6 +105,8 @@ def _weak_sentence(f: Fact) -> str:
         reason = f"{trip_phrase(f.details.get('trip_months')) or 'в эти даты'} — не сезон"
     elif f.status == "mismatch":
         reason = f"{_shown(f)} — не то, что просили"
+    elif f.details.get("knowledge_status") == "stale":
+        reason = "данные устарели, требуется перепроверка"
     else:
         reason = "данных пока недостаточно"
     return f"Не дотягивает: {f.title.lower()} — {reason}" + (f" ({f.unit_label})" if f.unit_label else "") + "."

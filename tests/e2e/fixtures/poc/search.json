@@ -1,0 +1,3223 @@
+{
+  "data_type": "synthetic",
+  "rubric": {
+    "0": "known must/location violation",
+    "1": "must evidence unknown",
+    "2": "all must confirmed; nice incomplete",
+    "3": "all must and nice confirmed"
+  },
+  "hotels": [
+    {
+      "id": "S00",
+      "name": "Synthetic Hotel 00",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": true,
+        "pool": true,
+        "walk_to_metro": 3,
+        "walk_to_beach": 4,
+        "wifi_speed": 15
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 300
+        }
+      }
+    },
+    {
+      "id": "S01",
+      "name": "Synthetic Hotel 01",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 5,
+        "walk_to_beach": 7,
+        "wifi_speed": 20
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 525
+        }
+      }
+    },
+    {
+      "id": "S02",
+      "name": "Synthetic Hotel 02",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 7,
+        "walk_to_beach": 10,
+        "wifi_speed": 25
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 750
+        }
+      }
+    },
+    {
+      "id": "S03",
+      "name": "Synthetic Hotel 03",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 9,
+        "walk_to_beach": 13,
+        "wifi_speed": 30
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 975
+        }
+      }
+    },
+    {
+      "id": "S04",
+      "name": "Synthetic Hotel 04",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 11,
+        "walk_to_beach": 16,
+        "wifi_speed": 35
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1200
+        }
+      }
+    },
+    {
+      "id": "S05",
+      "name": "Synthetic Hotel 05",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": true,
+        "walk_to_metro": 13,
+        "walk_to_beach": 19,
+        "wifi_speed": 40
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1425
+        }
+      }
+    },
+    {
+      "id": "S06",
+      "name": "Synthetic Hotel 06",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 15,
+        "walk_to_beach": 22,
+        "wifi_speed": 45
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1650
+        }
+      }
+    },
+    {
+      "id": "S07",
+      "name": "Synthetic Hotel 07",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 17,
+        "walk_to_beach": 25,
+        "wifi_speed": 50
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1875
+        }
+      }
+    },
+    {
+      "id": "S08",
+      "name": "Synthetic Hotel 08",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 19,
+        "walk_to_beach": 28,
+        "wifi_speed": 55
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 2100
+        }
+      }
+    },
+    {
+      "id": "S09",
+      "name": "Synthetic Hotel 09",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 3,
+        "walk_to_beach": 31,
+        "wifi_speed": 60
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 2325
+        }
+      }
+    },
+    {
+      "id": "S10",
+      "name": "Synthetic Hotel 10",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": true,
+        "walk_to_metro": 5,
+        "walk_to_beach": 4,
+        "wifi_speed": 65
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 300
+        }
+      }
+    },
+    {
+      "id": "S11",
+      "name": "Synthetic Hotel 11",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 7,
+        "walk_to_beach": 7,
+        "wifi_speed": 70
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 525
+        }
+      }
+    },
+    {
+      "id": "S12",
+      "name": "Synthetic Hotel 12",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 9,
+        "walk_to_beach": 10,
+        "wifi_speed": 75
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 750
+        }
+      }
+    },
+    {
+      "id": "S13",
+      "name": "Synthetic Hotel 13",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 11,
+        "walk_to_beach": 13,
+        "wifi_speed": 80
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 975
+        }
+      }
+    },
+    {
+      "id": "S14",
+      "name": "Synthetic Hotel 14",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 13,
+        "walk_to_beach": 16,
+        "wifi_speed": 85
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1200
+        }
+      }
+    },
+    {
+      "id": "S15",
+      "name": "Synthetic Hotel 15",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": true,
+        "walk_to_metro": 15,
+        "walk_to_beach": 19,
+        "wifi_speed": 90
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1425
+        }
+      }
+    },
+    {
+      "id": "S16",
+      "name": "Synthetic Hotel 16",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 17,
+        "walk_to_beach": 22,
+        "wifi_speed": 95
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1650
+        }
+      }
+    },
+    {
+      "id": "S17",
+      "name": "Synthetic Hotel 17",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 19,
+        "walk_to_beach": 25,
+        "wifi_speed": 100
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 1875
+        }
+      }
+    },
+    {
+      "id": "S18",
+      "name": "Synthetic Hotel 18",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 3,
+        "walk_to_beach": 28,
+        "wifi_speed": 105
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 2100
+        }
+      }
+    },
+    {
+      "id": "S19",
+      "name": "Synthetic Hotel 19",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 5,
+        "walk_to_beach": 31,
+        "wifi_speed": 110
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 2325
+        }
+      }
+    },
+    {
+      "id": "S20",
+      "name": "Synthetic Hotel 20",
+      "district": "d:01",
+      "facts": {
+        "breakfast": false,
+        "parking": false,
+        "pool": true,
+        "walk_to_metro": 7,
+        "walk_to_beach": 4,
+        "wifi_speed": 115
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 300
+        }
+      }
+    },
+    {
+      "id": "S21",
+      "name": "Synthetic Hotel 21",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": true,
+        "pool": false,
+        "walk_to_metro": 9,
+        "walk_to_beach": 7,
+        "wifi_speed": 120
+      },
+      "unknown": [
+        "parking"
+      ],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 525
+        }
+      }
+    },
+    {
+      "id": "S22",
+      "name": "Synthetic Hotel 22",
+      "district": "d:01",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 11,
+        "walk_to_beach": 10,
+        "wifi_speed": 125
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 750
+        }
+      }
+    },
+    {
+      "id": "S23",
+      "name": "Synthetic Hotel 23",
+      "district": "d:06",
+      "facts": {
+        "breakfast": true,
+        "parking": false,
+        "pool": false,
+        "walk_to_metro": 13,
+        "walk_to_beach": 13,
+        "wifi_speed": 130
+      },
+      "unknown": [],
+      "details": {
+        "walk_to_beach": {
+          "distance_m": 975
+        }
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "Q01",
+      "text": "С завтраком",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 3,
+        "S06": 3,
+        "S07": 3,
+        "S08": 0,
+        "S09": 3,
+        "S10": 3,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 3,
+        "S15": 3,
+        "S16": 0,
+        "S17": 3,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": false,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": false,
+        "S15": false,
+        "S16": true,
+        "S17": false,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q02",
+      "text": "С парковкой",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 3,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 1,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 1,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": false,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q03",
+      "text": "Без бассейна",
+      "must": [
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 3,
+        "S05": 0,
+        "S06": 3,
+        "S07": 3,
+        "S08": 3,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 3,
+        "S13": 3,
+        "S14": 3,
+        "S15": 0,
+        "S16": 3,
+        "S17": 3,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": false,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": false,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": false,
+        "S15": true,
+        "S16": false,
+        "S17": false,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q04",
+      "text": "С завтраком и парковкой",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 3,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q05",
+      "text": "С парковкой и без бассейна",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ],
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 3,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 1,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 1,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": false,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q06",
+      "text": "С завтраком и без бассейна",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 3,
+        "S07": 3,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 3,
+        "S15": 0,
+        "S16": 0,
+        "S17": 3,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": false,
+        "S15": true,
+        "S16": true,
+        "S17": false,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q07",
+      "text": "С завтраком, желательно рядом с пляжем",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_beach",
+          "lte",
+          15
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 2,
+        "S06": 2,
+        "S07": 2,
+        "S08": 0,
+        "S09": 2,
+        "S10": 3,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 2,
+        "S15": 2,
+        "S16": 0,
+        "S17": 2,
+        "S18": 2,
+        "S19": 2,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": false,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": false,
+        "S15": false,
+        "S16": true,
+        "S17": false,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q08",
+      "text": "С парковкой, желательно рядом с метро",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_metro",
+          "lte",
+          7
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 2,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 1,
+        "S13": 0,
+        "S14": 0,
+        "S15": 2,
+        "S16": 1,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": false,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q09",
+      "text": "Без бассейна, желательно с завтраком",
+      "must": [
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 2,
+        "S05": 0,
+        "S06": 3,
+        "S07": 3,
+        "S08": 2,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 2,
+        "S13": 3,
+        "S14": 3,
+        "S15": 0,
+        "S16": 2,
+        "S17": 3,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": false,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": false,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": false,
+        "S15": true,
+        "S16": false,
+        "S17": false,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q10",
+      "text": "До метро 5 минут",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          5
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 3,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q11",
+      "text": "До метро 10 минут",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 3,
+        "S11": 3,
+        "S12": 3,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 3,
+        "S20": 3,
+        "S21": 3,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": false,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q12",
+      "text": "До метро 15 минут",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          15
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 3,
+        "S05": 3,
+        "S06": 3,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 3,
+        "S11": 3,
+        "S12": 3,
+        "S13": 3,
+        "S14": 3,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 3,
+        "S20": 3,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": false,
+        "S05": false,
+        "S06": false,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": false,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": false,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q13",
+      "text": "До пляжа 10 минут",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 3,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 3,
+        "S12": 3,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 3,
+        "S21": 3,
+        "S22": 3,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": false,
+        "S22": false,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q14",
+      "text": "До пляжа 20 минут",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          20
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 3,
+        "S05": 3,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 3,
+        "S12": 3,
+        "S13": 3,
+        "S14": 3,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 3,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": false,
+        "S05": false,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": false,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q15",
+      "text": "До пляжа 5 минут",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          5
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 3,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q16",
+      "text": "До пляжа 200 метров",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          200,
+          "distance_m"
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q17",
+      "text": "До пляжа 1000 метров",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          1000,
+          "distance_m"
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 3,
+        "S12": 3,
+        "S13": 3,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 3,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q18",
+      "text": "С завтраком и до метро 7 минут",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "walk_to_metro",
+          "lte",
+          7
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 3,
+        "S11": 3,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q19",
+      "text": "С парковкой и до метро 10 минут",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ],
+        [
+          "walk_to_metro",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 1,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q20",
+      "text": "Без бассейна и до пляжа 15 минут",
+      "must": [
+        [
+          "pool",
+          "eq",
+          false
+        ],
+        [
+          "walk_to_beach",
+          "lte",
+          15
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 3,
+        "S12": 3,
+        "S13": 3,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 3,
+        "S22": 3,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": false,
+        "S12": false,
+        "S13": false,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": false,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q21",
+      "text": "С завтраком и парковкой, желательно рядом с пляжем",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_beach",
+          "lte",
+          15
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 2,
+        "S07": 1,
+        "S08": 0,
+        "S09": 2,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 2,
+        "S16": 0,
+        "S17": 0,
+        "S18": 2,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q22",
+      "text": "С завтраком и парковкой, желательно рядом с метро",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_metro",
+          "lte",
+          7
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 2,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 2,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": false,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q23",
+      "text": "С завтраком в Грасии",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 3,
+        "S04": 0,
+        "S05": 3,
+        "S06": 0,
+        "S07": 3,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 3,
+        "S18": 0,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": false,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": false,
+        "S18": true,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q24",
+      "text": "С парковкой в Грасии",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q25",
+      "text": "Без бассейна в Грасии",
+      "must": [
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 3,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 3,
+        "S18": 0,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": false,
+        "S18": true,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q26",
+      "text": "До метро 10 минут в Грасии",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 3,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q27",
+      "text": "До пляжа 15 минут в Грасии",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          15
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 3,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 3
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q28",
+      "text": "С завтраком и парковкой в Грасии",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q29",
+      "text": "С завтраком в Грасии, желательно рядом с метро",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_metro",
+          "lte",
+          7
+        ]
+      ],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 2,
+        "S04": 0,
+        "S05": 2,
+        "S06": 0,
+        "S07": 2,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 2,
+        "S14": 0,
+        "S15": 2,
+        "S16": 0,
+        "S17": 2,
+        "S18": 0,
+        "S19": 3,
+        "S20": 0,
+        "S21": 2,
+        "S22": 0,
+        "S23": 2
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": false,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": false,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": false,
+        "S18": true,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": false
+      }
+    },
+    {
+      "id": "Q30",
+      "text": "С завтраком и до пляжа 10 минут в Грасии",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "walk_to_beach",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 3,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": false,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q31",
+      "text": "С бассейном",
+      "must": [
+        [
+          "pool",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 3,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 3,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": false,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q32",
+      "text": "С бассейном и завтраком",
+      "must": [
+        [
+          "pool",
+          "eq",
+          true
+        ],
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 3,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": false,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q33",
+      "text": "С бассейном и парковкой",
+      "must": [
+        [
+          "pool",
+          "eq",
+          true
+        ],
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 3,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": false,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q34",
+      "text": "До метро 1 минут",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          1
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q35",
+      "text": "С парковкой и до пляжа 5 минут",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ],
+        [
+          "walk_to_beach",
+          "lte",
+          5
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 0,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": true,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q36",
+      "text": "Без бассейна и до метро 5 минут",
+      "must": [
+        [
+          "pool",
+          "eq",
+          false
+        ],
+        [
+          "walk_to_metro",
+          "lte",
+          5
+        ]
+      ],
+      "nice": [],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 3,
+        "S20": 0,
+        "S21": 0,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": true,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q37",
+      "text": "До пляжа 10 минут, желательно с завтраком",
+      "must": [
+        [
+          "walk_to_beach",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 2,
+        "S01": 3,
+        "S02": 3,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 3,
+        "S11": 3,
+        "S12": 2,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 2,
+        "S21": 3,
+        "S22": 3,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": true,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": true,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": false,
+        "S21": false,
+        "S22": false,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q38",
+      "text": "До метро 10 минут, желательно с парковкой",
+      "must": [
+        [
+          "walk_to_metro",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [
+        [
+          "parking",
+          "eq",
+          true
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 3,
+        "S01": 2,
+        "S02": 2,
+        "S03": 2,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 2,
+        "S11": 2,
+        "S12": 2,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 3,
+        "S19": 2,
+        "S20": 2,
+        "S21": 2,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": false,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": false,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": false,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q39",
+      "text": "С завтраком и до метро 10 минут, желательно рядом с пляжем",
+      "must": [
+        [
+          "breakfast",
+          "eq",
+          true
+        ],
+        [
+          "walk_to_metro",
+          "lte",
+          10
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_beach",
+          "lte",
+          15
+        ]
+      ],
+      "location": null,
+      "qrels": {
+        "S00": 0,
+        "S01": 3,
+        "S02": 3,
+        "S03": 3,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 2,
+        "S10": 3,
+        "S11": 3,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 2,
+        "S19": 2,
+        "S20": 0,
+        "S21": 3,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": false,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": true,
+        "S08": true,
+        "S09": false,
+        "S10": false,
+        "S11": false,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": false,
+        "S19": false,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    },
+    {
+      "id": "Q40",
+      "text": "С парковкой и без бассейна в Грасии, желательно рядом с метро",
+      "must": [
+        [
+          "parking",
+          "eq",
+          true
+        ],
+        [
+          "pool",
+          "eq",
+          false
+        ]
+      ],
+      "nice": [
+        [
+          "walk_to_metro",
+          "lte",
+          7
+        ]
+      ],
+      "location": "d:06",
+      "qrels": {
+        "S00": 0,
+        "S01": 1,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 1,
+        "S08": 0,
+        "S09": 3,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0,
+        "S13": 0,
+        "S14": 0,
+        "S15": 0,
+        "S16": 0,
+        "S17": 0,
+        "S18": 0,
+        "S19": 0,
+        "S20": 0,
+        "S21": 1,
+        "S22": 0,
+        "S23": 0
+      },
+      "must_violations": {
+        "S00": true,
+        "S01": false,
+        "S02": true,
+        "S03": false,
+        "S04": true,
+        "S05": true,
+        "S06": true,
+        "S07": false,
+        "S08": true,
+        "S09": false,
+        "S10": true,
+        "S11": true,
+        "S12": true,
+        "S13": true,
+        "S14": true,
+        "S15": true,
+        "S16": true,
+        "S17": true,
+        "S18": true,
+        "S19": true,
+        "S20": true,
+        "S21": false,
+        "S22": true,
+        "S23": true
+      }
+    }
+  ]
+}

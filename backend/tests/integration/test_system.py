@@ -52,7 +52,9 @@ async def test_status_live_mode_without_key_reports_effective_replay(make_client
 
 
 async def test_metrics_expose_search_and_http_counters(client):
-    await client.post("/api/v1/search", json={"query": "тихий номер, ледяной каток", "create_missing_features": False})
+    await client.post(
+        "/api/v1/search", json={"query": "тихая сторона, ледяной каток", "create_missing_features": False}
+    )
 
     text = (await client.get("/metrics")).text
 

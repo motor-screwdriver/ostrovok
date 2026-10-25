@@ -82,6 +82,7 @@ Class | Method | HTTP request | Description
 [*HotelsApi*](doc/HotelsApi.md) | [**listHotels**](doc/HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
 [*HotelsApi*](doc/HotelsApi.md) | [**listObservations**](doc/HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 [*SearchApi*](doc/SearchApi.md) | [**listLocations**](doc/SearchApi.md#listlocations) | **GET** /api/v1/locations | Районы и кварталы региона (enum для Query Understanding)
+[*SearchApi*](doc/SearchApi.md) | [**refreshSearch**](doc/SearchApi.md#refreshsearch) | **GET** /api/v1/search/{query_id} | Обновление выдачи в течение 10 минут без QU, MCP и постановки задач
 [*SearchApi*](doc/SearchApi.md) | [**search**](doc/SearchApi.md#search) | **POST** /api/v1/search | Поиск свободным текстом
 [*SearchApi*](doc/SearchApi.md) | [**searchReels**](doc/SearchApi.md#searchreels) | **POST** /api/v1/search/reels | Выдача для ленты (рилсов)
 [*SystemApi*](doc/SystemApi.md) | [**getHealth**](doc/SystemApi.md#gethealth) | **GET** /health | Состояние сервиса и зависимостей

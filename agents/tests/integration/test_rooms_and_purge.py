@@ -104,7 +104,7 @@ async def test_conflict_on_feature_without_own_question_asks_generic_question(en
     await answer(app, str(q.id), "На самом деле 6 этажей.", "hotelier")
 
     v = await value_row(engine, units["hotel"], "floors")
-    assert (v.value, v.status) == (6, "known")
+    assert (v.value, v.status) == (6, "conflict")
 
 
 async def test_conflict_question_closed_when_conflict_resolves_without_answer(engine, clock) -> None:

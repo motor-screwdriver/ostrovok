@@ -144,11 +144,17 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Reel)]),
           () => ListBuilder<Reel>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SearchResult)]),
+          () => ListBuilder<SearchResult>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(PendingFeature)]),
           () => ListBuilder<PendingFeature>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SearchResult)]),
+          () => ListBuilder<SearchResult>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(SearchResult)]),
           () => ListBuilder<SearchResult>())

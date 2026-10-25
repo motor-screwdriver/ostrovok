@@ -14,7 +14,7 @@ final reelsProvider = FutureProvider<ReelsResponse?>((ref) async {
         searchRequest: SearchRequest(
           (b) => b
             ..query = query
-            ..limit = 10,
+            ..limit = 15,
         ),
       );
   return r.data;

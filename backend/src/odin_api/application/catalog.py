@@ -11,6 +11,7 @@ from odin_api.application.ports import CatalogStore, Json
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import Ranked
 from odin_api.domain.qu_rules import parse_rules
+from odin_api.domain.query_safety import unsafe_query
 
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 EXISTING = "existing-"
@@ -38,7 +39,7 @@ class CatalogService:
 
     async def request_feature(self, text: str, hotel_ids: list[str] | None = None) -> Json:
         """Признак уже есть (по коду или синонимам) → reused; иначе задача `new_feature` в очереди."""
-        if not safe_feature_text(text):
+        if unsafe_query(text) or not safe_feature_text(text):
             raise InvalidInput("Назовите конкретное допустимое удобство отеля")
         entries = [to_entry(code, spec) for code, spec in await self.store.specs()]
         for e in entries:
@@ -121,7 +122,7 @@ class CatalogService:
         """Only concrete safe requests may be proposed; creation requires confirmation."""
         out = []
         for text in texts[:3]:
-            if not safe_feature_text(text) or len(normalize_text(text)) < 3:
+            if unsafe_query(text) or not safe_feature_text(text) or len(normalize_text(text)) < 3:
                 continue
             request_id = request_id_for(text)
             existing = await self.store.request_job(request_id) if not create else None

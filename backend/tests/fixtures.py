@@ -156,6 +156,7 @@ async def _conflict(conn: Any) -> None:
         {"value": True, "source": "osm", "method": "osm_tag", "confidence": 0.5, "observation_id": str(first)},
         {"value": False, "source": "hotelier", "method": "hotelier", "confidence": 0.6, "observation_id": str(second)},
     ]}  # fmt: skip
+    await conn.execute(observations.update().where(observations.c.id == first).values(value=True))
     await conn.execute(
         fv.update().where(fv.c.unit_id == uid(CONFLICT_UNIT), fv.c.feature_code == CONFLICT_FEATURE)
         .values(has_conflict=True, conflict=conflict, observation_ids=[first, second])

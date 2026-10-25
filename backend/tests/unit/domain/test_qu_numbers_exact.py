@@ -53,7 +53,7 @@ def test_parse_rules_citation_text_of_plain_condition_is_the_matched_phrase(cata
 
 
 def test_parse_rules_with_after_linking_word_stays_in_one_fragment(catalog, districts) -> None:
-    parsed = parse_rules("тихий номер с рядом парк", catalog, districts)
+    parsed = parse_rules("тихая сторона с рядом парк", catalog, districts)
 
     assert parsed.unmapped == ["с рядом парк"]
 
