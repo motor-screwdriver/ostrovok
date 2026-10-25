@@ -26,13 +26,13 @@ class _FeatureCatalogState extends ConsumerState<FeatureCatalog> {
   Widget build(BuildContext context) => ref
       .watch(catalogProvider)
       .when(
-        loading: () => const Skeleton(lines: 3, label: 'Загружаем каталог'),
+        loading: () => const Skeleton(lines: 3, label: 'Загружаем условия'),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(catalogProvider)),
         data: (list) => list.isEmpty
             ? const EmptyView(
                 icon: Icons.category_outlined,
-                title: 'Каталог пуст',
-                text: 'Признаки появятся после загрузки данных',
+                title: 'Условий пока нет',
+                text: 'Условия появятся после загрузки данных',
               )
             : _panel(context, list),
       );
@@ -50,7 +50,7 @@ class _FeatureCatalogState extends ConsumerState<FeatureCatalog> {
           TextField(
             onChanged: (v) => setState(() => _query = v),
             decoration: const InputDecoration(
-              hintText: 'Найти признак',
+              hintText: 'Найти условие',
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),

@@ -136,7 +136,7 @@ class _Groups extends StatelessWidget {
       return const EmptyView(
         icon: Icons.info_outline_rounded,
         title: 'Данных пока нет',
-        text: 'Признаки ещё считаются',
+        text: 'Данные ещё собираются',
       );
     }
     final byGroup = <String, List<FeatureValueView>>{};

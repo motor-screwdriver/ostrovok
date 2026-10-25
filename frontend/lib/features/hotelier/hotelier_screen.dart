@@ -61,7 +61,7 @@ class _Cabinet extends ConsumerWidget {
               TabBar(
                 tabs: [
                   _tab('Вопросы', questions?.where(_isOpen).length),
-                  _tab('Конфликты', facts?.where((f) => f.hasConflict).length),
+                  _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
                   const Tab(text: 'Данные'),
                 ],
               ),
@@ -138,7 +138,7 @@ class _QuestionsTab extends ConsumerWidget {
             ? const EmptyView(
                 icon: Icons.task_alt_rounded,
                 title: 'Вопросов нет',
-                text: 'Агенту пока всё понятно',
+                text: 'Всё нужное уже известно',
               )
             : ListView(padding: const EdgeInsets.all(16), children: questionWidgets(list)),
       );

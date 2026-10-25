@@ -43,14 +43,14 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - ./data/demo:/demo:ro
-    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U odin -d odin"], interval: 5s, timeout: 3s, retries: 60}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U odin -d odin"], interval: 5s, timeout: 3s, retries: 60, start_period: 120s, start_interval: 1s}
     mem_limit: 2g
 
   redis:
     profiles: [core]
     image: redis:7-alpine
     restart: unless-stopped
-    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20}
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20, start_period: 120s, start_interval: 1s}
     mem_limit: 256m
 
   migrate:
@@ -71,7 +71,7 @@ services:
     image: odin/backend:dev
     command: ["python", "-m", "odin_api"]
     ports: ["${BIND_ADDR:-127.0.0.1}:8000:8000"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"], interval: 10s, timeout: 5s, retries: 30}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"], interval: 10s, timeout: 5s, retries: 30, start_period: 120s, start_interval: 1s}
     mem_limit: 768m
 
   worker:
@@ -80,7 +80,7 @@ services:
     build: {context: ., dockerfile: infra/docker/python.Dockerfile, args: {MODULE: agents}}
     image: odin/agents:dev
     command: ["python", "-m", "odin_agents"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:9101/health"], interval: 10s, timeout: 5s, retries: 30}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9101/health', timeout=4)"], interval: 10s, timeout: 5s, retries: 30, start_period: 120s, start_interval: 1s}
     mem_limit: 768m
 
   mcp-tools:
@@ -90,7 +90,7 @@ services:
     image: odin/mcp:dev
     command: ["python", "-m", "odin_mcp"]
     ports: ["${BIND_ADDR:-127.0.0.1}:8100:8100"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8100/health"], interval: 10s, timeout: 5s, retries: 30}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health', timeout=4)"], interval: 10s, timeout: 5s, retries: 30, start_period: 120s, start_interval: 1s}
     mem_limit: 1g
 
   graphhopper:
@@ -103,9 +103,9 @@ services:
     volumes:
       - ./infra/graphhopper:/config:ro
       - ./data/demo/osm:/osm:ro
-      - ./data/demo/graphhopper/skadi:/skadi:ro
+      - ./data/demo/graphhopper:/prebuilt:ro   # skadi/ (высоты) и graph-cache.tar.gz (готовый граф)
       - gh-data:/gh
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8989/health"], interval: 10s, timeout: 5s, retries: 60, start_period: 30s}
+    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8989/health"], interval: 10s, timeout: 5s, retries: 60, start_period: 300s, start_interval: 2s}
     mem_limit: 2500m
 
   tiles:
@@ -116,7 +116,7 @@ services:
     volumes:
       - ./infra/tiles/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./data/demo/tiles:/data/tiles:ro
-    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/health"], interval: 10s, timeout: 3s, retries: 10}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/health"], interval: 10s, timeout: 3s, retries: 10, start_period: 120s, start_interval: 1s}
     mem_limit: 128m
 
   basemap:   # растровая подложка из того же PMTiles (стиль Protomaps light, подписи по-русски) — офлайн, без ключей
@@ -128,7 +128,7 @@ services:
     volumes:
       - ./infra/tiles/tileserver:/config:ro
       - ./data/demo/tiles:/data/tiles:ro
-    healthcheck: {test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 10s, timeout: 5s, retries: 20}
+    healthcheck: {test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 10s, timeout: 5s, retries: 20, start_period: 120s, start_interval: 1s}
     mem_limit: 1g
 
   web:
@@ -139,15 +139,16 @@ services:
     ports: ["${BIND_ADDR:-127.0.0.1}:8080:80"]
     depends_on: [api, tiles, basemap]
     volumes: [web-cache:/var/cache/nginx]   # дисковый кэш тайлов, фото и GET-ответов API переживает пересборку образа
-    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"], interval: 10s, timeout: 3s, retries: 10}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"], interval: 10s, timeout: 3s, retries: 10, start_period: 120s, start_interval: 1s}
     mem_limit: 128m
 
   docs:
     profiles: [core]
-    build: {context: ./docs}
+    image: nginx:1.27-alpine   # статика docs/build: бандл или сборка (make docs-site), без node в образе
+    volumes: ["./docs/build:/usr/share/nginx/html:ro"]
     restart: unless-stopped
     ports: ["${BIND_ADDR:-127.0.0.1}:8081:80"]
-    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"], interval: 10s, timeout: 3s, retries: 10}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"], interval: 10s, timeout: 3s, retries: 10, start_period: 120s, start_interval: 1s}
     mem_limit: 128m
 
   eval-metrics:   # отдаёт data/labels/*.prom (метрики качества против разметки) как /metrics
@@ -156,7 +157,7 @@ services:
     restart: unless-stopped
     command: ["--collector.disable-defaults", "--collector.textfile", "--collector.textfile.directory=/labels"]
     volumes: ["./data/labels:/labels:ro"]
-    healthcheck: {test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9100/metrics"], interval: 10s, timeout: 3s, retries: 10}
+    healthcheck: {test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9100/metrics"], interval: 10s, timeout: 3s, retries: 10, start_period: 120s, start_interval: 1s}
     mem_limit: 64m
 
   prometheus:
@@ -165,7 +166,7 @@ services:
     restart: unless-stopped
     ports: ["${BIND_ADDR:-127.0.0.1}:9090:9090"]
     volumes: ["./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
-    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"], interval: 10s, timeout: 3s, retries: 10}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"], interval: 10s, timeout: 3s, retries: 10, start_period: 120s, start_interval: 1s}
     mem_limit: 512m
 
   grafana:
@@ -183,7 +184,7 @@ services:
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"], interval: 10s, timeout: 3s, retries: 20}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"], interval: 10s, timeout: 3s, retries: 20, start_period: 120s, start_interval: 1s}
     mem_limit: 384m
 
   otp:   # профиль full: граф строится при старте (2-5 мин, ~2 ГБ). Сначала infra/otp/fetch-gtfs.sh
@@ -207,7 +208,7 @@ services:
     profiles: [e2e]
     image: redis:7-alpine
     restart: unless-stopped
-    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20}
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20, start_period: 120s, start_interval: 1s}
     mem_limit: 256m
 
   e2e-db:
@@ -237,7 +238,7 @@ services:
     image: odin/backend:dev
     command: ["python", "-m", "odin_api"]
     ports: ["${BIND_ADDR:-127.0.0.1}:18000:8000"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"], interval: 5s, timeout: 5s, retries: 60}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"], interval: 5s, timeout: 5s, retries: 60, start_period: 120s, start_interval: 1s}
     mem_limit: 768m
 
   worker-e2e:
@@ -245,7 +246,7 @@ services:
     build: {context: ., dockerfile: infra/docker/python.Dockerfile, args: {MODULE: agents}}
     image: odin/agents:dev
     command: ["python", "-m", "odin_agents"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:9101/health"], interval: 5s, timeout: 5s, retries: 60}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9101/health', timeout=4)"], interval: 5s, timeout: 5s, retries: 60, start_period: 120s, start_interval: 1s}
     mem_limit: 768m
 
   mcp-tools-e2e:
@@ -253,7 +254,7 @@ services:
     build: {context: ., dockerfile: infra/docker/python.Dockerfile, args: {MODULE: mcp_tools}}
     image: odin/mcp:dev
     command: ["python", "-m", "odin_mcp"]
-    healthcheck: {test: ["CMD", "curl", "-fsS", "http://localhost:8100/health"], interval: 5s, timeout: 5s, retries: 60}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health', timeout=4)"], interval: 5s, timeout: 5s, retries: 60, start_period: 120s, start_interval: 1s}
     mem_limit: 1g
 
 volumes:

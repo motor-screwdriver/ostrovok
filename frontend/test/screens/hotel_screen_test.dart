@@ -60,7 +60,7 @@ void _evidence() {
   ) async {
     await pumpApp(tester, location: '/hotel/$_id');
 
-    expect(find.textContaining('Модель поверхности (DSM)'), findsNothing);
+    expect(find.textContaining('Модель высот зданий'), findsNothing);
     await tester.ensureVisible(find.text('Вид на море'));
     await tester.tap(find.text('Вид на море'));
     await tester.pumpAndSettle();
@@ -68,8 +68,8 @@ void _evidence() {
     await tester.tap(find.text('юго-восточный фасад').first);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Модель поверхности (DSM)'), findsOneWidget);
-    expect(find.byTooltip('гео-расчёт'), findsOneWidget);
+    expect(find.textContaining('Модель высот зданий'), findsOneWidget);
+    expect(find.byTooltip('расчёт по карте'), findsOneWidget);
     expect(find.textContaining('20.10.2026'), findsOneWidget);
     // Параметры спрятаны, пока не нажали «Параметры расчёта».
     expect(find.text('rays'), findsNothing);
@@ -111,7 +111,7 @@ void _part2() {
     expect(find.text('расходятся'), findsWidgets);
     // Строка конфликта раскрыта сама: оба источника на виду.
     expect(find.textContaining('Реестр туризма Каталонии 4★'), findsOneWidget);
-    expect(find.textContaining('OSM 3★'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap 3★'), findsOneWidget);
   });
 
   testWidgets('test_hotel_screen_not_found_shows_plain_error', (tester) async {
@@ -143,7 +143,7 @@ void _part3() {
     );
 
     expect(find.text('Данных пока нет'), findsOneWidget);
-    expect(find.text('Признаки ещё считаются'), findsOneWidget);
+    expect(find.text('Данные ещё собираются'), findsOneWidget);
     expect(find.text('Стороны здания'), findsNothing);
   });
 }

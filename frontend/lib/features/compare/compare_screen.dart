@@ -82,14 +82,14 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
             return const EmptyView(
               icon: Icons.inventory_2_outlined,
               title: 'Сравнивать нечего',
-              text: 'У выбранных отелей нет общих признаков',
+              text: 'У выбранных отелей нет общих характеристик',
             );
           }
           if (rows.isEmpty) {
             return const EmptyView(
               icon: Icons.done_all_rounded,
               title: 'Различий нет',
-              text: 'Отели совпадают по всем признакам',
+              text: 'Отели совпадают по всем характеристикам',
             );
           }
           return CompareTable(hotels: r.hotels.toList(), rows: rows);

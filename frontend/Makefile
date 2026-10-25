@@ -12,6 +12,7 @@ test:
 # --no-web-resources-cdn: CanvasKit и шрифты с нашего сервера, а не с gstatic.com (меньше внешних зависимостей).
 build-web:
 	flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/
+	../infra/bundle.sh hash web > build/web/.src-hash  # из каких исходников собрано (make web, make bundle)
 
 # Android-эмулятор видит хост как 10.0.2.2; приложение ходит в шлюз (nginx web :8080): /api, /basemap, /media.
 ANDROID_API ?= http://10.0.2.2:8080

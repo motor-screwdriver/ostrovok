@@ -8,7 +8,8 @@
 - `make gen` перегенерирует `content/_generated/` из данных репозитория (нужен `npm ci`, делается сам).
 - `make build` (gen + `docusaurus build`) собирает сайт в `build/`. Ошибки в ссылках и якорях роняют сборку.
 - `make start` запускает dev-сервер. `make diagrams` проверяет все `_diagrams/*.mmd` через mermaid-cli (нужен Chrome).
-- `docker build docs` даёт nginx со статикой на порту 80. Контекст сборки это `docs/`, поэтому `content/_generated/`
+- После правок `docs/` — `make bundle` из корня и коммит `infra/bundles/docs.*` (сервис docs раздаёт готовую сборку).
+- `docker build --target site -o docs/build docs` собирает сайт без node на хосте. Контекст сборки это `docs/`, поэтому `content/_generated/`
   должен лежать в репозитории актуальным: после правок каталога, контрактов или источников выполните `make -C docs gen`.
 
 ## Что генерируется

@@ -26,7 +26,14 @@
   сравнение) — 5 с + stale при падении api. Заголовок `X-Cache` (MISS/HIT/STALE) показывает, откуда ответ.
   `infra/warm.sh` (`make warm`, вызывается из `make prod`) прогревает фото и тайлы z11–15 @2x: ~1100 адресов, ~1,5 мин.
 - `check-data.sh` — `make check-data`: файлы `data/demo` из Git LFS не указатели. `smoke.sh` — `make smoke`: 5 примеров-чипов через `/api/v1/search`.
-- docs — собирается `docs/Dockerfile` (контекст `docs/`).
+- docs — nginx со статикой `docs/build` (том). `make docs-site`: свежая сборка → бандл → `npm` → `docker build --target site -o docs/build docs`.
+- Бандлы (`infra/bundle.sh`, `infra/bundles/*.tar.gz` в LFS): готовые сборки web и docs с хэшем содержимого исходников.
+  `make web`/`make docs-site` распаковывают бандл, только если хэш совпал (иначе собирают). После правок `frontend/` или
+  `docs/` — `make bundle` и коммит бандла вместе с ними, иначе чистый `make demo` будет собирать Flutter в Docker (минуты).
+- GraphHopper: готовый граф `data/demo/graphhopper/graph-cache.tar.gz` (LFS) с отпечатком PBF+конфиг+версия; не совпал —
+  импорт при старте. Сменили PBF или `infra/graphhopper/config.yml` — `make gh-graph` после импорта.
+- Python-образы: общий cache mount uv на все модули, healthcheck на python (curl в образах нет). Healthcheck'и с
+  `start_interval: 1s`: `--wait` и `depends_on: service_healthy` не ждут по 10 с на каждом звене.
 - `caddy/Caddyfile` + `docker-compose.prod.yml` — прод-надстройка для `make prod`: Caddy единственный
   публичный вход (:80/:443, авто-HTTPS Let's Encrypt для `DOMAIN` из `.env`), rest-сервисы остаются на
   localhost и доступны через внутреннюю сеть (`reverse_proxy web:80`). `make prod` поднимает минимальный

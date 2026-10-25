@@ -102,7 +102,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
       return EmptyView(
         icon: Icons.help_outline_rounded,
         title: 'Не поняли запрос',
-        text: 'Назовите вид, тишину, пляж — или добавьте признак',
+        text: 'Назовите вид, тишину, пляж или добавьте своё условие',
         action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
       );
     }
@@ -132,7 +132,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           ),
           Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
           if (!_swiped && n > 1)
-            Positioned(top: 56, left: 0, right: 0, child: Center(child: SwipeHint(more: n - 1))),
+            Positioned(top: 70, left: 0, right: 0, child: Center(child: SwipeHint(more: n - 1))),
           if (wide && _detailsOpen) Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
           // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
           const Positioned(left: 0, right: 0, bottom: 0, child: CompareTray(autoHide: Duration(seconds: 2))),

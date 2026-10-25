@@ -22,6 +22,8 @@
   кэш flutter_map. Новые картинки грузить только через `NetImage`, не `Image.network`.
 
 ## Команды
+**После правок frontend — `make bundle` из корня и коммит `infra/bundles/web.*`**: жюри поднимает стек из чистого клона,
+и без свежего бандла Flutter соберётся в Docker (минуты). `make -C frontend build-web` пишет хэш исходников в `build/web/.src-hash`.
 `make lint` (format + analyze + check_size), `make test`, `make build-web`, `make gen-api`.
 Web для compose: `make build-web` -> `WEB_DIST=frontend/build/web` (образ `infra/web`, он же проксирует /api, /tiles).
 Без бэкенда: `make fixtures` (сервер на фикстурах, :8001) и `--dart-define=API_BASE_URL=http://localhost:8001`.

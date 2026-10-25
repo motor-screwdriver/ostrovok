@@ -169,10 +169,10 @@ void _facts2() {
 void _facts3() {
   testWidgets('test_hotelier_conflicts_tab_lists_sources', (tester) async {
     await pumpApp(tester, location: _cabinet);
-    await _openTab(tester, 'Конфликты');
+    await _openTab(tester, 'Расхождения');
 
     expect(find.text('Звёздность'), findsOneWidget);
-    expect(find.text('OSM'), findsOneWidget);
+    expect(find.text('OpenStreetMap'), findsOneWidget);
     expect(find.text('Реестр туризма Каталонии'), findsOneWidget);
   });
 
@@ -182,9 +182,9 @@ void _facts3() {
       location: _cabinet,
       routes: {'GET /api/v1/hotelier/:id/facts': const Reply(<Object>[])},
     );
-    await _openTab(tester, 'Конфликты');
+    await _openTab(tester, 'Расхождения');
 
-    expect(find.text('Конфликтов нет'), findsOneWidget);
+    expect(find.text('Расхождений нет'), findsOneWidget);
   });
 }
 

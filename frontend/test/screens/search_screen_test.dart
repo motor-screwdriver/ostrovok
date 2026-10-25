@@ -112,7 +112,7 @@ void _part3() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Считаем новый признак'), findsOneWidget);
+    expect(find.text('Считаем новое условие'), findsOneWidget);
     expect(find.text('158 из 412'), findsOneWidget);
     await disposeApp(tester);
   });
@@ -147,9 +147,9 @@ void _part5() {
     );
     await _search(tester, 'с джакузи');
 
-    expect(find.text('«с джакузи» нет в каталоге'), findsOneWidget);
-    expect(find.byTooltip('Добавить признак'), findsOneWidget);
-    expect(find.text('Считаем новый признак'), findsNothing);
+    expect(find.text('«с джакузи» пока не умеем искать'), findsOneWidget);
+    expect(find.byTooltip('Добавить условие'), findsOneWidget);
+    expect(find.text('Считаем новое условие'), findsNothing);
   });
 }
 

@@ -212,10 +212,11 @@ class _ReelMediaState extends State<ReelMedia> {
     ),
   );
 
+  // ниже панели «назад / Список·Лента» (она лежит поверх кадра, 8 + 44 px)
   Widget _progress() => Positioned(
     left: 12,
     right: 12,
-    top: 10,
+    top: 60,
     child: Row(
       children: [
         for (var i = 0; i < widget.photos.length; i++)
@@ -239,7 +240,7 @@ class _ReelMediaState extends State<ReelMedia> {
     final credit = [m.author, m.license].nonNulls.join(' · ');
     return Positioned(
       left: 12,
-      top: 22,
+      top: 70,
       child: Tooltip(
         message: credit.isEmpty ? m.source_ : credit,
         child: Container(

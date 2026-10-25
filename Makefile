@@ -7,7 +7,7 @@ PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
 PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web caddy
 PYTHON := libs/pycommon/.venv/bin/python
 
-.PHONY: help warm demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
+.PHONY: help warm bundle docs-site gh-graph demo demo-full up down clean logs dev-db dev-db-down contracts lint test test-unit test-int \
         test-contract test-e2e e2e-down test-mut eval data frontend-lint frontend-test docs web check-data smoke \
         prod prod-down prod-logs
 
@@ -21,22 +21,30 @@ WEB_TARGET = $$(test -f frontend/build/web/index.html && echo prebuilt || echo b
 check-data: ## Проверить, что демо-данные из Git LFS скачаны (не указатели)
 	@bash infra/check-data.sh
 
-web: ## Сборка Flutter web локально, если есть flutter и сборка отсутствует или старее исходников (иначе соберёт образ web)
-	@command -v flutter >/dev/null || exit 0; \
-	  if ! test -f frontend/build/web/index.html || test -n "$$(find frontend/lib frontend/web frontend/pubspec.yaml -newer frontend/build/web/index.html 2>/dev/null | head -1)"; then \
-	    $(MAKE) -C frontend build-web; fi
+web: ## Статика Flutter web: свежая сборка -> бандл infra/bundles (секунды) -> локальный flutter -> сборка в образе web
+	@infra/bundle.sh fresh web || infra/bundle.sh unpack web || \
+	  if command -v flutter >/dev/null; then $(MAKE) -C frontend build-web; \
+	  else rm -rf frontend/build/web; echo "web: бандл не от текущих исходников, flutter нет — Flutter соберётся в образе (долго)"; fi
+
+docs-site: ## Статика документации для сервиса docs: свежая -> бандл -> npm -> сборка в Docker
+	@infra/bundle.sh fresh docs || infra/bundle.sh unpack docs || \
+	  { if command -v npm >/dev/null; then $(MAKE) -C docs build; else docker build -q --target site -o docs/build docs; fi \
+	    && infra/bundle.sh hash docs > docs/build/.src-hash; }
+
+bundle: web docs-site ## Обновить бандлы web и docs (коммитить вместе с правками frontend/ и docs/)
+	@infra/bundle.sh pack web && infra/bundle.sh pack docs
 
 smoke: ## Смоук-поиск по примерам из чипов (заодно прогрев метрик Grafana)
 	@bash infra/smoke.sh
 
-demo: check-data web ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
+demo: check-data web docs-site ## Поднять всё с демо-данными (без сети и ключей), затем смоук-поиск
 	@test -f .env || cp .env.example .env
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core up -d --build --wait
 	@$(MAKE) --no-print-directory smoke
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
 
-demo-full: check-data web ## То же + OpenTripPlanner
+demo-full: check-data web docs-site ## То же + OpenTripPlanner
 	@test -f .env || cp .env.example .env
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile full up -d --build --wait
 
@@ -52,6 +60,9 @@ prod: ## Деплой на сервер: собрать и поднять про
 
 warm: ## Прогреть кэш шлюза (фото отелей, тайлы региона) на локальном стеке
 	infra/warm.sh
+
+gh-graph: ## Упаковать граф GraphHopper в data/demo/graphhopper/graph-cache.tar.gz (после смены PBF или конфига)
+	$(COMPOSE) exec -T graphhopper sh -c 'cd /gh && tar -czf - ./stamp ./graph-cache' > data/demo/graphhopper/graph-cache.tar.gz
 
 prod-down: ## Остановить прод-стек (тома и БД сохраняются)
 	$(COMPOSE) $(PROD_FILES) --profile core down

@@ -144,7 +144,7 @@ class _ListState extends ConsumerState<_List> {
         EmptyView(
           icon: Icons.help_outline_rounded,
           title: 'Не поняли запрос',
-          text: 'Назовите вид, тишину, пляж — или добавьте признак',
+          text: 'Назовите вид, тишину, пляж или добавьте своё условие',
           action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
         ),
       ];

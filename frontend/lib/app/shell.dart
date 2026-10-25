@@ -6,7 +6,7 @@ import 'package:odin_app/features/status/status_indicator.dart';
 const _tabs = [
   ('/', 'Поиск', Icons.search_rounded),
   ('/hotelier', 'Отельеру', Icons.storefront_rounded),
-  ('/features/new', 'Новый признак', Icons.add_chart_rounded),
+  ('/features/new', 'Новое условие', Icons.add_chart_rounded),
 ];
 
 /// Верхняя панель (широкий экран) или нижняя навигация (узкий) + индикатор источников.
