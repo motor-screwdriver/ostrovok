@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from odin_common.llm.gateway import Tier
+from odin_common.llm.gemini_options import GEMINI_MODEL, gemini_options
 from odin_common.llm.groq_quota import GROQ_MODEL, GroqOptions
 from odin_common.llm.runtime import FREE_MODEL, OpenRouterOptions
 
@@ -27,6 +28,7 @@ class CommonSettings:
     explanation_mode: str = field(default_factory=lambda: _env("EXPLANATION_MODE", "facts"))
     llm_mode: str = field(default_factory=lambda: _env("LLM_MODE", "replay"))
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "openrouter"))
+    gemini_api_key: str | None = field(default_factory=lambda: os.environ.get("GEMINI_API_KEY") or None, repr=False)
     groq_api_key: str | None = field(default_factory=lambda: os.environ.get("GROQ_API_KEY") or None)
     openrouter_api_key: str | None = field(default_factory=lambda: os.environ.get("OPENROUTER_API_KEY") or None)
     anthropic_api_key: str | None = field(default_factory=lambda: os.environ.get("ANTHROPIC_API_KEY") or None)
@@ -40,12 +42,17 @@ class CommonSettings:
 
     @property
     def models(self) -> dict[Tier, str]:
-        default = GROQ_MODEL if self.llm_provider == "groq" else FREE_MODEL
+        default = {"gemini": GEMINI_MODEL, "groq": GROQ_MODEL}.get(self.llm_provider, FREE_MODEL)
         return {"smart": self.llm_model_smart or default, "fast": self.llm_model_fast or default}
 
     @property
     def llm_api_key(self) -> str | None:
-        keys = {"groq": self.groq_api_key, "openrouter": self.openrouter_api_key, "anthropic": self.anthropic_api_key}
+        keys = {
+            "gemini": self.gemini_api_key,
+            "groq": self.groq_api_key,
+            "openrouter": self.openrouter_api_key,
+            "anthropic": self.anthropic_api_key,
+        }
         if self.llm_provider not in keys:
             raise ValueError("неизвестный LLM_PROVIDER")
         return keys[self.llm_provider]
@@ -56,8 +63,11 @@ class CommonSettings:
 
     @property
     def llm_options(self) -> OpenRouterOptions:
+        if self.llm_provider == "gemini":
+            return gemini_options(self.database_url)
         defaults = GroqOptions() if self.llm_provider == "groq" else OpenRouterOptions()
         options = OpenRouterOptions(
+            shared_database_url=self.database_url if _env("LLM_SHARED_QUOTA", "1") == "1" else None,
             requests_per_minute=int(_env("LLM_REQUESTS_PER_MINUTE", str(defaults.requests_per_minute))),
             requests_per_day=int(_env("LLM_REQUESTS_PER_DAY", str(defaults.requests_per_day))),
             cache_ttl_s=float(_env("LLM_CACHE_TTL_SECONDS", "3600")),

@@ -16,6 +16,18 @@ class LLMUnavailable(Exception):
     """LLM недоступна (нет ключа, нет записи в кассете, ошибка API). Нужен фолбэк."""
 
 
+class LLMRefused(LLMUnavailable):
+    """Explicit provider safety refusal; never turn it into an authoring fallback."""
+
+
+class LLMDeferred(LLMUnavailable):
+    """Временный сбой или квота: worker повторяет с backoff, search использует фолбэк."""
+
+    def __init__(self, message: str, *, retry_after_s: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+
+
 @dataclass(frozen=True)
 class LLMRequest:
     purpose: str  # query_understanding | explanation | plan | extract | hotelier_parse | feature_author | ...

@@ -22,7 +22,7 @@ final mapBackendProvider = Provider<MapBackend>(
   (ref) => _backend == 'vector' ? MapBackend.vector : MapBackend.raster,
 );
 
-const _center = LatLng(41.3874, 2.1686); // Барселона
+const emptyMapCenter = LatLng(41.3874, 2.1686); // Барселона
 
 /// Карта выдачи: пронумерованные маркеры отелей, атрибуция OSM и источников.
 class HotelMap extends ConsumerStatefulWidget {
@@ -55,6 +55,9 @@ class _HotelMapState extends ConsumerState<HotelMap> {
   @override
   void didUpdateWidget(HotelMap old) {
     super.didUpdateWidget(old);
+    if (_ready && widget.hotels.isEmpty && old.hotels.isNotEmpty) {
+      _controller.move(emptyMapCenter, 13);
+    }
     final id = widget.focusedId;
     if (id == null || id == old.focusedId || !_ready) return;
     final h = widget.hotels.where((h) => h.id == id).firstOrNull;
@@ -72,7 +75,7 @@ class _HotelMapState extends ConsumerState<HotelMap> {
       child: FlutterMap(
         mapController: _controller,
         options: MapOptions(
-          initialCenter: _center,
+          initialCenter: emptyMapCenter,
           initialZoom: 13,
           initialCameraFit: points.length > 1
               ? CameraFit.coordinates(

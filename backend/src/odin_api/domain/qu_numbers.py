@@ -132,3 +132,15 @@ def apply_numbers(
             if entry.value_type != "boolean":
                 conditions[idx] = None  # явное расстояние заменяет умолчание «≤ 15 мин»
         consumed.update(num.positions)
+        consumed.update(_measure_label(tokens, num))
+
+
+def _measure_label(tokens: list[Token], number: NumberHit) -> list[int]:
+    labels = {
+        "kg": {"вес", "весом", "массой", "масса", "weight", "weighing"},
+        "m": {"расстояние", "расстоянием", "дистанция"},
+        "min": {"время", "длительность"},
+        "db": {"уровень", "громкость"},
+    }
+    start = min(number.positions)
+    return [start - 1] if start and tokens[start - 1].text in labels.get(number.unit, set()) else []

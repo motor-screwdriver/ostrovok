@@ -20,8 +20,8 @@ sequenceDiagram
     A->>C: created_by=agent, status=experimental
     A->>Q: fan_out
     Q->>O: fan_out
-    O->>Q: collect по каждому юниту hotel
-    loop каждый отель
+    O->>Q: collect для ограниченной выборки юнитов
+    loop выбранные отели, максимум 20 юнитов
         Q->>G: collect
         G->>T: filter: amenity=charging_station
         T-->>G: 340 м, source=osm, source_version
@@ -29,5 +29,5 @@ sequenceDiagram
         Q->>V: verify
     end
     U->>API: GET /api/v1/catalog/requests/{request_id}
-    API-->>U: ready, покрытие по региону
+    API-->>U: ready, покрытие ограниченной выборки
     U->>API: повторный поиск учитывает ev_charging_nearby

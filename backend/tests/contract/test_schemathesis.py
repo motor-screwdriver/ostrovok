@@ -71,5 +71,7 @@ def live_server(slice_catalog: Path) -> Iterator[str]:
 )
 def test_api_conforms_to_openapi_contract(case, live_server):
     # «2–3 РАЗНЫХ отеля» не выразить regex'ом: ids=A,A валиден по схеме, но backend честно отвечает 422
-    skip = [positive_data_acceptance] if case.operation.label == "GET /api/v1/compare" else None
+    # Semantic amenity moderation cannot be expressed by a JSON Schema regex.
+    semantic_validation = {"GET /api/v1/compare", "POST /api/v1/catalog/features"}
+    skip = [positive_data_acceptance] if case.operation.label in semantic_validation else None
     case.call_and_validate(base_url=live_server, excluded_checks=skip)

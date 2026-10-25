@@ -59,6 +59,8 @@ flowchart LR
     hotelier --> cabinet
     searchUI --> qu --> search --> explain
     search --> resolved
+    search -.->|"missing/new, асинхронно, ограниченный охват"| jobs
+    orch -->|"расписание TTL"| jobs
     searchUI --> hapi
     cabinet --> hapi
     hapi -->|"new_feature, hotelier_answer,<br/>fact_review"| jobs

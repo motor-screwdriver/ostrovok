@@ -29,6 +29,7 @@
 | `osm` | 0.75 |
 | `overture` | 0.65 |
 | `hotel_website` | 0.6 |
+| `hotel_website_quote` | 0.85 |
 | `hotel_website_keywords` | 0.55 |
 | `provided_text_keywords` | 0.55 |
 | `llm_composite` | 0.6 |

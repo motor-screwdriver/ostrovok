@@ -4,6 +4,7 @@
 # держать по сессии на сервер и воркер-корутину.
 """
 
+import asyncio
 import json
 from typing import Any
 
@@ -37,10 +38,15 @@ def _payload(result: Any) -> dict[str, Any]:
 
 
 class McpHttpClient:
-    def __init__(self, base_url: str, timeout_s: float = 30.0) -> None:
+    def __init__(self, base_url: str, timeout_s: float = 30.0, concurrency: int = 2) -> None:
         self.base, self.timeout_s = base_url.rstrip("/"), timeout_s
+        self.semaphore = asyncio.Semaphore(concurrency)
 
     async def call(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        async with self.semaphore:
+            return await self._call(tool, args)
+
+    async def _call(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
         server, _, name = tool.partition(".")
         try:
             async with Client(f"{self.base}/{server}/mcp", read_timeout_seconds=self.timeout_s) as client:

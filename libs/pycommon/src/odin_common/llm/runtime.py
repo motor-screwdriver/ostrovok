@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from odin_common.clock import Clock
-from odin_common.llm.types import LLMRequest, LLMResult, LLMUnavailable
+from odin_common.llm.types import LLMDeferred, LLMRequest, LLMResult
 
 GEMMA_MODEL = "google/gemma-4-26b-a4b-it:free"
 FREE_MODEL = "openrouter/free"
@@ -17,6 +17,7 @@ FREE_MODEL = "openrouter/free"
 
 @dataclass(frozen=True)
 class OpenRouterOptions:
+    shared_database_url: str | None = None
     requests_per_minute: int = 5
     requests_per_day: int = 15
     cache_ttl_s: float = 3600
@@ -59,9 +60,12 @@ class Runtime:
         while self.minute and self.minute[0] <= now - 60:
             self.minute.popleft()
         if now < self.blocked_until:
-            raise LLMUnavailable(f"{self.provider}: Retry-After ещё не истёк")
+            raise LLMDeferred(f"{self.provider}: Retry-After ещё не истёк", retry_after_s=self.blocked_until - now)
         if len(self.minute) >= self.options.requests_per_minute or self.daily >= self.options.requests_per_day:
-            raise LLMUnavailable(f"{self.provider}: локальный лимит запросов исчерпан")
+            raise LLMDeferred(
+                f"{self.provider}: локальный лимит запросов исчерпан",
+                retry_after_s=86400 if self.daily >= self.options.requests_per_day else 60,
+            )
         self.minute.append(now)
         self.daily += 1  # неудачные попытки и HTTP-retry тоже расходуют квоту
 

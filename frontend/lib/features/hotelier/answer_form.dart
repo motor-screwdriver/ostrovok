@@ -40,7 +40,7 @@ class _HotelierAnswerFormState extends ConsumerState<HotelierAnswerForm> {
 
   Widget _form(FeatureSpec spec) {
     final primary = spec.askHotelier?.valueField ?? 'value';
-    final fields = spec.askHotelier?.fields?.toMap() ?? {primary: spec.valueSchema.type.name};
+    final fields = {...?spec.askHotelier?.fields?.toMap(), primary: spec.valueSchema.type.name};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

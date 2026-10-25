@@ -50,3 +50,4 @@ class Ctx:
     rephrase_questions: bool = True
     adaptive_collection: bool = False
     enrichment_turns: int = 3
+    refresh_batch_size: int = 100

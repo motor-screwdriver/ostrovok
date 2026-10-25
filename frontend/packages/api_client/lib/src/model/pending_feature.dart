@@ -31,7 +31,7 @@ abstract class PendingFeature implements Built<PendingFeature, PendingFeatureBui
 
   @BuiltValueField(wireName: r'status')
   PendingFeatureStatusEnum get status;
-  // enum statusEnum {  proposed,  creating,  computing,  ready,  rejected,  };
+  // enum statusEnum {  proposed,  creating,  computing,  ready,  rejected,  failed,  };
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -192,6 +192,8 @@ class PendingFeatureStatusEnum extends EnumClass {
   static const PendingFeatureStatusEnum ready = _$pendingFeatureStatusEnum_ready;
   @BuiltValueEnumConst(wireName: r'rejected')
   static const PendingFeatureStatusEnum rejected = _$pendingFeatureStatusEnum_rejected;
+  @BuiltValueEnumConst(wireName: r'failed')
+  static const PendingFeatureStatusEnum failed = _$pendingFeatureStatusEnum_failed;
 
   static Serializer<PendingFeatureStatusEnum> get serializer => _$pendingFeatureStatusEnumSerializer;
 

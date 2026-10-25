@@ -2,6 +2,8 @@
 
 import json
 import random
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from sqlalchemy import text
@@ -16,15 +18,20 @@ CLAIM = text(
     "ORDER BY priority, id FOR UPDATE SKIP LOCKED LIMIT 1) "
     "RETURNING id, kind, payload, idempotency_key, attempts, max_attempts"
 )
-DONE = text("UPDATE jobs SET status='done', result=CAST(:r AS jsonb), locked_by=NULL, updated_at=now() WHERE id=:id")
+DONE = text(
+    "UPDATE jobs SET status='done', result=CAST(:r AS jsonb), locked_by=NULL, updated_at=now() "
+    "WHERE id=:id AND status='running' AND locked_by=:w AND attempts=:a"
+)
 FAIL = text(
     "UPDATE jobs SET status=:st, attempts=attempts+1, last_error=:e, locked_by=NULL, updated_at=now(), "
-    "run_after=now() + make_interval(secs => :s) WHERE id=:id"
+    "run_after=now() + make_interval(secs => :s) WHERE id=:id "
+    "AND status='running' AND locked_by=:w AND attempts=:a"
 )
 LEASE = text(
     "UPDATE jobs SET status = CASE WHEN attempts+1 >= max_attempts THEN 'dead' ELSE 'queued' END, "
     "attempts=attempts+1, last_error='lease expired', locked_by=NULL, updated_at=now() "
-    "WHERE status='running' AND locked_at < now() - make_interval(secs => :lease)"
+    "WHERE status='running' AND locked_at < now() - make_interval(secs => :lease) "
+    "AND pg_try_advisory_xact_lock(id)"
 )
 DEPTH = text("SELECT kind, status, count(*) FROM jobs GROUP BY kind, status")
 
@@ -38,16 +45,44 @@ class JobQueue:
             r = (await conn.execute(CLAIM, {"w": self.worker_id})).first()
         return None if r is None else Job(r.id, r.kind, r.payload, r.idempotency_key, r.attempts, r.max_attempts)
 
+    @asynccontextmanager
+    async def processing(self, job: Job) -> AsyncIterator[bool]:
+        # Session-lock удерживается весь handler, включая MCP; lease не переотдаёт живое задание.
+        async with self.engine.connect() as conn:
+            acquired = (await conn.execute(text("SELECT pg_try_advisory_lock(:id)"), {"id": job.id})).scalar()
+            try:
+                owned = (
+                    await conn.execute(
+                        text("SELECT 1 FROM jobs WHERE id=:id AND status='running' AND locked_by=:w AND attempts=:a"),
+                        {"id": job.id, "w": self.worker_id, "a": job.attempts},
+                    )
+                ).scalar()
+                yield bool(acquired and owned)
+            finally:
+                if acquired:
+                    await conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": job.id})
+
     async def done(self, job: Job, result: dict[str, Any]) -> None:
         async with self.engine.begin() as conn:
-            await conn.execute(DONE, {"id": job.id, "r": json.dumps(result, default=str, ensure_ascii=False)})
+            await conn.execute(
+                DONE,
+                {
+                    "id": job.id,
+                    "w": self.worker_id,
+                    "a": job.attempts,
+                    "r": json.dumps(result, default=str, ensure_ascii=False),
+                },
+            )
 
-    async def fail(self, job: Job, error: str, *, dead: bool = False) -> str:
+    async def fail(self, job: Job, error: str, *, dead: bool = False, retry_after_s: float | None = None) -> str:
         """attempts+1 и бэкофф; при исчерпании попыток (или dead=True) — dead-letter. → новый статус."""
         status = "dead" if dead or job.last_attempt else "queued"
-        delay = backoff_seconds(job.attempts + 1, random.random())
+        delay = max(backoff_seconds(job.attempts + 1, random.random()), retry_after_s or 0)
         async with self.engine.begin() as conn:
-            await conn.execute(FAIL, {"id": job.id, "st": status, "e": error[:2000], "s": delay})
+            await conn.execute(
+                FAIL,
+                {"id": job.id, "w": self.worker_id, "a": job.attempts, "st": status, "e": error[:2000], "s": delay},
+            )
         return status
 
     async def requeue_stale(self) -> int:

@@ -28,7 +28,6 @@ from odin_api.infrastructure.health import Probes
 from odin_api.infrastructure.hotel_repo import HotelRepo
 from odin_api.infrastructure.hotelier_repo import HotelierRepo
 from odin_api.infrastructure.mcp import HttpMcpProbe
-from odin_api.infrastructure.mcp_events import McpEvents
 from odin_api.infrastructure.search_repo import SearchRepo
 from odin_api.interface.app import build_app
 from odin_api.interface.container import Container
@@ -68,17 +67,15 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     )
     effective_mode = s.effective_llm_mode
     hotel_repo = HotelRepo(engine)
-    catalog = CatalogService(CatalogRepo(engine))
+    catalog = CatalogService(CatalogRepo(engine, clock))
     qu = _query(s, built, cache)  # type: ignore[arg-type]
-    events = McpEvents(s.mcp_url)
     explainer = _explainer(s, built)  # type: ignore[arg-type]
-    search = SearchService(SearchRepo(engine), hotel_repo, qu, explainer, catalog, events=events)
+    search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog)
     mcp = HttpMcpProbe(s.mcp_url)
 
     async def close() -> None:
         await cache.close()
         await mcp.client.aclose()
-        await events.client.aclose()
         await engine.dispose()
 
     return Container(

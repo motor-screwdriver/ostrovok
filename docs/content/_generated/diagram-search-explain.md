@@ -2,34 +2,25 @@
 
 ```mermaid
 sequenceDiagram
-    actor U as Юзер
-    participant A as POST /api/v1/search
-    participant Q as Query Understanding
-    participant L as LLM-шлюз
-    participant S as Поиск
-    participant D as feature_values
-    participant X as Объяснение
+    actor U as Пользователь
+    participant A as Search Agent (api)
+    participant D as PostgreSQL / PostGIS
+    participant Q as jobs
+    participant C as Collection Agent (worker)
+    participant M as MCP
 
-    U->>A: тихий номер с видом на закат недалеко от моря
-    A->>Q: текст, регион
-    Q->>L: текст + enum кодов каталога и районов, строгая схема (fast)
-    alt LLM ответила или нашлась в кассете
-        L-->>Q: must: sunset_view, nice: quiet_side, walk_to_beach lte 15
-    else LLMUnavailable
-        Q->>Q: правила по синонимам каталога (query.synonyms_ru)
+    U->>A: Запрос на естественном языке
+    A->>D: Каталог, районы, feature_values
+    D-->>A: Значения, статусы, confidence, evidence
+    Note over A,D: Правила и ранжирование детерминированы; MCP не вызывается
+    A->>A: Фильтрация, ранжирование, объяснение по observation_ids
+    opt Запрошено исследование недостающих характеристик
+        A->>Q: missing/new feature, первые 5 отелей, до 20 юнитов
     end
-    Q->>Q: отбросить неизвестные коды, остаток в unmapped
-    Q->>S: must, nice, location
-    S->>D: значения по юнитам hotel, facade, floor_band
-    D-->>S: значение, уверенность, статус, конфликт
-    S->>S: скоринг: совпадение x уверенность, штраф за unknown, nice мягко
-    S->>X: топ отелей, совпавшие и несовпавшие признаки с id наблюдений
-    X->>L: собрать текст только из переданных значений
-    L-->>X: закат из окон западной стороны с 5 этажа, апрель-август [obs]
-    X->>X: валидатор: каждая фраза ссылается на существующее наблюдение
-    alt ссылка битая или LLM недоступна
-        X->>X: шаблонное объяснение без LLM
-    end
-    X-->>U: выдача, объяснения, unmapped (предложить новый признак)
-    Note over X,L: LLM не добавляет фактов, только пересказывает значения с источниками
+    A-->>U: Результаты сразу, неизвестные значения обозначены
+    Q->>C: Атомарный захват задания
+    C->>M: Инструментальный запрос
+    M-->>C: Факт с источником и evidence
+    C->>D: Observations, verification, feature_values, next_check_at
+    Note over U,D: Следующий поиск использует обновлённую базу знаний
 ```

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from odin_common.website_evidence import same_website
+
 from odin_mcp.application.ports import Deps
 from odin_mcp.domain.model import ToolFailure
 from odin_mcp.domain.parse_knowledge import html_to_text, robots_allows
@@ -17,6 +19,8 @@ class HotelPage:
     text: str
     allowed: bool
     links: list[str]
+    requested_url: str = ""
+    origin_verified: bool = False
 
 
 def target(website: str | None, path: str | None) -> tuple[str, str]:
@@ -48,4 +52,6 @@ async def load_page(d: Deps, website: str | None, path: str | None = None) -> Ho
         return HotelPage(url, "", False, [])
     page = await d.sources.get_text("hotel_site", url, ttl_s=PAGE_TTL_S)
     html = str(page.data["text"])
-    return HotelPage(url, html_to_text(html), True, site_links(html, url))
+    final_url = str(page.data.get("url") or url)
+    verified = bool(page.data.get("url")) and same_website(final_url, website or "")
+    return HotelPage(final_url, html_to_text(html), True, site_links(html, final_url), url, verified)

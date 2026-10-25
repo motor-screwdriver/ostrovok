@@ -27,18 +27,28 @@ async def handle_fan_out(ctx: Ctx, job: Job) -> dict[str, Any]:
         spec = await repo.get_spec(code)
         if spec is None:
             raise DeadLetter(f"нет признака {code}")
-        target_unit_id = job.payload.get("unit_id")
-        if target_unit_id:
-            unit = await repo.get_unit(str(target_unit_id))
-            if unit is None or unit.level != unit_level(spec.level):
-                raise DeadLetter("Юнит не найден или его уровень не подходит признаку")
-            units = [unit.id]
-        else:
-            units = await repo.unit_ids(unit_level(spec.level))
+        units = await fanout_units(repo, spec, job.payload)
         created = 0
         for unit_id in units:
             created += await enqueue_collect(repo, unit_id, spec)
     return {"units": len(units), "collect_jobs": created}
+
+
+async def fanout_units(repo: Repo, spec: FeatureSpec, payload: dict[str, Any]) -> list[str]:
+    level = unit_level(spec.level)
+    target = payload.get("unit_id")
+    if target:
+        unit = await repo.get_unit(str(target))
+        if unit is None or unit.level != level:
+            raise DeadLetter("Юнит не найден или его уровень не подходит признаку")
+        return [unit.id]
+    limit = min(max(int(payload.get("limit", 20)), 1), 100)
+    if "hotel_ids" in payload:
+        found: list[str] = []
+        for hid in list(dict.fromkeys(payload["hotel_ids"]))[:5]:
+            found.extend(u.id for u in await repo.hotel_units(hid) if u.level == level)
+        return found[:limit]
+    return await repo.unit_ids(level, limit=limit)
 
 
 async def seed_all(ctx: Ctx) -> int:
@@ -67,7 +77,10 @@ async def run_refresh(ctx: Ctx) -> dict[str, int]:
         outdated = [(u, c) for u, c, _ in await repo.outdated_by_source()]
         specs: dict[str, FeatureSpec | None] = {}
         jobs = 0
-        for unit_id, code in dict.fromkeys([*stale, *unknown, *outdated]):
+        due = list(dict.fromkeys([*stale, *unknown, *outdated]))
+        for unit_id, code in due:
+            if jobs >= ctx.refresh_batch_size:
+                break
             if code not in specs:
                 specs[code] = await repo.get_spec(code)
             spec = specs[code]

@@ -80,7 +80,7 @@ void _part2() {
     );
     await _search(tester, 'x');
 
-    expect(find.text('Не поняли запрос'), findsOneWidget);
+    expect(find.text('Уточните запрос'), findsOneWidget);
   });
 }
 
@@ -148,6 +148,8 @@ void _part5() {
     await _search(tester, 'с джакузи');
 
     expect(find.text('«с джакузи» нет в каталоге'), findsOneWidget);
+    expect(find.text('Уточните запрос'), findsNothing);
+    expect(find.text('Нужно исследовать новый признак'), findsOneWidget);
     expect(find.byTooltip('Добавить признак'), findsOneWidget);
     expect(find.text('Считаем новый признак'), findsNothing);
   });

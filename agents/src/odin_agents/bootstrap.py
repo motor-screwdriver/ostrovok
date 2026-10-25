@@ -5,7 +5,8 @@ from datetime import timedelta
 
 from odin_common.clock import Clock, SystemClock
 from odin_common.db.session import make_engine
-from odin_common.llm import LLMPort, build_llm
+from odin_common.llm import LLMPort
+from odin_common.llm.collection import build_collection_llm
 from odin_common.settings import CommonSettings
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -44,16 +45,9 @@ async def build_app(
         rephrase_questions=s.rephrase_questions,
         adaptive_collection=s.adaptive_collection,
         enrichment_turns=s.enrichment_turns,
-        mcp=McpHttpClient(common.mcp_url),
-        llm=llm
-        or build_llm(
-            common.llm_mode,
-            common.llm_api_key,
-            common.cassette_dir,
-            common.models,
-            provider=common.llm_provider,
-            options=common.llm_options,
-        ),
+        refresh_batch_size=s.refresh_batch_size,
+        mcp=McpHttpClient(common.mcp_url, concurrency=s.mcp_concurrency),
+        llm=llm or build_collection_llm(common),
         clock=clock,
         trust=load_trust(s.catalog_dir),
         tools=load_tools(s.contracts_dir),

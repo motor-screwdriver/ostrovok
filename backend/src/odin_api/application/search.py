@@ -5,16 +5,19 @@ import time
 from typing import Any
 
 import structlog
+from odin_common.feature_policy import search_request_decision
 
 from odin_api.application.batch_explanation import BatchExplainer, explain_batch
 from odin_api.application.catalog import CatalogService
+from odin_api.application.errors import NotFound
 from odin_api.application.explanation import Explainer, FactExplainer, fallback, to_facts
 from odin_api.application.metrics import EXPLAIN_LATENCY, SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
-from odin_api.application.trip_events import EVENTS_CODE, with_trip_events
+from odin_api.application.search_progress import match_view
 from odin_api.domain.entries import to_entry
-from odin_api.domain.models import CatalogEntry, Match, ParsedQuery, Ranked
+from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
+from odin_api.domain.qu_rules import parse_rules
 from odin_api.domain.scoring import rank
 from odin_api.domain.trip import make_trip
 
@@ -45,47 +48,160 @@ class SearchService:
         date_to: str | None = None,
     ) -> Json:
         started = time.perf_counter()
-        specs = await self.store.feature_specs()
-        entries = {code: to_entry(code, spec) for code, spec in specs}
-        districts = await self.store.districts()
-        parsed, degraded = await self.qu.parse(query, list(entries.values()), districts)
-        codes = sorted({c.feature_code for c, _ in parsed.conditions()})
-        candidates = await self.store.candidates(codes, parsed.location)
-        trip = make_trip(date_from, date_to)
-        if trip and EVENTS_CODE in codes:  # события зависят от дат: считаем на лету для лучших кандидатов
-            candidates, lost = await with_trip_events(self.events, candidates, parsed, trip, limit)
-            degraded += [d for d in lost if d not in degraded]
-        ranked = rank(candidates, parsed, limit, trip)
-        results = await self._results(query, ranked, entries, parsed.unmapped)
-        pending = await self.catalog.pending(parsed.unmapped, create_missing)
-        elapsed = time.perf_counter() - started
-        query_id = await self.store.log_search(
-            query,
-            parsed.model_dump(mode="json", exclude_none=True),
-            parsed.unmapped,
-            len(results),
-            round(elapsed * 1000, 1),
+        entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
+        decision = search_request_decision(query)
+        if decision == "allowed":
+            parsed, degraded = await self.qu.parse(query, list(entries.values()), await self.store.districts())
+        else:
+            parsed, degraded = ParsedQuery(unmapped=[query], parsed_by="rules"), []
+        body = await self._evaluate(
+            query, limit, parsed, entries, create=create_missing, date_from=date_from, date_to=date_to
         )
+        elapsed = time.perf_counter() - started
+        saved = {
+            **body["parsed"],
+            "_context": {
+                "limit": limit,
+                "date_from": date_from,
+                "date_to": date_to,
+                "catalog_codes": sorted(entries),
+                "hotel_ids": [r["hotel"]["id"] for r in body["results"]],
+            },
+        }
+        body["query_id"] = await self.store.log_search(
+            query, saved, parsed.unmapped, len(body["results"]), round(elapsed * 1000, 1)
+        )
+        body["degraded"] = degraded
         _observe(parsed, elapsed)
+        return body
+
+    async def refresh(self, query_id: str) -> Json:
+        saved = await self.store.saved_search(query_id)
+        if saved is None:
+            raise NotFound("Поиск истёк; отправьте запрос снова")
+        data = dict(saved["parsed"])
+        context = data.pop("_context", {})
+        parsed = ParsedQuery.model_validate(data)
+        entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
+        if sorted(entries) != context.get("catalog_codes"):
+            local = parse_rules(saved["query"], list(entries.values()), await self.store.districts())
+            if len(local.unmapped) < len(parsed.unmapped):
+                parsed = local
+        body = await self._evaluate(
+            saved["query"],
+            context.get("limit", 10),
+            parsed,
+            entries,
+            create=False,
+            date_from=context.get("date_from"),
+            date_to=context.get("date_to"),
+            refresh=True,
+            hotel_ids=context.get("hotel_ids", []),
+        )
+        return {**body, "query_id": query_id, "degraded": []}
+
+    async def _evaluate(
+        self,
+        query: str,
+        limit: int,
+        parsed: ParsedQuery,
+        entries: dict[str, CatalogEntry],
+        *,
+        create: bool,
+        date_from: str | None,
+        date_to: str | None,
+        refresh: bool = False,
+        hotel_ids: list[str] | None = None,
+    ) -> Json:
+        decision = search_request_decision(query)
+        codes = sorted({c.feature_code for c, _ in parsed.conditions()})
+        candidates = []
+        if decision == "allowed":
+            candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
+        ranked = rank(candidates, parsed, limit, make_trip(date_from, date_to))
+        if decision == "rejected":
+            pending = [
+                {
+                    "text": query,
+                    "request_id": None,
+                    "feature_code": None,
+                    "status": "rejected",
+                    "message": "Запрос содержит недопустимые инструкции или данные",
+                }
+            ]
+        elif refresh:
+            pending = await self.catalog.pending(parsed.unmapped, False)
+        else:
+            pending = await self._pending(parsed, ranked, create)
+        results = await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh)
         return {
-            "query_id": query_id,
             "query": query,
             "parsed": parsed.model_dump(mode="json", exclude_none=True),
             "results": results,
             "pending_features": pending,
-            "degraded": degraded,
         }
 
+    async def _pending(self, parsed: ParsedQuery, ranked: list[Ranked], create: bool) -> list[Json]:
+        if create:
+            hotel_ids = [r.hotel_id for r in ranked[:5]]
+            pending = await self.catalog.pending(parsed.unmapped, True, hotel_ids=hotel_ids)
+        else:
+            pending = await self.catalog.pending(parsed.unmapped, False)
+
+        # Исследование существующих неизвестных характеристик
+        # не зависит от разрешения создавать новые FeatureSpec.
+        try:
+            await self.catalog.research_missing(ranked[:5])
+        except Exception:
+            structlog.get_logger(__name__).exception("research_missing_enqueue_failed")
+
+        return pending
+
     async def _results(
-        self, query: str, ranked: list[Ranked], entries: dict[str, CatalogEntry], unmapped: list[str] | None = None
+        self,
+        query: str,
+        ranked: list[Ranked],
+        entries: dict[str, CatalogEntry],
+        unmapped: list[str] | None = None,
+        *,
+        refresh: bool = False,
     ) -> list[Json]:
         if not ranked:
             return []
         summaries = await self.hotels.summaries([r.hotel_id for r in ranked])
         obs_ids = sorted({i for r in ranked for m in r.matches for i in m.observation_ids})
         sources = await self.store.observation_sources(obs_ids)
+        states = await self.store.research_states(
+            [r.hotel_id for r in ranked], sorted({m.feature_code for r in ranked for m in r.matches})
+        )
+        explanations = await self._explanations(query, ranked, entries, sources, unmapped or [], refresh=refresh)
+        return [
+            {
+                "hotel": summaries[r.hotel_id],
+                "score": r.score,
+                "matches": [
+                    match_view(m, entries, states.get(f"{r.hotel_id}/{m.feature_code}", {})) for m in r.matches
+                ],
+                "explanation": explanation,
+            }
+            for r, explanation in zip(ranked, explanations, strict=True)
+            if r.hotel_id in summaries
+        ]
+
+    async def _explanations(
+        self,
+        query: str,
+        ranked: list[Ranked],
+        entries: dict[str, CatalogEntry],
+        sources: dict[str, str],
+        unmapped: list[str],
+        *,
+        refresh: bool,
+    ) -> list[Json]:
         started = time.perf_counter()
-        if isinstance(self.explainer, BatchExplainer):
+        if refresh:
+            explanations = [fallback(to_facts(r.matches, entries, sources)) for r in ranked]
+        elif isinstance(self.explainer, BatchExplainer):
             facts = {r.hotel_id: (r.name, to_facts(r.matches, entries, sources)) for r in ranked}
             batch = await explain_batch(self.explainer, query, facts, unmapped or [])
             explanations = [batch[r.hotel_id] for r in ranked]
@@ -95,16 +211,7 @@ class SearchService:
             for explanation in explanations:
                 explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
         EXPLAIN_LATENCY.observe(time.perf_counter() - started)
-        return [
-            {
-                "hotel": summaries[r.hotel_id],
-                "score": r.score,
-                "matches": [_match_view(m, entries) for m in r.matches],
-                "explanation": explanation,
-            }
-            for r, explanation in zip(ranked, explanations, strict=True)
-            if r.hotel_id in summaries
-        ]
+        return explanations
 
     async def _explain(
         self, query: str, r: Ranked, entries: dict[str, CatalogEntry], sources: dict[str, str]
@@ -114,23 +221,6 @@ class SearchService:
             return await asyncio.wait_for(self.explainer.explain(query, r.hotel_id, r.name, facts), EXPLAIN_TIMEOUT_S)
         except TimeoutError:
             return fallback(facts)
-
-
-def _match_view(m: Match, entries: dict[str, CatalogEntry]) -> Json:
-    entry = entries.get(m.feature_code)
-    return {
-        "feature_code": m.feature_code,
-        "title": entry.title if entry else m.feature_code,
-        "status": m.status,
-        "required": m.required,
-        "value": m.value,
-        "details": m.details,
-        "unit": entry.unit if entry else None,
-        "confidence": m.confidence,
-        "unit_id": m.unit_id,
-        "unit_label": m.unit_label,
-        "observation_ids": list(m.observation_ids),
-    }
 
 
 def _observe(parsed: ParsedQuery, elapsed: float) -> None:

@@ -95,7 +95,7 @@ async def test_simulator_answers_question_from_labels_and_its_answer_is_parsed(e
     assert q.parsed is not None
     v = await value_row(engine, units["hotel"], "pets_allowed")
     if q.parsed["understood"]:  # персона может ответить расплывчато или ошибиться — значение следует разбору
-        assert (q.status, v.value) == ("answered", q.parsed["value"])
+        assert (q.status, v.value, v.status) == ("answered", None, "unknown")
     else:
         assert (q.status, v.status) == ("open", "unknown")
 

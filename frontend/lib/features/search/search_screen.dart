@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/search/query_bar.dart';
 import 'package:odin_app/features/search/results_header.dart';
@@ -43,10 +44,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
     final res = ref.watch(searchProvider).asData?.value;
-    // непонятый запрос: список пуст («Не поняли запрос»), значит и на карте пинов нет
-    final hotels = [
-      if (res != null && queryUnderstood(res.parsed)) ...res.results.map((r) => r.hotel),
-    ];
+    final selectable =
+        res != null &&
+        !searchRejected(res) &&
+        (res.results.isNotEmpty ||
+            queryUnderstood(res.parsed) ||
+            res.pendingFeatures.any((p) => p.status != PendingFeatureStatusEnum.rejected));
+    final hotels = [if (res != null && selectable) ...res.results.map((r) => r.hotel)];
+    if (res != null && !selectable) {
+      return const Column(
+        children: [
+          QueryBar(),
+          Expanded(child: SearchResults()),
+        ],
+      );
+    }
     final map = HotelMap(
       key: ValueKey(hotels.map((h) => h.id).join()),
       hotels: hotels,

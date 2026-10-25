@@ -36,7 +36,9 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = progress;
-    final rejected = p.status == FeatureProgressStatusEnum.rejected;
+    final rejected =
+        p.status == FeatureProgressStatusEnum.rejected ||
+        p.status == FeatureProgressStatusEnum.failed;
     final code = p.spec?.code ?? p.featureCode;
     final info = ref
         .watch(catalogProvider)
@@ -110,6 +112,12 @@ class _Body extends ConsumerWidget {
       text: 'готово',
       ink: Palette.greenInk,
       background: Palette.greenTint,
+    ),
+    FeatureProgressStatusEnum.failed => const MiniChip(
+      icon: Icons.error_outline_rounded,
+      text: 'ошибка генерации',
+      ink: Palette.red,
+      background: Palette.redTint,
     ),
     FeatureProgressStatusEnum.rejected => const MiniChip(
       icon: Icons.close_rounded,

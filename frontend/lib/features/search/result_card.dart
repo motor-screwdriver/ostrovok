@@ -10,13 +10,20 @@ import 'package:odin_app/widgets/hotel_photo.dart';
 /// Карточка выдачи: фото, название, оценка совпадения, 3–4 плашки признаков, одна строка объяснения.
 /// Нажатие в любом месте открывает отель; наведение подсвечивает метку на карте.
 class ResultCard extends ConsumerWidget {
-  const ResultCard({required this.result, required this.index, super.key, this.showUnit = false});
+  const ResultCard({
+    required this.result,
+    required this.index,
+    super.key,
+    this.showUnit = false,
+    this.unmappedCount = 0,
+  });
 
   final SearchResult result;
   final int index;
 
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
   final bool showUnit;
+  final int unmappedCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,15 +49,7 @@ class ResultCard extends ConsumerWidget {
                 children: [
                   HotelPhoto(url: hotel.photoUrl, width: photo, height: photo),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: _Body(
-                      result: result,
-                      index: index,
-                      matches: distinctMatches(result.matches),
-                      showUnit: showUnit,
-                      inline: c.maxWidth >= 480,
-                    ),
-                  ),
+                  Expanded(child: _body(c.maxWidth)),
                 ],
               ),
             ),
@@ -59,6 +58,15 @@ class ResultCard extends ConsumerWidget {
       },
     );
   }
+
+  Widget _body(double width) => _Body(
+    result: result,
+    index: index,
+    matches: result.matches.toList(),
+    showUnit: showUnit,
+    inline: width >= 480,
+    unmappedCount: unmappedCount,
+  );
 }
 
 class _Body extends ConsumerWidget {
@@ -68,6 +76,7 @@ class _Body extends ConsumerWidget {
     required this.matches,
     required this.showUnit,
     required this.inline,
+    required this.unmappedCount,
   });
 
   final SearchResult result;
@@ -77,6 +86,7 @@ class _Body extends ConsumerWidget {
 
   /// Кнопка «Сравнить» в одной строке с объяснением (иначе под ним).
   final bool inline;
+  final int unmappedCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,7 +106,8 @@ class _Body extends ConsumerWidget {
               child: _Title(hotel: hotel, index: index),
             ),
             const SizedBox(width: 8),
-            if (matches.isNotEmpty) ScoreBox(matches: matches),
+            if (matches.isNotEmpty || unmappedCount > 0)
+              ScoreBox(matches: matches, unmappedCount: unmappedCount),
           ],
         ),
         const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/providers.dart';
+import 'package:odin_app/features/search/search_refresh.dart';
 
 /// Примеры запросов для чипов (раздел 9.1 ТЗ).
 const exampleQueries = [
@@ -22,9 +23,12 @@ class QueryNotifier extends Notifier<String?> {
 final NotifierProvider<QueryNotifier, String?> queryProvider =
     NotifierProvider<QueryNotifier, String?>(QueryNotifier.new);
 
-final searchProvider = FutureProvider<SearchResponse?>((ref) async {
+final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* {
   final query = ref.watch(queryProvider);
-  if (query == null) return null;
+  if (query == null) {
+    yield null;
+    return;
+  }
   final r = await ref
       .watch(apiProvider)
       .getSearchApi()
@@ -35,7 +39,10 @@ final searchProvider = FutureProvider<SearchResponse?>((ref) async {
             ..limit = 10,
         ),
       );
-  return r.data;
+  if (!ref.mounted) return;
+  if (r.data != null) {
+    yield* followSearch(ref, ref.read(dioProvider), r.data!, const Duration(seconds: 5));
+  }
 });
 
 /// Отели, выбранные для сравнения (2–3).
@@ -76,13 +83,17 @@ final NotifierProvider<FocusedHotel, String?> focusedHotelProvider =
     NotifierProvider<FocusedHotel, String?>(FocusedHotel.new);
 
 /// Прогресс расчёта нового признака, пока не станет ready/rejected.
-final featureProgressProvider = StreamProvider.family<FeatureProgress, String>((ref, requestId) {
+final featureProgressProvider = StreamProvider.autoDispose.family<FeatureProgress, String>((
+  ref,
+  requestId,
+) {
   final api = ref.watch(apiProvider).getCatalogApi();
   return poll(
     () async => (await api.getFeatureRequest(requestId: requestId)).data!,
     (p) =>
         p.status == FeatureProgressStatusEnum.ready ||
-        p.status == FeatureProgressStatusEnum.rejected,
+        p.status == FeatureProgressStatusEnum.rejected ||
+        p.status == FeatureProgressStatusEnum.failed,
     ref.watch(pollIntervalProvider),
   );
 });

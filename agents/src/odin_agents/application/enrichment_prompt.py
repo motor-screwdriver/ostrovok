@@ -35,9 +35,7 @@ def relevant_tools(spec: FeatureSpec, catalog: ToolCatalog) -> list[str]:
     return sorted(name for name in names if name in catalog.tools)
 
 
-def decision_schema(
-    catalog: ToolCatalog, spec: FeatureSpec | None = None
-) -> dict[str, Any]:
+def decision_schema(catalog: ToolCatalog, spec: FeatureSpec | None = None) -> dict[str, Any]:
     names = sorted(catalog.tools) if spec is None else relevant_tools(spec, catalog)
     step = plan_schema(names)["properties"]["steps"]["items"]
     return {
@@ -55,10 +53,8 @@ def decision_schema(
 
 def describe(catalog: ToolCatalog, spec: FeatureSpec | None = None) -> str:
     names = sorted(catalog.tools) if spec is None else relevant_tools(spec, catalog)
-    return "\\n".join(
-        f"{name}: {catalog.tools[name].description.strip()[:180]}"
-        for name in names
-    )
+    return "\\n".join(f"{name}: {catalog.tools[name].description.strip()[:180]}" for name in names)
+
 
 def prompt(
     spec: FeatureSpec,

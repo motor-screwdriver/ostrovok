@@ -51,8 +51,8 @@ Web: если на хосте есть `flutter`, `make demo` собирает `
 | `OPENROUTER_API_KEY` | пусто | Ключ при выборе OpenRouter |
 | `ANTHROPIC_API_KEY` | пусто | Только для явно выбранного прежнего провайдера |
 | `LLM_MODEL_SMART`, `LLM_MODEL_FAST` | см. файл | Модели для планирования и для быстрых разборов |
-| `HOTELIER_SIMULATOR` | `1` | `1`: вопросы агента получают ответ от симулятора |
-| `WORKER_CONCURRENCY` | `4` | Сколько задач воркер обрабатывает одновременно |
+| `HOTELIER_SIMULATOR` | `0` | `1`: тестовые ответы симулятора, без подтверждения реальных фактов |
+| `WORKER_CONCURRENCY` | `2` | Сколько задач воркер обрабатывает одновременно |
 | `JOB_MAX_ATTEMPTS` | `5` | После этого задача получает статус `dead` |
 | `REFRESH_INTERVAL_SECONDS` | `3600` | Как часто воркер ставит задачу `refresh`; `0` — не ставит |
 | `CLOCK_OFFSET_DAYS` | `0` | Сдвиг «сейчас» вперёд, чтобы показать актуализацию без ожидания |
@@ -118,3 +118,44 @@ docker build -t odin-docs docs && docker run -p 8081:80 odin-docs
 длительность ожидания в поиске. В логах `qu_llm_unavailable` с deadline означает срабатывание fallback.
 Если все LLM-вызовы идут на OpenRouter после добавления ключа Groq, проверьте `LLM_PROVIDER`
 и обе переменные `LLM_MODEL_*`, затем пересоздайте api/worker/mcp-tools.
+
+
+## Безопасное включение фонового контура
+
+Обычный профиль `core` обслуживает поиск. Worker запускается отдельно после read-only аудита очереди:
+
+```bash
+DATABASE_URL=postgresql+asyncpg://odin:odin@localhost:55433/odin uv run --directory agents python ../scripts/audit_collection.py
+```
+
+Проверьте queued/running, старые unscoped fan-out и задачи, уже выполненные вручную. Не удаляйте очередь
+и не запускайте `seed` для исправления её состояния. Скрипт `scripts/repair_stroller_test.py` по умолчанию
+только проверяет известный тест Hotel Actual; `--apply` выполняет строго ограниченное исправление
+с сохранением исходного значения и evidence. Другие данные он не исправляет.
+
+После проверки очереди примените миграцию `0003_active_collect` через существующий migrate. Она создаёт
+частичный индекс `CONCURRENTLY`, не меняет observations или feature_values. Для существующей БД сначала
+проверьте `alembic_version`, чтобы не повторять старые миграции.
+
+В существующем `.env` явно установите `HOTELIER_SIMULATOR=0`, `WORKER_CONCURRENCY=2`, `MCP_CONCURRENCY=2`,
+`REFRESH_BATCH_SIZE=100`, `LLM_SHARED_QUOTA=1`. Затем оператор может включить две реплики:
+
+```bash
+docker compose --profile core --profile collection up -d --build --scale worker=2 worker
+```
+
+Каждая реплика держит не больше двух MCP-вызовов; две реплики дают максимум четыре.
+Общие квоты Groq/OpenRouter не умножаются. Живой обработчик защищён advisory-блокировкой от повторной
+выдачи при истечении lease; завершение проверяет владельца и номер попытки. Стандартный timeout 120 с,
+lease 300 с. Новый worker начинает refresh сразу; далее раз в час, максимум 100 новых collect за запуск.
+Для ежедневного расписания задайте `REFRESH_INTERVAL_SECONDS=86400`. TTL и версии источников определяют,
+какие значения действительно нужно обновить. Активный retry объединяет повторные запросы сбора.
+
+Для точного офлайн-измерения поиска на текущей БД:
+
+```bash
+DATABASE_URL=postgresql+asyncpg://odin:odin@localhost:55433/odin uv run --directory backend python ../scripts/benchmark_search.py
+```
+
+Бенчмарк использует текущие SQL и SearchService с правилами и объяснениями по фактам. Не пишет search_log,
+не создаёт задания, считает SQL-время и проверяет отсутствие LLM/MCP-вызовов.

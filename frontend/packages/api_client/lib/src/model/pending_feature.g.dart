@@ -16,6 +16,8 @@ const PendingFeatureStatusEnum _$pendingFeatureStatusEnum_ready =
     const PendingFeatureStatusEnum._('ready');
 const PendingFeatureStatusEnum _$pendingFeatureStatusEnum_rejected =
     const PendingFeatureStatusEnum._('rejected');
+const PendingFeatureStatusEnum _$pendingFeatureStatusEnum_failed =
+    const PendingFeatureStatusEnum._('failed');
 
 PendingFeatureStatusEnum _$pendingFeatureStatusEnumValueOf(String name) {
   switch (name) {
@@ -29,6 +31,8 @@ PendingFeatureStatusEnum _$pendingFeatureStatusEnumValueOf(String name) {
       return _$pendingFeatureStatusEnum_ready;
     case 'rejected':
       return _$pendingFeatureStatusEnum_rejected;
+    case 'failed':
+      return _$pendingFeatureStatusEnum_failed;
     default:
       throw ArgumentError(name);
   }
@@ -41,6 +45,7 @@ final BuiltSet<PendingFeatureStatusEnum> _$pendingFeatureStatusEnumValues =
   _$pendingFeatureStatusEnum_computing,
   _$pendingFeatureStatusEnum_ready,
   _$pendingFeatureStatusEnum_rejected,
+  _$pendingFeatureStatusEnum_failed,
 ]);
 
 Serializer<PendingFeatureStatusEnum> _$pendingFeatureStatusEnumSerializer =
@@ -54,6 +59,7 @@ class _$PendingFeatureStatusEnumSerializer
     'computing': 'computing',
     'ready': 'ready',
     'rejected': 'rejected',
+    'failed': 'failed',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'proposed': 'proposed',
@@ -61,6 +67,7 @@ class _$PendingFeatureStatusEnumSerializer
     'computing': 'computing',
     'ready': 'ready',
     'rejected': 'rejected',
+    'failed': 'failed',
   };
 
   @override

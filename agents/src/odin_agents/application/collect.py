@@ -10,9 +10,10 @@ import structlog
 from odin_common.catalog import FeatureSpec, ToolHint
 
 from odin_agents.application.ports import McpPort, NewObs, ToolError
+from odin_agents.application.text_evidence import observation_origin
 from odin_agents.domain.fold import Scalar
 from odin_agents.domain.transforms import apply_transform, get_path
-from odin_agents.domain.trust import METHODS, Trust, confidence
+from odin_agents.domain.trust import Trust, confidence
 
 log = structlog.get_logger()
 
@@ -73,11 +74,13 @@ def to_observation(
     now: datetime,
 ) -> NewObs:
     value, extra = _extract_value(step, spec, env)
-    source = str(env.get("source") or step.tool.split(".")[0])
-    method = env.get("method") if env.get("method") in METHODS else "geo_compute"
+    source, method = observation_origin(step.tool, spec.code, value, env, extra)
     details = {k: get_path(env, p) for k, p in step.details_paths.items()}
     value, details = _fill_none(step, value, {k: v for k, v in details.items() if v is not None})
     _validate_value(spec, value)
+    if step.tool == "city.events_near":
+        evidence_dates = env.get("evidence") or {}
+        details = {**details, "date_from": evidence_dates.get("from"), "date_to": evidence_dates.get("to")}
     evidence = {**(env.get("evidence") or {}), **extra, "tool": step.tool, "value_path": step.value_path}
     return NewObs(
         unit_id=unit_id,

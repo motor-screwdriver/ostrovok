@@ -14,6 +14,9 @@ const _species = {'dog': 'собаки', 'cat': 'кошки'};
 /// Короткие пояснения из details: «с 5-го этажа», «апр — авг», «47 дБ».
 List<String> detailParts(Map<String, Object?> d) {
   final parts = <String>[];
+  if (d['knowledge_status'] == 'stale') parts.add('данные устарели');
+  if (d['knowledge_status'] == 'test_data') parts.add('тестовый ответ, требуется подтверждение');
+  if (d['knowledge_status'] == 'dates_not_collected') parts.add('на эти даты нет данных');
   void add(String key, String Function(Object v) f) {
     final v = d[key];
     if (v != null && v != '' && !(v is List && v.isEmpty)) parts.add(f(v));

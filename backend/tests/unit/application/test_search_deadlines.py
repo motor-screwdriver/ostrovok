@@ -66,11 +66,12 @@ def search_service(llm):
         feature_specs=AsyncMock(return_value=[("quiet_side", spec)]),
         districts=AsyncMock(return_value=[]),
         candidates=AsyncMock(return_value=[Candidate("h1", "Отель", (value,))]),
+        research_states=AsyncMock(return_value={}),
         observation_sources=AsyncMock(return_value={"o1": "hotelier"}),
         log_search=AsyncMock(return_value="q1"),
     )
     hotels = SimpleNamespace(summaries=AsyncMock(return_value={"h1": {"id": "h1", "name": "Отель"}}))
-    catalog = SimpleNamespace(pending=AsyncMock(return_value=[]))
+    catalog = SimpleNamespace(pending=AsyncMock(return_value=[]), research_missing=AsyncMock())
     qu = QueryUnderstanding(llm, MemoryCache(), "live", timeout_s=0.01)
     return SearchService(store, hotels, qu, Explainer(llm), catalog)
 

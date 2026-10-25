@@ -13,6 +13,7 @@ from odin_agents.application.hotelier_text import parse_reply
 from odin_agents.application.llm_call import Budget
 from odin_agents.application.new_feature import author_spec
 from odin_agents.application.plan import make_plan
+from odin_agents.application.ports import Retry
 from odin_agents.infrastructure.files import load_tools
 
 
@@ -38,7 +39,7 @@ def provider(quota: int) -> OpenRouterLLM:
     )
 
 
-@pytest.mark.parametrize("quota", [0, 5])
+@pytest.mark.parametrize("quota", [5])
 async def test_planner_falls_back_to_tool_hints(quota):
     spec = spec_of("sea_view")
     steps, by = await make_plan(spec, load_tools(CONTRACTS), provider(quota), Budget())
@@ -53,16 +54,15 @@ async def test_hotelier_schema_failure_uses_rules():
     assert result["details"]["max_weight_kg"] == 10
 
 
-async def test_feature_generator_quota_uses_hotelier_fallback():
+async def test_feature_generator_quota_defers_job_without_creating_spec():
     ctx = make_ctx(None, FakeMcp(), FixedClock(datetime(2026, 10, 24, tzinfo=UTC)))
     ctx.llm = provider(0)
     ctx.lexicon = []
-    spec, by = await author_spec(ctx, "с джакузи")
-    assert spec is not None and by == "hotelier"
-    assert spec.ask_hotelier is not None
+    with pytest.raises(Retry):
+        await author_spec(ctx, "с джакузи")
 
 
-@pytest.mark.parametrize("quota", [0, 5])
+@pytest.mark.parametrize("quota", [5])
 async def test_strict_planner_never_uses_hints(monkeypatch, quota):
     from odin_common.llm import LLMUnavailable
 
@@ -77,3 +77,8 @@ async def test_strict_hotelier_never_uses_rules(monkeypatch):
     monkeypatch.setenv("LLM_FALLBACK_ENABLED", "0")
     with pytest.raises(LLMUnavailable, match="фолбэк отключён"):
         await parse_reply(provider(5), spec_of("pets_allowed"), "С собакой?", "Да", Budget())
+
+
+async def test_planner_quota_defers_job_without_calling_provider():
+    with pytest.raises(Retry):
+        await make_plan(spec_of("sea_view"), load_tools(CONTRACTS), provider(0), Budget())

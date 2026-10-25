@@ -9,7 +9,7 @@ from typing import Any
 
 from odin_common.clock import Clock
 from odin_common.llm.runtime import OpenRouterOptions
-from odin_common.llm.types import LLMUnavailable
+from odin_common.llm.types import LLMDeferred, LLMUnavailable
 
 GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_MODELS = frozenset({GROQ_MODEL, "openai/gpt-oss-20b"})
@@ -47,10 +47,12 @@ class TokenQuota:
         # Для строгого общего лимита нескольких реплик — tokenizer + Redis и provider headers.
         encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
         estimate = (len(encoded) + 3) // 4 + int(payload["max_tokens"])
+        if estimate > min(self.options.tokens_per_minute, self.options.tokens_per_day):
+            raise LLMUnavailable("groq: запрос превышает полный бюджет токенов")
         if estimate + sum(n for _, n in self.minute) > self.options.tokens_per_minute:
-            raise LLMUnavailable("groq: локальный лимит токенов в минуту исчерпан")
+            raise LLMDeferred("groq: локальный лимит токенов в минуту исчерпан")
         if self.daily + estimate > self.options.tokens_per_day:
-            raise LLMUnavailable("groq: локальный дневной лимит токенов исчерпан")
+            raise LLMDeferred("groq: локальный дневной лимит токенов исчерпан")
         reserve_request()  # отказ по квоте запросов не должен резервировать токены
         self.minute.append((now.timestamp(), estimate))
         self.daily += estimate  # ошибки/retry не возвращают резерв, cache не резервирует

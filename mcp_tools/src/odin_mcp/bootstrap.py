@@ -9,7 +9,7 @@ import structlog
 from odin_common.catalog import load_catalog
 from odin_common.clock import SystemClock
 from odin_common.db.session import make_engine
-from odin_common.llm import build_llm
+from odin_common.llm.collection import build_collection_llm
 from odin_common.settings import CommonSettings
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -60,14 +60,7 @@ def _deps(
         feature_loader=store.load_feature_spec,
         rasters=rasters,
         sources=sources,
-        llm=build_llm(
-            s.llm_mode,
-            s.llm_api_key,
-            s.cassette_dir,
-            s.models,
-            provider=s.llm_provider,
-            options=s.llm_options,
-        ),
+        llm=build_collection_llm(s),
         now=clock.now,
         urls={
             "graphhopper": os.environ.get("GRAPHHOPPER_URL", "http://localhost:8989"),

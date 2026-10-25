@@ -11,6 +11,7 @@ from odin_api.domain.models import CatalogEntry, Condition, District, Op, Parsed
 from odin_api.domain.qu_numbers import apply_numbers
 from odin_api.domain.qu_or import group_hit_conditions
 from odin_api.domain.qu_rest import leftover_fragments
+from odin_api.domain.qu_semantic import equivalent_clauses
 from odin_api.domain.qu_text import LATIN, Hit, Token, stem, tokenize, translit
 from odin_api.domain.qu_unit import extract_unit_filter
 
@@ -67,6 +68,7 @@ class Pattern:
     tokens: tuple[Token, ...]
     target: CatalogEntry | District
     has_negation: bool
+    prefix: tuple[Token, ...] = ()
 
 
 def _content(tokens: list[Token]) -> tuple[Token, ...]:
@@ -77,9 +79,11 @@ def build_patterns(catalog: list[CatalogEntry], districts: list[District]) -> li
     out = []
     for entry in catalog:
         for phrase in sorted({*entry.synonyms, entry.title}):
-            toks = _content(tokenize(phrase))
+            raw = tokenize(phrase)
+            toks = _content(raw)
             if toks:
-                out.append(Pattern(toks, entry, toks[0].text in NEGATIONS))
+                prefix = tuple(raw[: raw.index(toks[0])]) if len(toks) == 1 and entry.value_type == "boolean" else ()
+                out.append(Pattern(toks, entry, toks[0].text in NEGATIONS, prefix))
     for d in districts:
         for name in (d.name, *d.aliases):
             toks = _content(tokenize(name))
@@ -97,6 +101,10 @@ def _clauses(tokens: list[Token]) -> list[int]:
 
 
 def _window_ok(tokens: list[Token], window: list[int], pattern: Pattern, consumed: set[int]) -> bool:
+    if pattern.prefix:
+        start = window[0] - len(pattern.prefix)
+        if start < 0 or tuple(tokens[start : window[0]]) != pattern.prefix:
+            return False
     if any(p in consumed for p in window):
         return False
     if any(tokens[j].kind == "sep" for j in range(window[0], window[-1])):
@@ -137,13 +145,20 @@ def _is_nice_marker(tokens: list[Token], i: int) -> bool:
 
 def _mark_nice(tokens: list[Token], hits: list[Hit], consumed: set[int]) -> None:
     clauses = _clauses(tokens)
-    nice_clauses = set()
-    for i, t in enumerate(tokens):
-        if t.kind == "word" and i not in consumed and _is_nice_marker(tokens, i):
-            nice_clauses.add(clauses[i])
-            consumed.add(i)
+    markers = [i for i, t in enumerate(tokens) if t.kind == "word" and _is_nice_marker(tokens, i)]
+    consumed.update(markers)
     for h in hits:
-        h.nice = h.clause in nice_clauses
+        h.nice = any(
+            clauses[i] == h.clause
+            and (
+                i < h.positions[0]
+                or not any(
+                    t.kind == "sep" or t.text in {"и", "но", "или", "and", "or"}
+                    for t in tokens[h.positions[-1] + 1 : i]
+                )
+            )
+            for i in markers
+        )
 
 
 def base_condition(hit: Hit, tokens: list[Token]) -> Condition:
@@ -186,7 +201,13 @@ def parse_rules(text: str, catalog: list[CatalogEntry], districts: list[District
 def _parse(text: str, catalog: list[CatalogEntry], districts: list[District]) -> ParsedQuery:
     tokens = tokenize(text)
     consumed: set[int] = set()
-    hits = find_hits(tokens, build_patterns(catalog, districts), consumed)
+    hits = []
+    clauses = _clauses(tokens)
+    for positions, entry in equivalent_clauses(tokens, catalog):
+        consumed.update(positions)
+        hits.append(Hit(entry, positions, False, clauses[positions[0]]))
+    hits.extend(find_hits(tokens, build_patterns(catalog, districts), consumed))
+    hits.sort(key=lambda h: h.positions[0])
     _mark_nice(tokens, hits, consumed)
     location = next((h.target.code for h in hits if isinstance(h.target, District)), None)
     conditions: dict[int, Condition | None] = {

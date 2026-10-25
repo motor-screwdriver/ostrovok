@@ -92,8 +92,9 @@ async def test_search_unmapped_part_creates_one_idempotent_new_feature_job(clien
     assert pending["request_id"] == second["pending_features"][0]["request_id"]
     async with seeded.connect() as conn:
         rows = (await conn.execute(select(jobs.c.kind, jobs.c.priority, jobs.c.payload))).all()
-    assert [(r.kind, r.priority) for r in rows] == [("new_feature", 10)]
-    assert rows[0].payload["text"] == "рядом зарядка для электромобиля"
+    assert [(r.kind, r.priority) for r in rows if r.kind == "new_feature"] == [("new_feature", 10)]
+    assert len([r for r in rows if r.kind == "collect"]) <= 20
+    assert next(r for r in rows if r.kind == "new_feature").payload["text"] == "рядом зарядка для электромобиля"
 
 
 async def test_search_by_default_only_proposes_unmapped_and_enqueues_nothing(client, seeded):

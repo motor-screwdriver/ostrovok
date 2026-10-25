@@ -77,7 +77,7 @@ services:
 
   worker:
     <<: *py
-    profiles: [core]
+    profiles: [collection]
     build: {context: ., dockerfile: infra/docker/python.Dockerfile, args: {MODULE: agents}}
     image: odin/agents:dev
     command: ["python", "-m", "odin_agents"]

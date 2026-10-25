@@ -14,6 +14,7 @@ import unicodedata
 from pathlib import Path
 
 from odin_common.llm.anthropic import AnthropicLLM
+from odin_common.llm.gemini import GeminiLLM
 from odin_common.llm.groq import GroqLLM
 from odin_common.llm.openrouter import OpenRouterLLM
 from odin_common.llm.runtime import OpenRouterOptions
@@ -30,6 +31,7 @@ from odin_common.llm.validation import validate_data
 __all__ = [
     "AnthropicLLM",
     "Cassette",
+    "GeminiLLM",
     "GroqLLM",
     "LLMPort",
     "LLMRequest",
@@ -137,7 +139,9 @@ def build_llm(  # noqa: PLR0913 — старый API + выбор провайд
     if mode not in ("live", "record") or not api_key:
         return ReplayLLM(cassette)
     live: LLMPort
-    if provider == "groq":
+    if provider == "gemini":
+        live = GeminiLLM(api_key, models, options=options)
+    elif provider == "groq":
         live = GroqLLM(api_key, models, options=options)
     elif provider == "openrouter":
         live = OpenRouterLLM(api_key, models, options=options)

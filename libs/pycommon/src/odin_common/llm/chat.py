@@ -6,10 +6,23 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
+import structlog
 
 from odin_common.clock import Clock, SystemClock
+from odin_common.llm.diagnostics import safe_error
 from odin_common.llm.runtime import OpenRouterOptions, Runtime, request_key, retry_seconds
-from odin_common.llm.types import LLM_CALLS, LLM_LATENCY, LLM_TOKENS, LLMRequest, LLMResult, LLMUnavailable, Tier
+from odin_common.llm.shared_quota import SharedQuota
+from odin_common.llm.types import (
+    LLM_CALLS,
+    LLM_LATENCY,
+    LLM_TOKENS,
+    LLMDeferred,
+    LLMRefused,
+    LLMRequest,
+    LLMResult,
+    LLMUnavailable,
+    Tier,
+)
 from odin_common.llm.validation import parse_json, validate_data
 
 
@@ -25,7 +38,9 @@ def completion(body: Any, req: LLMRequest, model: str, provider: str) -> LLMResu
             raise ValueError("provider error")
         choice = body["choices"][0]
         message = choice["message"]
-        if choice["finish_reason"] != "stop" or message.get("refusal"):
+        if message.get("refusal") or choice["finish_reason"] == "content_filter":
+            raise LLMRefused(f"{provider}: запрос отклонён политикой провайдера")
+        if choice["finish_reason"] != "stop":
             raise ValueError("incomplete or refused")
         data = parse_json(message["content"], req.schema)
         usage = body.get("usage") or {}
@@ -66,6 +81,11 @@ class ChatCompletionsLLM:
         self.runtime = Runtime(self.options, clock or SystemClock(), self.provider)
         self.transport, self.sleep = transport, sleep
         self.lock = asyncio.Lock()
+        self.shared = (
+            SharedQuota(self.options.shared_database_url, self.provider, api_key, self.options, self.runtime.clock)
+            if self.options.shared_database_url
+            else None
+        )
 
     async def complete_json(self, req: LLMRequest) -> LLMResult:
         # ponytail: один запрос в полёте на процесс; для большого потока — shared Redis quota/cache.
@@ -91,11 +111,14 @@ class ChatCompletionsLLM:
     async def _fetch(self, req: LLMRequest, model: str) -> LLMResult:
         for attempt in range(self.options.max_attempts):
             self.reserve(req, model)
+            if self.shared:
+                await self.shared.reserve(self.payload(req, model))
             response = await self._send(req, model)
             if response.status_code == 429 or response.status_code >= 500:
                 await self._backoff(response, attempt)
                 continue
             if response.is_error:
+                _http_diagnostic(response, self.provider, req.purpose)
                 raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}")
             try:
                 return completion(response.json(), req, model, self.provider)
@@ -131,7 +154,7 @@ class ChatCompletionsLLM:
                     headers={"Authorization": f"Bearer {self.api_key}"},
                 )
         except httpx.RequestError as exc:
-            raise LLMUnavailable(f"{self.provider}: сеть недоступна или таймаут") from exc
+            raise LLMDeferred(f"{self.provider}: сеть недоступна или таймаут") from exc
 
     async def _backoff(self, response: httpx.Response, attempt: int) -> None:
         if response.status_code == 429 and "free-models-per-day" in response.text:
@@ -140,7 +163,22 @@ class ChatCompletionsLLM:
         delay = retry_seconds(response.headers.get("Retry-After"), now, attempt)
         if not math.isfinite(delay):
             delay = 86400.0
+        if self.shared:
+            await self.shared.block(delay)
         self.runtime.blocked_until = max(self.runtime.blocked_until, now.timestamp() + delay)
         if attempt + 1 >= self.options.max_attempts or delay > self.options.max_retry_wait_s:
-            raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}, повтор отложен")
+            raise LLMDeferred(f"{self.provider}: HTTP {response.status_code}, повтор отложен")
         await self.sleep(delay)
+
+
+def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> None:
+    try:
+        error = response.json().get("error", {})
+        fields = {
+            k: safe_error(str(error[k]), 300) for k in ("code", "status", "type", "param", "message") if k in error
+        }
+    except (ValueError, TypeError, AttributeError):
+        fields = {}
+    structlog.get_logger().warning(
+        "llm_http_error", provider=provider, purpose=purpose, http_status=response.status_code, error=fields
+    )

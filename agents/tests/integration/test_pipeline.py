@@ -181,4 +181,4 @@ async def test_refresh_backs_off_when_source_stays_dead(engine, clock) -> None:
         attempts.append((await run_refresh(app.ctx))["jobs"])
         await drain(app)
 
-    assert attempts == [1, 1, 0, 1, 0, 0]
+    assert attempts == [1, 0, 0, 0, 0, 0]  # активный retry объединяет новые refresh

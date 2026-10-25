@@ -63,7 +63,7 @@ async def test_model_reads_page_then_calls_extraction_and_preserves_source():
     assert len(got.observations) == 1
     assert got.observations[0].value is True and got.observations[0].method == "text_extract"
     assert got.observations[0].evidence["quote"] == "We have a pool"
-    assert got.observations[0].idempotency_key == "job:hotel_website:1"
+    assert got.observations[0].idempotency_key == "job:hotel_website_keywords:1"
 
 
 async def test_error_is_returned_to_model_and_alternative_is_called():

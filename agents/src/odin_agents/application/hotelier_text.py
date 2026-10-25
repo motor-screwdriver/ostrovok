@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import Any
 
 from odin_common.catalog import AskHotelier, FeatureSpec
+from odin_common.feature_value import valid_value
 from odin_common.llm import LLMPort, LLMRequest, LLMUnavailable, normalize_text
 from odin_common.llm.validation import validate_data
 
@@ -84,7 +85,10 @@ async def compose_question(
 
 def ask_fields(spec: FeatureSpec) -> tuple[dict[str, str], str]:
     if spec.ask_hotelier is not None:
-        return dict(spec.ask_hotelier.fields), spec.ask_hotelier.value_field
+        fields = dict(spec.ask_hotelier.fields)
+        name = spec.ask_hotelier.value_field
+        fields[name] = DEFAULT_ASK.get(spec.value_schema.type, "string")
+        return fields, name
     return {"value": DEFAULT_ASK.get(spec.value_schema.type, "string")}, "value"
 
 
@@ -124,7 +128,7 @@ async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str,
     fields, value_field = ask_fields(spec)
     structured = _structured_reply(text, fields, value_field)
     if structured is not None:
-        return _fit_enum(spec, structured)
+        return _fit_value(spec, structured)
     req = LLMRequest(
         purpose="hotelier_parse",
         tier="fast",
@@ -139,7 +143,14 @@ async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str,
         if parsed is not None
         else {**parse_answer(text, fields, value_field, [spec.title_ru, *spec.query.synonyms_ru]), "parser": "rules"}
     )
-    return _fit_enum(spec, out) if spec.ask_hotelier is None else out
+    return _fit_value(spec, out)
+
+
+def _fit_value(spec: FeatureSpec, parsed: dict[str, Any]) -> dict[str, Any]:
+    parsed = _fit_enum(spec, parsed)
+    if not valid_value(spec, parsed["value"]):
+        return {**parsed, "understood": False, "value": None, "details": {}, "note": "ответ не по схеме признака"}
+    return parsed
 
 
 def match_enum(text: str, values: list[str]) -> str | None:

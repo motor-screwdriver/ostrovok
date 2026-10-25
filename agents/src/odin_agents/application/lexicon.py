@@ -41,12 +41,17 @@ def phrase_matches(phrase: str, req_words: list[str]) -> bool:
 def match_lexicon(text: str, lexicon: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Запись с самой длинной совпавшей фразой (по числу слов, затем по длине)."""
     req, inside = words(text), in_hotel(text)
+    nearby = bool(re.search(r"\b(?:рядом|поблизости|недалеко|nearby)\b", normalize_text(text)))
     best: tuple[int, int] = (0, 0)
     found = None
     for entry in lexicon:
+        if nearby and not inside and entry.get("kind") == "amenity":
+            continue
         if inside and entry.get("kind") != "amenity":
             continue  # «бар внизу» — не «бар рядом»: расстояние до объекта тут не про то
         for phrase in entry["phrases"]:
+            if not nearby and re.search(r"\b(?:рядом|поблизости|недалеко|nearby)\b", phrase):
+                continue
             score = (len(words(phrase)), len(phrase))
             if score > best and phrase_matches(phrase, req):
                 best, found = score, entry

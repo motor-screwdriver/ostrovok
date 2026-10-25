@@ -1,7 +1,9 @@
 """Хранилище поиска: каталог, районы, кандидаты со значениями признаков, лог запросов."""
 
+from datetime import timedelta
 from typing import Any
 
+from odin_common.clock import Clock, SystemClock
 from odin_common.db.geo_tables import districts
 from odin_common.db.service_tables import search_log
 from odin_common.db.tables import feature_values as fv
@@ -12,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from odin_api.domain.districts import with_aliases
 from odin_api.domain.models import Candidate, District, UnitValue
 from odin_api.infrastructure.common import listed, uuids
+from odin_api.infrastructure.knowledge import snapshot, supporting
+from odin_api.infrastructure.research import research_states
 
 
 def location_filter(location: str) -> ColumnElement[bool]:
@@ -24,8 +28,9 @@ def location_filter(location: str) -> ColumnElement[bool]:
 
 
 class SearchRepo:
-    def __init__(self, engine: AsyncEngine) -> None:
+    def __init__(self, engine: AsyncEngine, clock: Clock | None = None) -> None:
         self.engine = engine
+        self.clock = clock or SystemClock()
 
     async def feature_specs(self) -> list[tuple[str, dict[str, Any]]]:
         async with self.engine.connect() as conn:
@@ -37,8 +42,12 @@ class SearchRepo:
             rows = (await conn.execute(select(districts.c.code, districts.c.name).order_by(districts.c.code))).all()
         return with_aliases([District(r.code, r.name) for r in rows])
 
-    async def candidates(self, codes: list[str], location: str | None) -> list[Candidate]:
+    async def candidates(
+        self, codes: list[str], location: str | None, *, hotel_ids: list[str] | None = None
+    ) -> list[Candidate]:
         where = [listed(), *([location_filter(location)] if location else [])]
+        if hotel_ids is not None:
+            where.append(hotels.c.id.in_(uuids(hotel_ids[:50])))
         hotel_rows = await self._rows(select(hotels.c.id, hotels.c.name).where(*where))
         by_hotel: dict[str, list[UnitValue]] = {str(r.id): [] for r in hotel_rows}
         if codes and by_hotel:
@@ -52,13 +61,18 @@ class SearchRepo:
                     units.c.floor_from,
                     units.c.floor_to,
                     fv,
+                    features.c.spec,
                 )
                 .join(fv, fv.c.unit_id == units.c.id)
                 .join(hotels, hotels.c.id == units.c.hotel_id)
+                .join(features, features.c.code == fv.c.feature_code)
                 .where(fv.c.feature_code.in_(codes), *where)
             )
-            for r in await self._rows(stmt):
-                by_hotel[str(r.hotel_id)].append(_unit_value(r))
+            async with self.engine.connect() as conn:
+                rows = list((await conn.execute(stmt)).all())
+                obs = await supporting(conn, rows)
+            for r in rows:
+                by_hotel[str(r.hotel_id)].append(_unit_value(r, snapshot(r, obs, self.clock.now())))
         return [Candidate(str(r.id), r.name, tuple(by_hotel[str(r.id)])) for r in hotel_rows]
 
     async def observation_sources(self, ids: list[str]) -> dict[str, str]:
@@ -66,6 +80,18 @@ class SearchRepo:
             return {}
         stmt = select(observations.c.id, observations.c.source).where(observations.c.id.in_(uuids(ids)))
         return {str(r.id): r.source for r in await self._rows(stmt)}
+
+    async def research_states(self, hotel_ids: list[str], codes: list[str]) -> dict[str, dict[str, Any]]:
+        return await research_states(self.engine, hotel_ids, codes)
+
+    async def saved_search(self, query_id: str) -> dict[str, Any] | None:
+        rows = await self._rows(
+            select(search_log).where(
+                search_log.c.id == uuids([query_id])[0],
+                search_log.c.created_at > self.clock.now() - timedelta(minutes=10),
+            )
+        )
+        return dict(rows[0]._mapping) if rows else None
 
     async def log_search(
         self, query: str, parsed: dict[str, Any], unmapped: list[str], count: int, latency_ms: float
@@ -83,17 +109,17 @@ class SearchRepo:
             return list((await conn.execute(stmt)).all())
 
 
-def _unit_value(r: Any) -> UnitValue:
+def _unit_value(r: Any, safe: dict[str, Any]) -> UnitValue:
     return UnitValue(
         unit_id=str(r.id),
         level=r.level,
         label=r.label,
         feature_code=r.feature_code,
-        value=r.value,
-        details=r.details or {},
-        confidence=r.confidence,
-        status=r.status,
-        observation_ids=tuple(str(i) for i in r.observation_ids),
+        value=safe["value"],
+        details=safe["details"],
+        confidence=safe["confidence"],
+        status=safe["status"],
+        observation_ids=tuple(safe["observation_ids"]),
         facade_side=r.facade_side,
         floor_from=r.floor_from,
         floor_to=r.floor_to,

@@ -19,7 +19,8 @@
         "creating",
         "computing",
         "ready",
-        "rejected"
+        "rejected",
+        "failed"
       ]
     },
     "feature_code": {
