@@ -44,29 +44,39 @@ class _QueryBarState extends ConsumerState<QueryBar> {
         ExampleChips(onPick: _submit, scroll: !widget.band, onBand: widget.band),
       ],
     );
-    if (widget.band) {
-      return ColoredBox(
-        color: Palette.green,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Padding(padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), child: content),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Palette.surface,
-          borderRadius: Radii.m,
-          boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))],
-        ),
-        child: Padding(padding: const EdgeInsets.all(8), child: content),
-      ),
-    );
+    return widget.band ? _band(content) : _floating(content);
   }
+
+  /// Единственный градиент приложения: брендовая полоса «мохито», оторванная от карты тенью.
+  Widget _band(Widget content) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Palette.green, Color(0xFF7ED957)],
+      ),
+      boxShadow: softShadow,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Padding(padding: const EdgeInsets.fromLTRB(24, 20, 24, 20), child: content),
+      ),
+    ),
+  );
+
+  /// Плавающая панель над картой (узкий экран).
+  Widget _floating(Widget content) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Palette.surface,
+        borderRadius: Radii.m,
+        boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))],
+      ),
+      child: Padding(padding: const EdgeInsets.all(8), child: content),
+    ),
+  );
 
   Widget _field() {
     final h = widget.band ? 52.0 : 48.0;

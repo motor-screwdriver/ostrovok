@@ -134,7 +134,7 @@ class ScoreBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ok = matches.where((m) => _status(m) == MatchStatus.match).length;
-    final bg = ok == 0 ? Palette.page : Palette.green;
+    final bg = ok == 0 ? Palette.page : Palette.greenInk;
     return Tooltip(
       message: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
       child: Semantics(
@@ -142,22 +142,22 @@ class ScoreBox extends StatelessWidget {
         excludeSemantics: true,
         // Число без подписи непонятно («2/2» — что это?): под ним слово, как у оценок на агрегаторах.
         child: Container(
-          width: 56,
-          height: 44,
+          width: 60,
+          height: 48,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: Radii.s),
+          decoration: BoxDecoration(color: bg, borderRadius: Radii.s, boxShadow: softShadow),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 scoreText(matches, unmappedCount: unmappedCount),
                 style: numeric(
-                  size: 14,
+                  size: 16,
                   weight: FontWeight.w700,
-                  color: ok == 0 ? Palette.ink2 : Palette.ink,
+                  color: ok == 0 ? Palette.ink2 : Colors.white,
                 ),
               ),
-              Text('совпало', style: sans(size: 10, color: ok == 0 ? Palette.ink2 : Palette.ink)),
+              Text('совпало', style: sans(size: 10, color: ok == 0 ? Palette.ink2 : Colors.white)),
             ],
           ),
         ),

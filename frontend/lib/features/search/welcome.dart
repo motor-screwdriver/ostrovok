@@ -30,21 +30,14 @@ class Welcome extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Отели Барселоны по тому, что важно вам',
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
+            _headline(text),
             const SizedBox(height: 8),
             Text(
               'Не фильтры, а ваши слова. Каждое условие проверяем по открытым данным и показываем, откуда знаем.',
               style: text.bodyMedium?.copyWith(color: Palette.ink2),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => ref.read(queryProvider.notifier).submit(exampleQueries.first),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Показать на примере'),
-            ),
+            _exampleButton(ref),
             const SizedBox(height: 6),
             Text('«${exampleQueries.first}»', style: text.bodySmall),
             const SizedBox(height: 24),
@@ -57,6 +50,34 @@ class Welcome extends ConsumerWidget {
       ),
     );
   }
+
+  /// Заголовок с синим акцентом на ключевых словах.
+  Widget _headline(TextTheme text) => Text.rich(
+    TextSpan(
+      style: text.titleLarge?.copyWith(
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+      ),
+      children: const [
+        TextSpan(text: 'Отели Барселоны по тому, что '),
+        TextSpan(
+          text: 'важно вам',
+          style: TextStyle(color: Palette.blue),
+        ),
+      ],
+    ),
+  );
+
+  Widget _exampleButton(WidgetRef ref) => FilledButton.icon(
+    onPressed: () => ref.read(queryProvider.notifier).submit(exampleQueries.first),
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(0, 52),
+      textStyle: sans(size: 16, weight: FontWeight.w500),
+    ),
+    icon: const Icon(Icons.play_arrow_rounded),
+    label: const Text('Показать на примере'),
+  );
 }
 
 class _Step extends StatelessWidget {
@@ -77,10 +98,10 @@ class _Step extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             decoration: const BoxDecoration(color: Palette.greenTint, shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: Palette.greenInk),
+            child: Icon(icon, size: 22, color: Palette.greenInk),
           ),
           const SizedBox(width: 12),
           Expanded(

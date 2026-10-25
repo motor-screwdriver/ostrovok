@@ -33,6 +33,9 @@ class MapPin extends StatelessWidget {
               color: focused ? Palette.blue : Palette.surface,
               borderRadius: Radii.s,
               border: Border.all(color: focused ? Palette.blue : Palette.line),
+              boxShadow: const [
+                BoxShadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 1)),
+              ],
             ),
             child: Text(
               '$number',
