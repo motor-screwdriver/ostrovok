@@ -14,6 +14,8 @@ from odin_data.infrastructure.http import SourceUnavailable
 
 log = structlog.get_logger()
 COLUMNS = ("hotel_id", "url", "thumb_url", "source", "license", "author", "title")
+#: Потолок рилса — до 10 фото на отель (maxItems в контракте Reel.photos); видео считаются отдельно.
+PICK_LIMIT = 10
 MAX_FAILED_SHARE = 0.2
 QID = re.compile(r"^Q\d+$")
 
@@ -53,7 +55,7 @@ def candidates(name: str, lat: float, lon: float, qid: str | None) -> list[Photo
 def _photos(hotel: tuple[Any, str, float, float, str | None]) -> tuple[Any, list[Photo], bool]:
     hid, name, lat, lon, qid = hotel
     try:
-        return hid, pick(candidates(name, lat, lon, qid), name, lat, lon), True
+        return hid, pick(candidates(name, lat, lon, qid), name, lat, lon, limit=PICK_LIMIT), True
     except SourceUnavailable as exc:
         log.warning("media_unavailable", hotel=name, error=str(exc))
         return hid, [], False

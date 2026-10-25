@@ -8,6 +8,8 @@ import 'package:odin_app/features/search/pending_banner.dart';
 import 'package:odin_app/features/search/result_card.dart';
 import 'package:odin_app/features/search/results_header.dart';
 import 'package:odin_app/features/search/search_providers.dart';
+import 'package:odin_app/features/search/view_switch.dart';
+import 'package:odin_app/features/search/welcome.dart';
 import 'package:odin_app/widgets/states.dart';
 
 export 'package:odin_app/features/search/compare_tray.dart';
@@ -32,13 +34,7 @@ class SearchResults extends ConsumerWidget {
       loading: () => _scroll(const Skeleton(lines: 4, label: 'Ищем отели')),
       error: (e, _) => _scroll(ErrorView(error: e, onRetry: () => ref.invalidate(searchProvider))),
       data: (r) => r == null
-          ? _scroll(
-              const EmptyView(
-                icon: Icons.travel_explore_rounded,
-                title: 'Что важно в отеле?',
-                text: 'Вид, тишина, пляж, питомцы — своими словами',
-              ),
-            )
+          ? _scroll(const Welcome())
           : _List(
               response: r,
               controller: controller,
@@ -119,7 +115,7 @@ class _ListState extends ConsumerState<_List> {
       padding: EdgeInsets.fromLTRB(16, widget.sheet ? 0 : 16, 16, 88),
       children: [
         if (widget.sheet) const SheetHandle(),
-        ResultsHeader(response: r),
+        _header(r),
         const SizedBox(height: 12),
         if (r.degraded.isNotEmpty) ...[
           DegradedRow(r.degraded.toList()),
@@ -134,6 +130,18 @@ class _ListState extends ConsumerState<_List> {
     );
   }
 
+  /// «Нашли N отелей» с разобранными условиями и переключателем «Список/Лента».
+  Widget _header(SearchResponse r) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: ResultsHeader(response: r)),
+      if (r.results.isNotEmpty && queryUnderstood(r.parsed)) ...[
+        const SizedBox(width: 12),
+        ViewSwitch(reels: false, query: ref.watch(queryProvider)),
+      ],
+    ],
+  );
+
   /// Карточки; если ни одно условие не распознано — «Не поняли запрос» вместо «найденных» отелей.
   List<Widget> _results(SearchResponse r, {required bool hasPending}) {
     if (searchRejected(r)) return const [_rejectedSearch];
@@ -141,8 +149,8 @@ class _ListState extends ConsumerState<_List> {
       return [
         EmptyView(
           icon: Icons.help_outline_rounded,
-          title: 'Уточните запрос',
-          text: 'Какое конкретное удобство или условие важно?',
+          title: 'Не поняли запрос',
+          text: 'Назовите вид, тишину, пляж или добавьте своё условие',
           action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
         ),
       ];

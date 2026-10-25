@@ -9,8 +9,20 @@ from sqlalchemy import Float, Text, any_, case, cast, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlalchemy.sql import Select
 
+from odin_api.domain.media import media_url
 from odin_api.infrastructure.common import listed, uuids
-from odin_api.infrastructure.views import Json, feature_views, media_and_sources, observation_view
+from odin_api.infrastructure.views import (
+    Json,
+    feature_views,
+    media_and_sources,
+    media_view,
+    observation_view,
+)
+
+#: Фото в одном рилсе, пока отельер не загрузит больше.
+REEL_PHOTOS = 10
+#: ponytail: видео распознаём по расширению URL; когда у hotel_media появится kind — читать его.
+VIDEO_EXT = (".mp4", ".webm", ".mov")
 
 
 def summary_select() -> Select[Any]:
@@ -55,7 +67,7 @@ def summary_select() -> Select[Any]:
 
 def summary_view(r: Any) -> Json:
     return {"id": str(r.id), "name": r.name, "lat": r.lat, "lon": r.lon, "address": r.address,
-            "district": r.district, "photo_url": r.photo_url, "stars": r.stars}  # fmt: skip
+            "district": r.district, "photo_url": media_url(r.photo_url), "stars": r.stars}  # fmt: skip
 
 
 class HotelRepo:
@@ -112,6 +124,12 @@ class HotelRepo:
         async with self.engine.connect() as conn:
             return await feature_views(conn, hotel_ids)
 
+    async def reel_media(self, ids: list[str]) -> dict[str, Json]:
+        """Медиа для ленты: по отелю одно видео и до REEL_PHOTOS фото; отель без медиа отсутствует."""
+        stmt = select(hotel_media).where(hotel_media.c.hotel_id.in_(uuids(ids))).order_by(hotel_media.c.url)
+        async with self.engine.connect() as conn:
+            return _reel_media((await conn.execute(stmt)).all())
+
     async def locations(self) -> list[Json]:
         stmt = select(districts.c.code, districts.c.name, districts.c.kind, districts.c.parent_code).order_by(
             districts.c.code
@@ -126,6 +144,18 @@ class HotelRepo:
 async def _summaries(conn: AsyncConnection, ids: list[str]) -> dict[str, Json]:
     rows = (await conn.execute(summary_select().where(hotels.c.id.in_(uuids(ids))))).all()
     return {str(r.id): summary_view(r) for r in rows}
+
+
+def _reel_media(rows: Any) -> dict[str, Json]:
+    """Первое видео побеждает, фото — первые REEL_PHOTOS по url; остальное в ленту не попадает."""
+    media: dict[str, Json] = {}
+    for m in rows:
+        reel = media.setdefault(str(m.hotel_id), {"video_url": None, "photos": []})
+        if reel["video_url"] is None and m.url.split("?")[0].lower().endswith(VIDEO_EXT):
+            reel["video_url"] = media_url(m.url)
+        elif len(reel["photos"]) < REEL_PHOTOS:
+            reel["photos"].append(media_view(m))
+    return media
 
 
 def _unit(u: Any) -> Json:

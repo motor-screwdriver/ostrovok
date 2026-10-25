@@ -11,30 +11,35 @@
 - `lib/features/{search,hotel,compare,hotelier,catalog,status}` — экраны (`*_providers.dart` + виджеты).
 - `packages/api_client` — СГЕНЕРИРОВАН из `contracts/openapi.yaml` (`make gen-api`, нужен docker). Руками не править.
   Имена enum приходят в camelCase (`geoCompute`) — для подписей использовать `snake()`.
-- Роуты (go_router, hash-URL в web): `/` (`?q=` запрос), `/hotel/:id`, `/compare?ids=`, `/hotelier?hotel=`, `/features/new?request=`.
+- Роуты (go_router, hash-URL в web): `/` (`?q=` запрос), `/reels` (`?q=` — свайп-лента по запросу), `/hotel/:id`, `/compare?ids=`, `/hotelier?hotel=`, `/features/new?request=`.
 
 ## Конфигурация (`--dart-define`)
-- `API_BASE_URL` (по умолчанию `http://localhost:8000`; `/` — тот же origin, для сборки за nginx).
-- `BASEMAP_URL` (по умолчанию `/basemap/styles/light/{z}/{x}/{y}.png` — растр сервиса `basemap` за nginx web; на mobile — `:8080` хоста API).
-- `TILES_URL` (по умолчанию `/tiles/barcelona.pmtiles`), `MAP_BACKEND=vector|raster` (по умолчанию `raster`).
+- `API_BASE_URL` — адрес шлюза (nginx web, в проде Caddy перед ним), по умолчанию `http://localhost:8080`; `/` — тот же
+  origin, что у страницы (web-сборка). Подложка `/basemap`, фото `/media` (бэкенд отдаёт пути, шлюз кэширует Wikimedia)
+  берутся от него же — мобильному приложению хватает одного адреса (`https://hotelness.ru` в `.github/workflows/apk.yml`).
+- `BASEMAP_URL` (по умолчанию `/basemap/styles/light/{z}/{x}/{y}{r}.webp`; `{r}` — `@2x` на плотных экранах).
+- Сеть: фото — `NetImage` (`lib/widgets/net_image.dart`: дисковый кэш, декод под размер, запасные URL); тайлы — дисковый
+  кэш flutter_map. Новые картинки грузить только через `NetImage`, не `Image.network`.
 
 ## Команды
-`make lint` (format + analyze + check_size), `make test`, `make build-web`, `make gen-api`.
+**После правок frontend — `make bundle` из корня и коммит `infra/bundles/web.*`**: жюри поднимает стек из чистого клона,
+и без свежего бандла Flutter соберётся в Docker (минуты). `make -C frontend build-web` пишет хэш исходников в `build/web/.src-hash`.
+`make lint` (format + analyze + check_size), `make test` (без golden), `make test-golden`, `make build-web`, `make gen-api`.
 Web для compose: `make build-web` -> `WEB_DIST=frontend/build/web` (образ `infra/web`, он же проксирует /api, /tiles).
 Без бэкенда: `make fixtures` (сервер на фикстурах, :8001) и `--dart-define=API_BASE_URL=http://localhost:8001`.
-Как nginx локально: `python3 tool/dev_server.py 8090` (статика + прокси /api на :8000 + /tiles с Range), сборка с `API_BASE_URL=/`.
+Как nginx локально: `python3 tool/dev_server.py 8090` (статика + прокси /api на :8000 + /tiles с Range, без /basemap и /media), сборка с `API_BASE_URL=/`.
 
 ## Тесты
 unit/widget/screens/golden/contract — `flutter test` (без сети: `test/support/fake_api.dart` подменяет dio-адаптер,
-фикстуры — `test/fixtures`, шрифты грузятся реальные). Goldens: `flutter test --update-goldens test/golden`.
+фикстуры — `test/fixtures`, шрифты грузятся реальные). Goldens (тег `golden`) зависят от шрифтового рендера ОС, поэтому вне гейта: `make test-golden`,
+обновить — `make test-golden ARGS=--update-goldens` (на той же машине, что и прошлые снимки).
 Интеграционный (web, против живого API или `make fixtures`):
 `chromedriver --port=4444 &` затем
 `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d chrome --dart-define=API_BASE_URL=http://localhost:8001`.
 chromedriver на машине разработки не установлен, сценарий не прогонялся.
 
 ## Известное
-- Карта: PMTiles (`MAP_BACKEND=vector`, flutter_map + vector_map_tiles_pmtiles) в headless-Chrome не отрисовался
-  (читается заголовок, тайлы не запрашиваются; в консоли Null check в vector_map_tiles). Поэтому по умолчанию растр из
-  того же PMTiles, который рисует tileserver-gl (сервис `basemap`, стиль Protomaps light, подписи по-русски) — офлайн.
-- Android: `make build-apk` / `make run-android` (API `http://10.0.2.2:8000`), проверено на эмуляторе API 36.
+- Карта: растр из PMTiles региона, рисует tileserver-gl (сервис `basemap`, стиль Protomaps light, подписи по-русски).
+  Векторный PMTiles на клиенте (vector_map_tiles) убран: в headless-Chrome не рисовался, а растр WebP@2x легче и кэшируется шлюзом.
+- Android: `make build-apk` / `make run-android` (шлюз `http://10.0.2.2:8080`), проверено на эмуляторе API 36.
 - Тексты интерфейса — русские литералы, ARB не используется (одна локаль).

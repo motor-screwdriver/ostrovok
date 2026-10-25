@@ -56,6 +56,8 @@ export 'package:odin_api/src/model/new_feature_request.dart';
 export 'package:odin_api/src/model/observation.dart';
 export 'package:odin_api/src/model/parsed_query.dart';
 export 'package:odin_api/src/model/pending_feature.dart';
+export 'package:odin_api/src/model/reel.dart';
+export 'package:odin_api/src/model/reels_response.dart';
 export 'package:odin_api/src/model/search_request.dart';
 export 'package:odin_api/src/model/search_response.dart';
 export 'package:odin_api/src/model/search_result.dart';

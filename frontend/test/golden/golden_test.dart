@@ -1,6 +1,10 @@
 // Golden-тесты двух ключевых виджетов: компас фасадов и карточка выдачи.
 // Ловит: поломку вёрстки/палитры (потерянная штриховка, закатная полоса, статусы).
 // Обновление: flutter test --update-goldens test/golden
+// Снимки зависят от рендера шрифтов машины: вне гейта (make test), отдельно — make test-golden.
+@Tags(['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_app/features/hotel/facade_compass.dart';

@@ -5,9 +5,9 @@ const _sources = {
   'bcn_noise_map': 'Карта шума Барселоны',
   'tourism_registry': 'Реестр туризма Каталонии',
   'bcn_hotels': 'Реестр отелей Барселоны',
-  'osm': 'OSM',
+  'osm': 'OpenStreetMap',
   'overture': 'Overture',
-  'dsm_view': 'Модель поверхности (DSM)',
+  'dsm_view': 'Модель высот зданий',
   'graphhopper': 'GraphHopper',
   'xvpca': 'Сеть мониторинга воздуха XVPCA',
   'openaq': 'OpenAQ',
@@ -19,16 +19,16 @@ const _sources = {
   'eea_bathing': 'EEA: качество воды',
   'bicing_gbfs': 'Bicing',
   'hotel_website': 'Сайт отеля',
-  'llm_composite': 'Составной вывод',
+  'llm_composite': 'Сочетание фактов',
 };
 
 const _methods = {
-  'geo_compute': 'гео-расчёт',
-  'official_dataset': 'официальный датасет',
-  'osm_tag': 'тег OSM',
-  'text_extract': 'извлечение из текста',
+  'geo_compute': 'расчёт по карте',
+  'official_dataset': 'открытые данные',
+  'osm_tag': 'OpenStreetMap',
+  'text_extract': 'из описания',
   'hotelier': 'ответ отельера',
-  'composite': 'составной вывод',
+  'composite': 'сочетание фактов',
 };
 
 const _groups = {
@@ -40,7 +40,7 @@ const _groups = {
   'connectivity': 'Связь',
   'building': 'Здание',
   'hotelier': 'Со слов отельера',
-  'composite': 'Составные признаки',
+  'composite': 'Сочетания условий',
 };
 
 /// Порядок групп на экране отеля.

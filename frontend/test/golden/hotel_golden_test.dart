@@ -1,6 +1,10 @@
 // Golden-тесты экрана отеля: широкий и узкий вид на обеих фикстурах, компас отдельно.
 // Ловит: поломку вёрстки (переполнение, сбитая сетка), потерянную штриховку и цвета слоёв компаса.
 // Обновление: flutter test --update-goldens test/golden/hotel_golden_test.dart
+// Снимки зависят от рендера шрифтов машины: вне гейта (make test), отдельно — make test-golden.
+@Tags(['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_app/features/hotel/compass_model.dart';

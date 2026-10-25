@@ -1,0 +1,50 @@
+#!/bin/sh
+# Гейт перед push: линтеры и тесты того, что меняет push (CI на GitHub гоняет то же целиком).
+# Включается сам при любом `make` (core.hooksPath=.githooks). Обход только в аварии: git push --no-verify
+# ponytail: проверяется рабочая копия, а не пушимый коммит — незакоммиченные правки тоже попадут в прогон.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+trap '[ $? = 0 ] || echo "pre-push: гейт красный — push отменён (обход в аварии: git push --no-verify)" >&2' EXIT
+
+gate() {
+  python3 scripts/check_size.py
+  if [ -n "$mods" ]; then
+    make -s dev-db
+    for m in $mods; do echo "== pre-push $m"; make -C "$m" lint test-unit test-int test-contract; done
+    uv run -q --project libs/pycommon python scripts/gen_contracts.py --check
+  fi
+  if [ -n "$front" ]; then
+    echo "== pre-push frontend"
+    make -C frontend lint test
+    [ "$(infra/bundle.sh hash web)" = "$(cat infra/bundles/web.sha)" ] ||
+      echo "pre-push: бандл web не от текущих исходников — make bundle (иначе чистый make demo соберёт web сам, дольше)" >&2
+  fi
+  echo "pre-push: гейт зелёный"
+}
+
+refs=$(cat) # stdin нужен дважды: для диффа и для git lfs
+files=
+while read -r _ lsha _ rsha; do
+  case $lsha in 0000000000000000000000000000000000000000) continue ;; esac   # удаление ветки
+  # новая ветка или удалённого коммита нет локально — от развилки с origin/main (или от пустого дерева)
+  git cat-file -e "$rsha" 2>/dev/null && base=$rsha ||
+    base=$(git merge-base "$lsha" origin/main 2>/dev/null || git hash-object -t tree /dev/null)
+  files="$files $(git -c core.quotepath=off diff --name-only "$base" "$lsha")"
+done <<REFS
+$refs
+REFS
+
+all="libs/pycommon backend agents mcp_tools data_pipeline"
+mods= front=
+for f in $files; do
+  case $f in
+    frontend/*) front=1 ;;
+    backend/* | agents/* | mcp_tools/* | data_pipeline/*) mods="$mods ${f%%/*}" ;;
+    libs/* | contracts/* | catalog/* | scripts/* | Makefile) mods=$all front=1 ;;
+  esac
+done
+mods=$(printf '%s\n' $mods | sort -u)
+if [ -n "$mods$front" ]; then gate; fi
+
+# hooksPath отключает хук git-lfs из .git/hooks: без этого бинарники LFS (бандлы, данные) не уходят на сервер
+printf '%s\n' "$refs" | git lfs pre-push "$@"

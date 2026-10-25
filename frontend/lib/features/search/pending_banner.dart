@@ -28,12 +28,13 @@ class PendingBanner extends ConsumerWidget {
         progress?.status == FeatureProgressStatusEnum.failed;
     final proposed = id == null && pending.status == PendingFeatureStatusEnum.proposed;
     final title = proposed
-        ? '«${pending.text}» нет в каталоге'
+        ? '«${pending.text}» пока не умеем искать'
         : failed
         ? 'Не удалось создать признак'
         : _title(rejected: rejected, ready: ready);
     final reason = progress?.reason ?? pending.message;
-    final done = progress?.done ?? 0, total = progress?.total ?? 0;
+    final done = progress?.done ?? 0;
+    final total = progress?.total ?? 0;
     return Panel(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
@@ -78,10 +79,10 @@ class PendingBanner extends ConsumerWidget {
   );
 
   static String _title({required bool rejected, required bool ready}) => rejected
-      ? 'Признак не добавлен'
+      ? 'Условие не добавлено'
       : ready
-      ? 'Новый признак готов'
-      : 'Считаем новый признак';
+      ? 'Новое условие готово'
+      : 'Считаем новое условие';
 
   List<Widget> _actions(BuildContext context, String? id, {required bool ready}) => [
     if (ready)
@@ -141,7 +142,7 @@ class _AddButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final busy = ref.watch(newFeatureFlowProvider)?.isLoading ?? false;
     return IconButton(
-      tooltip: 'Добавить признак',
+      tooltip: 'Добавить условие',
       onPressed: busy
           ? null
           : () async {

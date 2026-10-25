@@ -44,9 +44,14 @@ async def search(body: SearchRequest, c: C) -> dict[str, Any]:
     return await c.search.search(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
 
 
-@router.get("/api/v1/search/{query_id}", tags=["search"], operation_id="refreshSearch")
+@router.get("/api/v1/search/{query_id:uuid}", tags=["search"], operation_id="refreshSearch")
 async def refresh_search(query_id: UUID, c: C) -> dict[str, Any]:
     return await c.search.refresh(str(query_id))
+
+
+@router.post("/api/v1/search/reels", tags=["search"], operation_id="searchReels")
+async def search_reels(body: SearchRequest, c: C) -> dict[str, Any]:
+    return await c.search.reels(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
 
 
 @router.get("/api/v1/locations", tags=["search"], operation_id="listLocations")

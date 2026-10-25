@@ -78,7 +78,7 @@ class _Body extends ConsumerWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            p.spec?.titleRu ?? 'Новый признак',
+            p.spec?.titleRu ?? 'Новое условие',
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
@@ -158,7 +158,7 @@ class _Coverage extends StatelessWidget {
       children: [
         _Stat(Icons.check_circle_rounded, Palette.greenInk, '${c.known}', 'известно'),
         _Stat(Icons.question_mark_rounded, Palette.ink2, '${c.unknown}', 'неизвестно'),
-        _Stat(Icons.priority_high_rounded, Palette.amber, '${c.conflict}', 'конфликт'),
+        _Stat(Icons.priority_high_rounded, Palette.amber, '${c.conflict}', 'расходятся'),
       ],
     );
   }

@@ -20,7 +20,7 @@ void _part1() {
   testWidgets('test_search_initial_state_shows_hint_and_five_examples', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Что важно в отеле?'), findsOneWidget);
+    expect(find.text('Отели Барселоны по тому, что важно вам'), findsOneWidget);
     expect(find.byType(ActionChip), findsNWidgets(5));
     expect(find.text('Зарядка для электромобиля'), findsOneWidget);
   });
@@ -80,7 +80,7 @@ void _part2() {
     );
     await _search(tester, 'x');
 
-    expect(find.text('Уточните запрос'), findsOneWidget);
+    expect(find.text('Не поняли запрос'), findsOneWidget);
   });
 }
 
@@ -112,7 +112,7 @@ void _part3() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Считаем новый признак'), findsOneWidget);
+    expect(find.text('Считаем новое условие'), findsOneWidget);
     expect(find.text('158 из 412'), findsOneWidget);
     await disposeApp(tester);
   });
@@ -147,11 +147,11 @@ void _part5() {
     );
     await _search(tester, 'с джакузи');
 
-    expect(find.text('«с джакузи» нет в каталоге'), findsOneWidget);
-    expect(find.text('Уточните запрос'), findsNothing);
+    expect(find.text('«с джакузи» пока не умеем искать'), findsOneWidget);
+    expect(find.text('Не поняли запрос'), findsNothing);
     expect(find.text('Нужно исследовать новый признак'), findsOneWidget);
-    expect(find.byTooltip('Добавить признак'), findsOneWidget);
-    expect(find.text('Считаем новый признак'), findsNothing);
+    expect(find.byTooltip('Добавить условие'), findsOneWidget);
+    expect(find.text('Считаем новое условие'), findsNothing);
   });
 }
 
@@ -162,9 +162,14 @@ void _part4() {
 
     await tester.tap(find.text('Сравнить').first);
     await tester.pump();
-    expect(find.textContaining('К сравнению: 1'), findsOneWidget);
-    final button = find.widgetWithText(FilledButton, 'Сравнить');
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(find.text('В сравнении'), findsOneWidget);
+    expect(find.textContaining('Отметьте ещё один'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Сравнить'), findsNothing);
+
+    await tester.tap(find.text('Сравнить').first); // следующий отель
+    await tester.pump();
+    expect(find.text('Отмечено 2 из 3'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Сравнить'), findsOneWidget);
   });
 }
 

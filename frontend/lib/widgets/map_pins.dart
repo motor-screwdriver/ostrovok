@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -46,13 +44,7 @@ class HotelPins extends StatelessWidget {
       for (final (i, h) in hotels.indexed)
         (h: h, n: i + 1, ll: LatLng(h.lat.toDouble(), h.lon.toDouble())),
     ];
-    final px = [
-      for (final e in all)
-        () {
-          final p = camera.project(e.ll);
-          return Offset(p.x, p.y);
-        }(),
-    ];
+    final px = [for (final e in all) camera.projectAtZoom(e.ll)];
     final shift = spreadPoints(px);
     final items = [
       for (final (i, e) in all.indexed) (e: e, ll: _moved(camera, px[i], shift[i], e.ll)),
@@ -76,5 +68,5 @@ class HotelPins extends StatelessWidget {
   }
 
   static LatLng _moved(MapCamera camera, Offset p, Offset s, LatLng orig) =>
-      s == Offset.zero ? orig : camera.unproject(math.Point<double>(p.dx + s.dx, p.dy + s.dy));
+      s == Offset.zero ? orig : camera.unprojectAtZoom(p + s);
 }

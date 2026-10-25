@@ -74,7 +74,7 @@ void _notUnderstoodTest() {
     );
     await _ask(tester);
 
-    expect(find.text('Уточните запрос'), findsOneWidget);
+    expect(find.text('Не поняли запрос'), findsOneWidget);
     expect(find.textContaining('Нашли'), findsNothing);
     expect(find.text('0/0'), findsNothing);
     expect(find.text('Hotel Miramar Barcelona'), findsNothing);

@@ -211,8 +211,9 @@ class _CompareToggle extends StatelessWidget {
     return FilterChip(
       selected: selected,
       onSelected: (_) => onToggle(),
-      avatar: const Icon(Icons.compare_arrows_rounded),
-      label: const Text('Сравнить'),
+      avatar: Icon(selected ? Icons.check_rounded : Icons.add_rounded),
+      showCheckmark: false,
+      label: Text(selected ? 'В сравнении' : 'Сравнить'),
       tooltip: selected ? 'Убрать из сравнения' : 'Добавить к сравнению',
       visualDensity: VisualDensity.compact,
       side: selected ? const BorderSide(color: Palette.blue) : null,

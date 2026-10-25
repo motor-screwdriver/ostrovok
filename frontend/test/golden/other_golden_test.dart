@@ -1,5 +1,9 @@
 // Golden-тесты экранов отельера, сравнения и нового признака.
 // Ловит: поломку вёрстки и палитры. Обновление: flutter test --update-goldens test/golden/other_golden_test.dart
+// Снимки зависят от рендера шрифтов машины: вне гейта (make test), отдельно — make test-golden.
+@Tags(['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_app/app/app.dart';

@@ -3,6 +3,8 @@ data/demo/**/*.tif filter=lfs diff=lfs merge=lfs -text
 data/demo/**/*.pbf filter=lfs diff=lfs merge=lfs -text
 data/demo/**/*.pmtiles filter=lfs diff=lfs merge=lfs -text
 data/demo/**/*.hgt.gz filter=lfs diff=lfs merge=lfs -text
+infra/bundles/*.tar.gz filter=lfs diff=lfs merge=lfs -text
+data/demo/graphhopper/*.tar.gz filter=lfs diff=lfs merge=lfs -text
 
 # shell-скрипты монтируются в linux-контейнеры: только LF, иначе dash падает на CRLF
 *.sh text eol=lf

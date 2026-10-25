@@ -140,18 +140,25 @@ class ScoreBox extends StatelessWidget {
       child: Semantics(
         label: 'Совпало условий: $ok из ${matches.length + unmappedCount}',
         excludeSemantics: true,
+        // Число без подписи непонятно («2/2» — что это?): под ним слово, как у оценок на агрегаторах.
         child: Container(
-          width: 40,
-          height: 40,
+          width: 56,
+          height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: bg, borderRadius: Radii.s),
-          child: Text(
-            scoreText(matches, unmappedCount: unmappedCount),
-            style: numeric(
-              size: 14,
-              weight: FontWeight.w700,
-              color: ok == 0 ? Palette.ink2 : Palette.ink,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                scoreText(matches, unmappedCount: unmappedCount),
+                style: numeric(
+                  size: 14,
+                  weight: FontWeight.w700,
+                  color: ok == 0 ? Palette.ink2 : Palette.ink,
+                ),
+              ),
+              Text('совпало', style: sans(size: 10, color: ok == 0 ? Palette.ink2 : Palette.ink)),
+            ],
           ),
         ),
       ),

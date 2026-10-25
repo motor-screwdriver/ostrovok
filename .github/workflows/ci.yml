@@ -1,0 +1,34 @@
+name: ci
+
+# Тот же гейт, что .githooks/pre-push, но целиком: страховка от push с --no-verify.
+# Запрет merge без зелёного ci — branch protection на main (Settings → Branches → Require status checks).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # без LFS: тестам демо-данные не нужны
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Lint
+        run: make lint
+
+      # test-int поднимает PostGIS и Redis в docker (make dev-db), как локально
+      - name: Tests
+        run: make test

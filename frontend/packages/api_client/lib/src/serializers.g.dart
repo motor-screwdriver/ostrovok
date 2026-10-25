@@ -71,6 +71,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ParsedQueryParsedByEnum.serializer)
       ..add(PendingFeature.serializer)
       ..add(PendingFeatureStatusEnum.serializer)
+      ..add(Reel.serializer)
+      ..add(ReelsResponse.serializer)
       ..add(SearchRequest.serializer)
       ..add(SearchResponse.serializer)
       ..add(SearchResult.serializer)
@@ -108,6 +110,12 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(FeatureMatch)]),
           () => ListBuilder<FeatureMatch>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(FeatureMatch)]),
+          () => ListBuilder<FeatureMatch>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Media)]),
+          () => ListBuilder<Media>())
+      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(FeatureSpecToolHintsInner)]),
           () => ListBuilder<FeatureSpecToolHintsInner>())
@@ -129,6 +137,15 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType.nullable(JsonObject)
           ]),
           () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Reel)]),
+          () => ListBuilder<Reel>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(PendingFeature)]),
+          () => ListBuilder<PendingFeature>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())

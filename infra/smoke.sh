@@ -4,8 +4,8 @@
 API="${API:-http://localhost:8000}"
 fail=0
 while IFS= read -r q; do
-  body=$(printf '{"query":"%s","limit":5}' "$q")
-  n=$(curl -fsS -m 60 -XPOST "$API/api/v1/search" -H 'content-type: application/json' -d "$body" \
+  # ponytail: тело через stdin — git-bash на Windows коверкает кириллицу в аргументе -d
+  n=$(printf '{"query":"%s","limit":5}' "$q" | curl -fsS -m 60 -XPOST "$API/api/v1/search" -H 'content-type: application/json' -d @- \
     | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["results"]))') || n=ERR
   echo "  поиск "$q": $n отелей"
   [ "$n" != ERR ] && [ "$n" -gt 0 ] || fail=1

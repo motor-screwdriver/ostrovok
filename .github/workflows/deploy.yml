@@ -1,0 +1,51 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Какую ветку развернуть"
+        required: true
+        default: "main"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      S_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+      S_USER: ${{ secrets.DEPLOY_SSH_USER }}
+      S_PASS: ${{ secrets.DEPLOY_PASSWORD }}
+      S_PATH: ${{ secrets.DEPLOY_PATH }}
+      S_BRANCH: ${{ inputs.branch }}
+    steps:
+      - name: Secrets test
+        run: |
+          missing=""
+          [ -z "$S_HOST" ]  && missing="$missing DEPLOY_SSH_HOST"
+          [ -z "$S_USER" ]  && missing="$missing DEPLOY_SSH_USER"
+          [ -z "$S_PASS" ]  && missing="$missing DEPLOY_PASSWORD"
+          [ -z "$S_PATH" ]  && missing="$missing DEPLOY_PATH"
+          if [ -n "$missing" ]; then echo "::error::Нет секретов:$missing"; exit 1; fi
+
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y sshpass
+          sshpass -p "$S_PASS" ssh \
+            -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile=/dev/null \
+            "$S_USER@$S_HOST" \
+            bash -s -- "$S_PATH" "$S_BRANCH" <<'REMOTE'
+          set -euo pipefail
+          path="$1"; branch="$2"
+          case "$path" in
+            "~/"*) path="$HOME/${path#\~/}" ;;
+            "~")   path="$HOME" ;;
+          esac
+          cd "$path"
+          git fetch --depth=1 origin "$branch"
+          git reset --hard "origin/$branch"
+          git lfs pull
+          make prod
+          REMOTE
+  

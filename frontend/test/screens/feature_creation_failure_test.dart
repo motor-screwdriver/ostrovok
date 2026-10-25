@@ -54,7 +54,7 @@ void _failureTests() {
       expect(find.text('Запрос отклонён'), findsNothing);
       if (status == 'failed') {
         expect(find.text('Не удалось создать признак'), findsOneWidget);
-        expect(find.byTooltip('Добавить признак'), findsOneWidget);
+        expect(find.byTooltip('Добавить условие'), findsOneWidget);
       }
       expect(api.calls.where((c) => c.path == '/api/v1/search').length, 1);
       await disposeApp(tester);
@@ -90,7 +90,7 @@ void _creationTests() {
       },
     );
     await submit(tester);
-    await tester.tap(find.byTooltip('Добавить признак'));
+    await tester.tap(find.byTooltip('Добавить условие'));
     await tester.pumpAndSettle();
     final call = api.calls.singleWhere(
       (c) => c.path == '/api/v1/catalog/features' && c.method == 'POST',
@@ -113,7 +113,7 @@ void _httpTests() {
       },
     );
     await submit(tester);
-    await tester.tap(find.byTooltip('Добавить признак'));
+    await tester.tap(find.byTooltip('Добавить условие'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Hotel Miramar Barcelona'), findsWidgets);
     expect(find.text('Запрос отклонён'), findsNothing);

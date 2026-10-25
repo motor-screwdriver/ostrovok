@@ -51,7 +51,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
                 alignment: Alignment.centerLeft,
                 child: MiniChip(
                   icon: Icons.check_circle_rounded,
-                  text: 'Такой признак уже есть',
+                  text: 'Такое условие уже есть',
                   ink: Palette.greenInk,
                   background: Palette.greenTint,
                 ),
@@ -69,11 +69,11 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
   List<Widget> _intro(BuildContext context) => [
     Semantics(
       header: true,
-      child: Text('Новый признак', style: Theme.of(context).textTheme.headlineSmall),
+      child: Text('Новое условие', style: Theme.of(context).textTheme.headlineSmall),
     ),
     const SizedBox(height: 4),
     Text(
-      'Опишите характеристику: агент использует доступные инструменты или запросит данные у отельера',
+      'Нет нужного условия в поиске? Опишите его, мы найдём данные и посчитает для всех отелей. Потом ищите по нему.',
       style: Theme.of(context).textTheme.bodySmall,
     ),
     const SizedBox(height: 16),
@@ -86,7 +86,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
       children: [
         Semantics(
           textField: true,
-          label: 'Описание нового признака',
+          label: 'Описание нового условия',
           child: TextField(
             controller: _controller,
             minLines: 3,

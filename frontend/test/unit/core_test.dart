@@ -77,7 +77,7 @@ void _part2() {
   test('test_snake_converts_generated_enum_names', () {
     expect(snake('geoCompute'), 'geo_compute');
     expect(snake('source_'), 'source');
-    expect(methodLabel('geoCompute'), 'гео-расчёт');
+    expect(methodLabel('geoCompute'), 'расчёт по карте');
     expect(sourceLabel('unknown_src'), 'unknown_src');
   });
 

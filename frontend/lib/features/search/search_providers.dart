@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/providers.dart';
+import 'package:odin_app/features/hotel/hotel_providers.dart';
 import 'package:odin_app/features/search/search_refresh.dart';
 
 /// Примеры запросов для чипов (раздел 9.1 ТЗ).
@@ -39,11 +40,17 @@ final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* 
             ..limit = 10,
         ),
       );
+  // Карточки первых отелей подтягиваются фоном: тап по результату открывает отель без ожидания сети.
+  for (final x in r.data?.results.take(_prefetch) ?? const <SearchResult>[]) {
+    ref.read(hotelProvider(x.hotel.id).future).ignore();
+  }
   if (!ref.mounted) return;
   if (r.data != null) {
     yield* followSearch(ref, ref.read(dioProvider), r.data!, const Duration(seconds: 5));
   }
 });
+
+const _prefetch = 3;
 
 /// Отели, выбранные для сравнения (2–3).
 class CompareSelection extends Notifier<List<String>> {

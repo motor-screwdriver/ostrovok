@@ -15,7 +15,7 @@ const _reasons = {
   HotelierQuestionReasonEnum.missing: (Icons.search_off_rounded, 'нет в открытых данных'),
   HotelierQuestionReasonEnum.lowConfidence: (Icons.network_check_rounded, 'низкая уверенность'),
   HotelierQuestionReasonEnum.conflict: (Icons.compare_arrows_rounded, 'расходятся источники'),
-  HotelierQuestionReasonEnum.manual: (Icons.help_outline_rounded, 'вопрос агента'),
+  HotelierQuestionReasonEnum.manual: (Icons.help_outline_rounded, 'уточняем'),
   HotelierQuestionReasonEnum.stale: (Icons.update_rounded, 'факт устарел'),
 };
 

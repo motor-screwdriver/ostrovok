@@ -65,7 +65,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       focusedId: ref.watch(focusedHotelProvider),
       onSelect: _select,
     );
-    return wide ? _Wide(map: map) : _Narrow(map: map);
+    return wide ? _Wide(map: map) : _Narrow(map: map, empty: res == null);
   }
 }
 
@@ -93,9 +93,12 @@ class _Wide extends StatelessWidget {
 }
 
 class _Narrow extends StatelessWidget {
-  const _Narrow({required this.map});
+  const _Narrow({required this.map, required this.empty});
 
   final Widget map;
+
+  /// До первого поиска на карте нечего смотреть: шторка с приветствием выше, кнопка примера видна сразу.
+  final bool empty;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +107,8 @@ class _Narrow extends StatelessWidget {
         Positioned.fill(child: map),
         const Align(alignment: Alignment.topCenter, child: QueryBar(band: false)),
         DraggableScrollableSheet(
-          initialChildSize: 0.5,
+          key: ValueKey(empty),
+          initialChildSize: empty ? 0.62 : 0.5,
           minChildSize: 0.15,
           maxChildSize: 0.92,
           snap: true,

@@ -1,0 +1,20 @@
+# odin_api.model.Reel
+
+## Load the model package
+```dart
+import 'package:odin_api/api.dart';
+```
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**hotel** | [**HotelSummary**](HotelSummary.md) |  | 
+**score** | **num** |  | 
+**matches** | [**BuiltList&lt;FeatureMatch&gt;**](FeatureMatch.md) |  | 
+**explanation** | [**Explanation**](Explanation.md) |  | 
+**videoUrl** | **String** | Короткое видео отеля; null — интерфейс показывает слайдшоу из photos | 
+**photos** | [**BuiltList&lt;Media&gt;**](Media.md) | До 10 фотографий для слайдшоу, когда видео нет | 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

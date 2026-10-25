@@ -18,11 +18,26 @@
 - `tiles/` — nginx раздаёт `data/demo/tiles/*.pmtiles` по `/tiles/<имя>.pmtiles` (Range + CORS). Стиль карты — в
   `tiles/tileserver/light.json` (сервис `basemap`, :8083). Память `basemap` держат пулы рендереров tileserver-gl:
   в `tileserver/config.json` они урезаны (`min/maxRendererPoolSizes`), по умолчанию 14 рендереров занимают ~700 МиБ.
-- `web/` — nginx: статика Flutter + прокси `/api/`, `/health` -> api, `/tiles/`, `/basemap/`. Два пути сборки образа (`WEB_TARGET`):
+- `web/` — nginx, единый шлюз web и мобильного приложения: статика Flutter + прокси `/api/`, `/health` -> api, `/tiles/`, `/basemap/`, `/media/` (Wikimedia). Два пути сборки образа (`WEB_TARGET`):
   `prebuilt` — локальный `make -C frontend build-web` и `WEB_DIST=frontend/build/web`; `built` — стадия сборки (debian + Flutter из git-тега 3.47.7)
-  собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Кэш: всё `no-cache` (ETag), имена файлов Flutter не хэшируются.
+  собирает web в образе (flutter на хосте не нужен). `make demo` выбирает сам. Статика: `no-cache` (ETag), имена файлов Flutter не
+  хэшируются; сжата при сборке (`precompress.sh`, gzip_static), CanvasKit локальный (`--no-web-resources-cdn`). Дисковые кэши в томе
+  `web-cache`: тайлы подложки и фото — на год (первый рендер тайла ~0,5 с, дальше с диска), GET API (отель, каталог, районы,
+  сравнение) — 5 с + stale при падении api. Заголовок `X-Cache` (MISS/HIT/STALE) показывает, откуда ответ.
+  `infra/warm.sh` (`make warm`, вызывается из `make prod`) прогревает фото и тайлы z11–15 @2x: ~1100 адресов, ~1,5 мин.
 - `check-data.sh` — `make check-data`: файлы `data/demo` из Git LFS не указатели. `smoke.sh` — `make smoke`: 5 примеров-чипов через `/api/v1/search`.
-- docs — собирается `docs/Dockerfile` (контекст `docs/`).
+- docs — nginx со статикой `docs/build` (том). `make docs-site`: свежая сборка → бандл → `npm` → `docker build --target site -o docs/build docs`.
+- Бандлы (`infra/bundle.sh`, `infra/bundles/*.tar.gz` в LFS): готовые сборки web и docs с хэшем содержимого исходников.
+  `make web`/`make docs-site` распаковывают бандл, только если хэш совпал (иначе собирают). После правок `frontend/` или
+  `docs/` — `make bundle` и коммит бандла вместе с ними, иначе чистый `make demo` будет собирать Flutter в Docker (минуты).
+- GraphHopper: готовый граф `data/demo/graphhopper/graph-cache.tar.gz` (LFS) с отпечатком PBF+конфиг+версия; не совпал —
+  импорт при старте. Сменили PBF или `infra/graphhopper/config.yml` — `make gh-graph` после импорта.
+- Python-образы: общий cache mount uv на все модули, healthcheck на python (curl в образах нет). Healthcheck'и с
+  `start_interval: 1s`: `--wait` и `depends_on: service_healthy` не ждут по 10 с на каждом звене.
+- `caddy/Caddyfile` + `docker-compose.prod.yml` — прод-надстройка для `make prod`: Caddy единственный
+  публичный вход (:80/:443, авто-HTTPS Let's Encrypt для `DOMAIN` из `.env`), rest-сервисы остаются на
+  localhost и доступны через внутреннюю сеть (`reverse_proxy web:80`). `make prod` поднимает минимальный
+  стек (без docs/prometheus/grafana/otp), Flutter web собирается в образе (`WEB_TARGET=built`).
 - `prometheus/prometheus.yml` — scrape api, worker, mcp-tools и `eval-metrics` (node-exporter с textfile-коллектором на
   `data/labels/*.prom`: метрики `odin_eval_accuracy_ratio{kind}`, `odin_eval_labels_total{kind}`, `odin_eval_covered_total{kind}` (kind: `independent` —
   главная, может быть пустой; `same_source` — самопроверка; `estimate`; `synthetic`), `odin_eval_coverage_ratio`,

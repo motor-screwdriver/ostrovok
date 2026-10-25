@@ -15,13 +15,13 @@ void _widgets() {
   testWidgets('test_hotel_screen_obs_param_opens_evidence_of_that_observation', (tester) async {
     await pumpApp(tester, location: '/hotel/$_id?obs=$_seaObs');
 
-    expect(find.textContaining('Модель поверхности (DSM)'), findsOneWidget);
+    expect(find.textContaining('Модель высот зданий'), findsOneWidget);
   });
 
   testWidgets('test_hotel_screen_without_obs_keeps_evidence_closed', (tester) async {
     await pumpApp(tester, location: '/hotel/$_id');
 
-    expect(find.textContaining('Модель поверхности (DSM)'), findsNothing);
+    expect(find.textContaining('Модель высот зданий'), findsNothing);
   });
 
   testWidgets('test_hotel_screen_sources_panel_lists_sources', (tester) async {
@@ -30,7 +30,7 @@ void _widgets() {
     await tester.ensureVisible(find.textContaining('Источники'));
     await tester.tap(find.textContaining('Источники'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('OSM', findRichText: true), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap', findRichText: true), findsOneWidget);
     expect(find.textContaining('Реестр туризма Каталонии', findRichText: true), findsOneWidget);
   });
 }

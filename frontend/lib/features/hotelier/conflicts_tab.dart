@@ -21,14 +21,14 @@ class ConflictsTab extends ConsumerWidget {
       .watch(factsProvider(hotelId))
       .when(
         skipLoadingOnReload: true,
-        loading: () => const Skeleton(lines: 2, label: 'Загружаем конфликты'),
+        loading: () => const Skeleton(lines: 2, label: 'Загружаем расхождения'),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(factsProvider(hotelId))),
         data: (list) {
           final items = list.where((f) => f.hasConflict && f.conflict != null).toList();
           if (items.isEmpty) {
             return const EmptyView(
               icon: Icons.verified_rounded,
-              title: 'Конфликтов нет',
+              title: 'Расхождений нет',
               text: 'Источники согласны',
             );
           }

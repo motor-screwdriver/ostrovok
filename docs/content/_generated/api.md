@@ -5,6 +5,8 @@
 | `GET` | `/health` | Состояние сервиса и зависимостей | 200, 503 |
 | `GET` | `/api/v1/status` | Состояние источников и MCP-серверов для индикатора деградации в UI | 200 |
 | `POST` | `/api/v1/search` | Поиск свободным текстом | 200, 422, 503 |
+| `GET` | `/api/v1/search/{query_id}` | Обновление выдачи в течение 10 минут без QU, MCP и постановки задач | 200, 404, 422 |
+| `POST` | `/api/v1/search/reels` | Выдача для ленты (рилсов) | 200, 422, 503 |
 | `GET` | `/api/v1/locations` | Районы и кварталы региона (enum для Query Understanding) | 200 |
 | `GET` | `/api/v1/hotels` | listHotels | 200, 422 |
 | `GET` | `/api/v1/hotels/{hotel_id}` | getHotel | 200, 404, 422 |
