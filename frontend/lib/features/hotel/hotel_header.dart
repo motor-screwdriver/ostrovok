@@ -38,7 +38,7 @@ class HotelHeader extends StatelessWidget {
           _Photo(
             urls: [...photoUrls(media, px: 960), ?h.photoUrl],
             credit: _credit(media),
-            height: wide ? 320 : 220,
+            height: wide ? 320 : 260,
           ),
           const SizedBox(height: 12),
           if (wide) ...[

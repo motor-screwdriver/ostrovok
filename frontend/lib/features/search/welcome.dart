@@ -30,9 +30,26 @@ class Welcome extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Отели Барселоны по тому, что важно вам',
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Отели Барселоны по тому, что '),
+                  TextSpan(
+                    text: 'важно вам',
+                    style: sans(
+                      size: 30,
+                      weight: FontWeight.w700,
+                      color: Palette.blue,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
+              style: text.titleLarge?.copyWith(
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -42,6 +59,10 @@ class Welcome extends ConsumerWidget {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => ref.read(queryProvider.notifier).submit(exampleQueries.first),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                textStyle: sans(size: 16, weight: FontWeight.w500),
+              ),
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Показать на примере'),
             ),
@@ -77,10 +98,10 @@ class _Step extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             decoration: const BoxDecoration(color: Palette.greenTint, shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: Palette.greenInk),
+            child: Icon(icon, size: 22, color: Palette.greenInk),
           ),
           const SizedBox(width: 12),
           Expanded(

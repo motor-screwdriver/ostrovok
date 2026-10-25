@@ -35,6 +35,9 @@ class ResultCard extends ConsumerWidget {
         return Material(
           color: Palette.surface,
           clipBehavior: Clip.antiAlias,
+          elevation: focused ? 3 : 1,
+          shadowColor: const Color(0x1F000000),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: Radii.m,
             side: focused ? const BorderSide(color: Palette.blue, width: 2) : BorderSide.none,
@@ -234,7 +237,7 @@ class _Stars extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < count; i++)
-          const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+          const Icon(Icons.star_rounded, size: 16, color: Palette.sunset),
       ],
     ),
   );

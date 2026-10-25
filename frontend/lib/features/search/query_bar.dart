@@ -45,8 +45,16 @@ class _QueryBarState extends ConsumerState<QueryBar> {
       ],
     );
     if (widget.band) {
-      return ColoredBox(
-        color: Palette.green,
+      // Единственный градиент приложения: брендовая полоса «мохито», оторванная от карты тенью.
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Palette.green, Color(0xFF7ED957)],
+          ),
+          boxShadow: softShadow,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1200),

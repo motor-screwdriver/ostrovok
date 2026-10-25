@@ -15,7 +15,11 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Palette.surface, borderRadius: Radii.m),
+      decoration: const BoxDecoration(
+        color: Palette.surface,
+        borderRadius: Radii.m,
+        boxShadow: softShadow,
+      ),
       child: Padding(
         padding: padding ?? const EdgeInsets.all(16),
         child: Column(
