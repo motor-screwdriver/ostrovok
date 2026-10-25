@@ -1,0 +1,57 @@
+name: apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Какую ветку собрать"
+        required: true
+        default: "main"
+      api_url:
+        description: "API_BASE_URL (куда ходит приложение)"
+        required: true
+        default: "https://hotelness.ru"
+      universal:
+        description: "Один universal-APK под все архитектуры (иначе — по одной на архитектуру)"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      S_BRANCH: ${{ inputs.branch }}
+      S_API: ${{ inputs.api_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.S_BRANCH }}
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+        
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Сборка APK
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          flutter pub get
+          if [ "${{ inputs.universal }}" = "true" ]; then
+            flutter build apk --release --dart-define=API_BASE_URL="$S_API"
+          else
+            flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$S_API"
+          fi
+
+      - name: Показать размер
+        run: ls -lh frontend/build/app/outputs/flutter-apk/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odin-apk-${{ github.run_number }}
+          path: frontend/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
