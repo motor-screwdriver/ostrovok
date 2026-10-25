@@ -30,42 +30,14 @@ class Welcome extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text.rich(
-              TextSpan(
-                children: [
-                  const TextSpan(text: 'Отели Барселоны по тому, что '),
-                  TextSpan(
-                    text: 'важно вам',
-                    style: sans(
-                      size: 30,
-                      weight: FontWeight.w700,
-                      color: Palette.blue,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ],
-              ),
-              style: text.titleLarge?.copyWith(
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
-              ),
-            ),
+            _headline(text),
             const SizedBox(height: 8),
             Text(
               'Не фильтры, а ваши слова. Каждое условие проверяем по открытым данным и показываем, откуда знаем.',
               style: text.bodyMedium?.copyWith(color: Palette.ink2),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => ref.read(queryProvider.notifier).submit(exampleQueries.first),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                textStyle: sans(size: 16, weight: FontWeight.w500),
-              ),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Показать на примере'),
-            ),
+            _exampleButton(ref),
             const SizedBox(height: 6),
             Text('«${exampleQueries.first}»', style: text.bodySmall),
             const SizedBox(height: 24),
@@ -78,6 +50,34 @@ class Welcome extends ConsumerWidget {
       ),
     );
   }
+
+  /// Заголовок с синим акцентом на ключевых словах.
+  Widget _headline(TextTheme text) => Text.rich(
+    TextSpan(
+      style: text.titleLarge?.copyWith(
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+      ),
+      children: const [
+        TextSpan(text: 'Отели Барселоны по тому, что '),
+        TextSpan(
+          text: 'важно вам',
+          style: TextStyle(color: Palette.blue),
+        ),
+      ],
+    ),
+  );
+
+  Widget _exampleButton(WidgetRef ref) => FilledButton.icon(
+    onPressed: () => ref.read(queryProvider.notifier).submit(exampleQueries.first),
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(0, 52),
+      textStyle: sans(size: 16, weight: FontWeight.w500),
+    ),
+    icon: const Icon(Icons.play_arrow_rounded),
+    label: const Text('Показать на примере'),
+  );
 }
 
 class _Step extends StatelessWidget {
