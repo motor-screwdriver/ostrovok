@@ -2,7 +2,7 @@
 
 import pytest
 
-from odin_mcp.application.hotel_site import target
+from odin_mcp.application.hotel_site import chain_homepage, target
 from odin_mcp.domain.model import ToolFailure
 from odin_mcp.domain.site_links import site_links
 
@@ -25,3 +25,17 @@ def test_brand_hotel_path_is_preserved_by_default():
 def test_absolute_or_non_site_paths_are_rejected(path):
     with pytest.raises(ToolFailure, match="path"):
         target("https://hotel.test", path)
+
+
+@pytest.mark.parametrize(
+    ("website", "shared", "chain"),
+    [
+        ("https://www.nh-hotels.com", 7, True),
+        ("https://www.cataloniahotels.com/es/", 10, True),
+        ("https://www.cataloniahotels.com/es/hotel/catalonia-atenas", 10, False),  # страница самого отеля
+        ("https://hotelmiramarbarcelona.com/", 1, False),  # свой сайт отеля
+        (None, 3, False),
+    ],
+)
+def test_chain_homepage_only_for_shared_domain_root(website, shared, chain):
+    assert chain_homepage(website, shared) is chain

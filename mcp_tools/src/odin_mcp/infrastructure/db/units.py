@@ -16,7 +16,10 @@ UNIT_SQL = text(
     """
 SELECT u.id, u.hotel_id, u.level, u.facade_side, u.azimuth_deg, u.floor_from, u.floor_to,
        ST_X(ST_Centroid(COALESCE(u.geom, h.geom))) AS x, ST_Y(ST_Centroid(COALESCE(u.geom, h.geom))) AS y,
-       ST_X(h.geom) AS hx, ST_Y(h.geom) AS hy, h.lat, h.lon, h.name, h.website, h.building_ref, h.osm_id, h.address
+       ST_X(h.geom) AS hx, ST_Y(h.geom) AS hy, h.lat, h.lon, h.name, h.website, h.building_ref, h.osm_id, h.address,
+       (SELECT count(*) FROM hotels h2
+         WHERE split_part(regexp_replace(lower(h2.website), '^https?://(www\\.)?', ''), '/', 1)
+             = split_part(regexp_replace(lower(h.website), '^https?://(www\\.)?', ''), '/', 1)) AS website_hotels
 FROM units u JOIN hotels h ON h.id = u.hotel_id WHERE u.id = :id
 """
 )
@@ -69,6 +72,7 @@ async def load_unit(conn: AsyncConnection, unit_id: str) -> UnitContext:
     extra = {
         "name": row.name,
         "website": row.website,
+        "website_hotels": int(row.website_hotels or 0),  # >1 — домен сайта общий у нескольких отелей (сеть)
         "osm_id": row.osm_id,
         "address": row.address,
         "building_ref": row.building_ref,

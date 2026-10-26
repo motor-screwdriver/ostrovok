@@ -23,7 +23,7 @@ SYSTEM = (
 
 async def fetch_hotel_text(d: Deps, args: dict[str, Any]) -> Envelope:
     u = await d.store.unit(args["unit_id"])
-    page = await load_page(d, u.extra.get("website"), args.get("path"))
+    page = await load_page(d, u.extra.get("website"), args.get("path"), int(u.extra.get("website_hotels") or 1))
     return envelope(
         {"text": page.text, "url": page.url, "robots_allowed": page.allowed, "links": page.links},
         "hotel_website",
@@ -104,7 +104,7 @@ async def _input_text(d: Deps, args: dict[str, Any]) -> tuple[str, dict[str, Any
         return str(args["text"]), {"url": None, "origin_verified": False}
     u = await d.store.unit(args["unit_id"])
     website = u.extra.get("website")
-    page = await load_page(d, website, args.get("path"))
+    page = await load_page(d, website, args.get("path"), int(u.extra.get("website_hotels") or 1))
     return page.text, {
         "url": page.url,
         "website": website,
