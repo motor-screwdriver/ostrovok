@@ -138,6 +138,26 @@ paths:
               schema: {$ref: '#/components/schemas/HotelDetail'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotels/{hotel_id}/ask:
+    post:
+      tags: [hotels]
+      operationId: askHotel
+      summary: 'Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)'
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HotelAskRequest'}
+      responses:
+        '200':
+          description: Ответ агента с фактами, на которые он опирается
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotelAskResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/hotels/{hotel_id}/observations:
     get:
       tags: [hotels]
@@ -637,6 +657,11 @@ components:
         matches:
           type: array
           items: {$ref: '#/components/schemas/FeatureMatch'}
+        attention:
+          type: array
+          maxItems: 3
+          description: Известный дискомфорт (стройка, шум квартала) — те же предупреждания, что в выдаче
+          items: {$ref: '#/components/schemas/AttentionWarning'}
         explanation: {$ref: '#/components/schemas/Explanation'}
         video_url:
           type: string
@@ -789,6 +814,47 @@ components:
           type: array
           items: {type: object, additionalProperties: true}
           description: Записи сведения отеля из источников (osm, overture, tourism_registry)
+    AskTurn:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: {type: string, minLength: 1, maxLength: 500}
+        answer: {type: string, minLength: 1, maxLength: 600}
+    HotelAskRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        question: {type: string, minLength: 1, maxLength: 500, pattern: '[^\s\u0000-\u001f\u007f]'}
+        history:
+          type: array
+          maxItems: 6
+          description: Прошлые вопросы-ответы диалога (агент помнит контекст)
+          items: {$ref: '#/components/schemas/AskTurn'}
+    AskedFact:
+      type: object
+      required: [feature_code, title, status]
+      properties:
+        feature_code: {type: string}
+        title: {type: string}
+        value: {$ref: '#/components/schemas/Scalar'}
+        value_unit: {type: string, nullable: true}
+        unit_label: {type: string, description: 'Где измерено — «западный фасад, с 5-го этажа»'}
+        status: {type: string, enum: [known, unknown, conflict, stale]}
+    HotelAskResponse:
+      type: object
+      required: [hotel_id, question, answer, generated_by, facts]
+      properties:
+        hotel_id: {type: string, format: uuid}
+        question: {type: string}
+        answer: {type: string, description: 1-3 предложения по-русски только по фактам отеля}
+        generated_by: {type: string, enum: [llm, cassette, fallback], description: fallback — детерминированный ответ по данным}
+        facts:
+          type: array
+          maxItems: 6
+          description: Факты карточки, на которые опирается ответ
+          items: {$ref: '#/components/schemas/AskedFact'}
     CompareRow:
       type: object
       required: [feature_code, title, cells, differs]
@@ -877,7 +943,7 @@ components:
         conflicts: {type: integer}
     HotelierPassport:
       type: object
-      required: [readiness, missed_queries]
+      required: [readiness, missed_queries, chat_questions]
       properties:
         readiness:
           type: object
@@ -890,6 +956,17 @@ components:
           type: array
           description: Запросы гостей, где отель был в выдаче, но по условию у него нет данных
           items: {$ref: '#/components/schemas/MissedQuery'}
+        chat_questions:
+          type: array
+          description: Вопросы гостей в чате отеля, оставшиеся без фактов в карточке
+          items: {$ref: '#/components/schemas/ChatQuestion'}
+    ChatQuestion:
+      type: object
+      required: [question, times_asked, last_at]
+      properties:
+        question: {type: string, description: Последняя формулировка вопроса гостя}
+        times_asked: {type: integer}
+        last_at: {type: string, format: date-time}
     MissedQuery:
       type: object
       required: [feature_code, title, times_asked, last_query, last_at]

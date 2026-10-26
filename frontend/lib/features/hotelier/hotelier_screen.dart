@@ -81,15 +81,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
         child: Column(
           children: [
             _Header(name: name ?? 'Кабинет отельера'),
-            TabBar(
-              controller: _tabs,
-              tabs: [
-                _tab('Вопросы', questions?.where(_isOpen).length),
-                _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
-                const Tab(text: 'Данные'),
-                _tab('Паспорт', passport?.missedQueries.length),
-              ],
-            ),
+            _tabsBar(context, questions: questions, facts: facts, passport: passport),
             Expanded(
               child: TabBarView(
                 controller: _tabs,
@@ -106,6 +98,23 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
       ),
     );
   }
+
+  /// На узком экране четыре таба не растягиваются, а наезжают друг на друга — даём прокрутку.
+  Widget _tabsBar(
+    BuildContext context, {
+    required List<HotelierQuestion>? questions,
+    required List<FeatureValueView>? facts,
+    required HotelierPassport? passport,
+  }) => TabBar(
+    controller: _tabs,
+    isScrollable: MediaQuery.widthOf(context) < 520,
+    tabs: [
+      _tab('Вопросы', questions?.where(_isOpen).length),
+      _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
+      const Tab(text: 'Данные'),
+      _tab('Паспорт', passport?.missedQueries.length),
+    ],
+  );
 
   static bool _isOpen(HotelierQuestion q) => q.status == HotelierQuestionStatusEnum.open;
 

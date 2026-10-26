@@ -74,7 +74,7 @@ def test_with_aliases_unknown_district_without_article_has_no_aliases() -> None:
     assert with_aliases([District("D", "Atlantis")])[0].aliases == ()
 
 
-@pytest.mark.parametrize(("x", "text"), [(15.0, "15"), (2.5, "2.5"), (100.0, "100"), (0.0, "0"), (7, "7")])
+@pytest.mark.parametrize(("x", "text"), [(15.0, "15"), (2.5, "2,5"), (100.0, "100"), (0.0, "0"), (7, "7")])
 def test_format_number_drops_trailing_zeros(x, text) -> None:
     assert format_number(x) == text
 
@@ -82,7 +82,7 @@ def test_format_number_drops_trailing_zeros(x, text) -> None:
 @pytest.mark.parametrize(
     ("details", "expected"),
     [
-        ({"db": 44.5, "fee_eur_per_night": 15.0}, ["ночью 44.5 дБ", "15 €/ночь"]),
+        ({"db": 44.5, "fee_eur_per_night": 15.0}, ["ночью 44,5 дБ", "15 €/ночь"]),
         ({"distance_m": 120, "max_weight_kg": 8}, ["120 м", "до 8 кг"]),
         ({"crosses_major_road": True}, ["через магистраль"]),
         ({"crosses_major_road": False}, []),

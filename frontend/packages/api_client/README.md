@@ -78,6 +78,7 @@ Class | Method | HTTP request | Description
 [*HotelierApi*](doc/HotelierApi.md) | [**listHotelierHotels**](doc/HotelierApi.md#listhotelierhotels) | **GET** /api/v1/hotelier/hotels | Отели для выбора в демо-кабинете (с числом открытых вопросов)
 [*HotelierApi*](doc/HotelierApi.md) | [**listQuestions**](doc/HotelierApi.md#listquestions) | **GET** /api/v1/hotelier/{hotel_id}/questions | 
 [*HotelierApi*](doc/HotelierApi.md) | [**reviewFact**](doc/HotelierApi.md#reviewfact) | **POST** /api/v1/hotelier/{hotel_id}/facts/{feature_code} | Отельер подтверждает или исправляет значение (становится наблюдением hotelier)
+[*HotelsApi*](doc/HotelsApi.md) | [**askHotel**](doc/HotelsApi.md#askhotel) | **POST** /api/v1/hotels/{hotel_id}/ask | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
 [*HotelsApi*](doc/HotelsApi.md) | [**compareHotels**](doc/HotelsApi.md#comparehotels) | **GET** /api/v1/compare | 
 [*HotelsApi*](doc/HotelsApi.md) | [**getHotel**](doc/HotelsApi.md#gethotel) | **GET** /api/v1/hotels/{hotel_id} | 
 [*HotelsApi*](doc/HotelsApi.md) | [**listHotels**](doc/HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
@@ -93,7 +94,10 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Accepted](doc/Accepted.md)
+ - [AskTurn](doc/AskTurn.md)
+ - [AskedFact](doc/AskedFact.md)
  - [AttentionWarning](doc/AttentionWarning.md)
+ - [ChatQuestion](doc/ChatQuestion.md)
  - [CompareResponse](doc/CompareResponse.md)
  - [CompareRow](doc/CompareRow.md)
  - [CompareRowCellsInner](doc/CompareRowCellsInner.md)
@@ -120,6 +124,8 @@ Class | Method | HTTP request | Description
  - [FeatureValue](doc/FeatureValue.md)
  - [FeatureValueView](doc/FeatureValueView.md)
  - [Health](doc/Health.md)
+ - [HotelAskRequest](doc/HotelAskRequest.md)
+ - [HotelAskResponse](doc/HotelAskResponse.md)
  - [HotelDetail](doc/HotelDetail.md)
  - [HotelSummary](doc/HotelSummary.md)
  - [HotelierAnswer](doc/HotelierAnswer.md)

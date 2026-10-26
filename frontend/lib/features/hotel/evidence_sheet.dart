@@ -8,6 +8,26 @@ import 'package:odin_app/core/labels.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
 import 'package:odin_app/widgets/confidence_bar.dart';
 
+String rayTitle(SunRay ray) => switch (ray.ref?.params['event']) {
+  'sunset' => 'Закат из окна',
+  'sunrise' => 'Рассвет над морем',
+  _ => 'Солнце из окна',
+};
+
+/// Короткое слово для плашки: «закат · Июл» вместо одинокого месяца.
+String rayShort(SunRay ray) => switch (ray.ref?.params['event']) {
+  'sunset' => 'закат',
+  'sunrise' => 'рассвет',
+  _ => 'солнце',
+};
+
+/// Диапазон месяцев группы лучей: один — «май», несколько — «май–авг», все 12 — «круглый год».
+String rayMonthSpan(List<SunRay> rays) {
+  final m = rays.map((r) => r.month).toSet().toList()..sort();
+  if (m.length == 12) return 'круглый год';
+  return m.length == 1 ? monthShort(m.first) : '${monthShort(m.first)}–${monthShort(m.last)}';
+}
+
 /// Открывает лист доказательства слоя: [title] — название слоя («Вид на море»).
 Future<void> showEvidenceSheet(BuildContext context, {required String title, EvidenceRef? ref}) {
   return showModalBottomSheet<void>(

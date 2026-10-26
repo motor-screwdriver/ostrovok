@@ -88,3 +88,10 @@ class FakeHotelierStore:
 
     async def searched_queries(self, hotel_id: str, days: int, limit: int) -> list[dict[str, Any]]:
         return self.searched
+
+    async def log_chat_question(self, hotel_id: str, question: str) -> None:
+        self.chat_logged = getattr(self, "chat_logged", [])
+        self.chat_logged.append((hotel_id, question))
+
+    async def chat_questions(self, hotel_id: str, days: int, limit: int) -> list[dict[str, Any]]:
+        return getattr(self, "chats", [])

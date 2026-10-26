@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ChatQuestion.json",
+  "type": "object",
+  "required": [
+    "question",
+    "times_asked",
+    "last_at"
+  ],
+  "properties": {
+    "question": {
+      "type": "string",
+      "description": "Последняя формулировка вопроса гостя"
+    },
+    "times_asked": {
+      "type": "integer"
+    },
+    "last_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {}
+}

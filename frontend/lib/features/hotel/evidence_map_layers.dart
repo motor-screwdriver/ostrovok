@@ -9,6 +9,7 @@ import 'package:odin_app/api/config.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
+import 'package:odin_app/features/hotel/evidence_sheet.dart';
 import 'package:odin_app/widgets/map_parts.dart';
 
 /// Какой слой карты переключается легендой.
@@ -66,12 +67,28 @@ class EvidenceLayers extends StatelessWidget {
       if (!hidden.contains(LayerKind.route)) ...geometry.route,
       if (!hidden.contains(LayerKind.sectors))
         for (final s in geometry.sectors) destination(geometry.center, s.azimuth, s.rayM),
-      if (!hidden.contains(LayerKind.rays))
+      if (!hidden.contains(LayerKind.rays)) ...[
         for (final r in geometry.rays) r.end,
+        // плашки лучей стоят дальше концов лучей — вписываем и их, чтобы не обрезались краем
+        for (final g in _rayGroups().values)
+          destination(
+            geometry.center,
+            g.map((r) => r.azimuth).reduce((a, b) => a + b) / g.length,
+            sunRayM * 2,
+          ),
+      ],
       geometry.center,
     ];
     if (pts.length < 2) return null;
     return CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(36));
+  }
+
+  Map<String, List<SunRay>> _rayGroups() {
+    final groups = <String, List<SunRay>>{};
+    for (final ray in geometry.rays) {
+      groups.putIfAbsent(rayShort(ray), () => []).add(ray);
+    }
+    return groups;
   }
 
   List<Polygon<LatLng>> _sectors() => [
@@ -107,30 +124,40 @@ class EvidenceLayers extends StatelessWidget {
       for (final (i, s) in geometry.sectors.indexed)
         Marker(
           point: destination(geometry.center, s.azimuth, s.rayM * 0.7),
-          width: 130,
+          width: 150,
           height: 28,
-          child: _MapChip(
-            label: s.title,
+          child: MapChip(
+            label: '${s.title} · ${rose(s.azimuth)}',
             color: sectorColor(i),
             onTap: () => onSheet(s.title, s.ref),
           ),
         ),
   ];
 
-  List<Marker> _rayLabels() => [
-    if (!hidden.contains(LayerKind.rays))
-      for (final ray in geometry.rays)
+  /// Ярлык — один на событие: концы лучей соседних месяцев почти совпадают,
+  /// и 32 отдельные плашки складываются в нечитаемую кучу у центра.
+  List<Marker> _rayLabels() {
+    if (hidden.contains(LayerKind.rays)) return const [];
+    return [
+      for (final rays in _rayGroups().values)
         Marker(
-          point: ray.end,
-          width: 42,
+          // лучи одного события не охватывают север — простое среднее азимутов;
+          // плашка за концом луча (×2), чтобы не спорить с пином и шумом фасадов у центра
+          point: destination(
+            geometry.center,
+            rays.map((r) => r.azimuth).reduce((a, b) => a + b) / rays.length,
+            sunRayM * 2,
+          ),
+          width: 150,
           height: 24,
-          child: _MapChip(
-            label: monthShort(ray.month),
+          child: MapChip(
+            label: '${rayShort(rays.first)} · ${rayMonthSpan(rays)}',
             color: Colors.orange,
-            onTap: () => onSheet(rayTitle(ray), ray.ref),
+            onTap: () => onSheet(rayTitle(rays.first), rays.first.ref),
           ),
         ),
-  ];
+    ];
+  }
 
   List<Marker> _facadeMarkers() => [
     if (!hidden.contains(LayerKind.facades))
@@ -150,7 +177,7 @@ class EvidenceLayers extends StatelessWidget {
         point: geometry.route.last,
         width: 40,
         height: 40,
-        child: _MapChip(
+        child: MapChip(
           label: '',
           color: Palette.green,
           icon: Icons.flag_rounded,
@@ -165,46 +192,6 @@ class EvidenceLayers extends StatelessWidget {
     width: 36,
     height: 36,
     child: const Icon(Icons.location_on_rounded, color: Palette.blue, size: 36),
-  );
-}
-
-String rayTitle(SunRay ray) => switch (ray.ref?.params['event']) {
-  'sunset' => 'Закат из окна',
-  'sunrise' => 'Рассвет над морем',
-  _ => 'Солнце из окна',
-};
-
-/// Подпись на карте: маленькая плашка с цветной рамкой, тап раскрывает доказательство.
-class _MapChip extends StatelessWidget {
-  const _MapChip({required this.label, required this.color, this.icon, this.onTap});
-
-  final String label;
-  final Color color;
-  final IconData? icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: Palette.surface,
-          borderRadius: Radii.s,
-          border: Border.all(color: color),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null)
-              Icon(icon, size: 14, color: color)
-            else
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      ),
-    ),
   );
 }
 

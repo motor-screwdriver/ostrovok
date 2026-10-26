@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from odin_api.interface.container import Container
-from odin_api.interface.schemas import FactReview, HotelierAnswer, NewFeatureRequest, SearchRequest
+from odin_api.interface.schemas import FactReview, HotelAskRequest, HotelierAnswer, NewFeatureRequest, SearchRequest
 
 
 def container(request: Request) -> Container:
@@ -70,6 +70,16 @@ async def list_hotels(
 @router.get("/api/v1/hotels/{hotel_id}", tags=["hotels"], operation_id="getHotel")
 async def get_hotel(hotel_id: UUID, c: C) -> dict[str, Any]:
     return await c.hotels.detail(str(hotel_id))
+
+
+@router.post("/api/v1/hotels/{hotel_id}/ask", tags=["hotels"], operation_id="askHotel")
+async def ask_hotel(hotel_id: UUID, body: HotelAskRequest, c: C) -> dict[str, Any]:
+    """«Агент по отелю»: ответ на вопрос гостя по фактам карточки (LLM с фолбэком на данные)."""
+    return await c.ask.ask(
+        str(hotel_id),
+        body.question,
+        [{"question": t.question, "answer": t.answer} for t in body.history],
+    )
 
 
 @router.get("/api/v1/hotels/{hotel_id}/observations", tags=["hotels"], operation_id="listObservations")

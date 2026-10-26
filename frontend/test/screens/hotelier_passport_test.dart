@@ -32,6 +32,10 @@ void _tab() {
     expect(find.text('Детская больница рядом'), findsOneWidget);
     expect(find.text('спрашивали 3 раза'), findsOneWidget);
     expect(find.textContaining('отель рядом с детской больницей'), findsOneWidget);
+    // Вопросы чата без фактов — отдельная панель, готовые темы для карточки.
+    expect(find.text('Спрашивают в чате'), findsOneWidget);
+    expect(find.text('«Где ближайший бар?»'), findsOneWidget);
+    expect(find.textContaining('4 раза'), findsOneWidget);
     // Порядок — по частоте: воздух с одним запросом ниже больницы с тремя.
     expect(
       tester.getTopLeft(find.text('Детская больница рядом')).dy,
@@ -70,6 +74,7 @@ void _empty() {
         'GET /api/v1/hotelier/:id/passport': const Reply({
           'readiness': {'known': 9, 'total': 9},
           'missed_queries': <Object>[],
+          'chat_questions': <Object>[],
         }),
       },
     );

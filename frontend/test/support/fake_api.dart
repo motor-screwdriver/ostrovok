@@ -83,6 +83,7 @@ Map<String, Object> defaultRoutes() => {
   'POST /api/v1/search': Reply.fixture('search_response.json'),
   'POST /api/v1/search/reels': Reply.fixture('reels_response.json'),
   'GET /api/v1/hotels/:id': Reply.fixture('hotel_detail.json'),
+  'POST /api/v1/hotels/:id/ask': Reply.fixture('ask_response.json'),
   'GET /api/v1/compare': Reply.fixture('compare_response.json'),
   'GET /api/v1/catalog/features': Reply.fixture('features.json'),
   'POST /api/v1/catalog/features': Reply.fixture('new_feature_accepted.json', status: 202),

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from odin_api.application.catalog import CatalogService
+from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotels import HotelService
 from odin_api.application.search import SearchService
@@ -15,6 +16,7 @@ from odin_api.application.status import StatusService
 class Container:
     search: SearchService
     hotels: HotelService
+    ask: HotelAskService
     catalog: CatalogService
     hotelier: HotelierService
     status: StatusService

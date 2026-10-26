@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/widgets/status_mark.dart';
 
 /// Статус признака из карточки в статус поиска: measured → совпадение по виду.
-MatchStatus factStatus(FeatureValueStatusEnum s) => switch (s.name) {
+MatchStatus factStatus(String statusName) => switch (statusName) {
   'known' => MatchStatus.match,
   'conflict' => MatchStatus.conflict,
   _ => MatchStatus.unknown,

@@ -15,5 +15,9 @@
       "last_query": "чистый воздух у моря",
       "last_at": "2026-10-19T18:40:00Z"
     }
+  ],
+  "chat_questions": [
+    {"question": "Где ближайший бар?", "times_asked": 4, "last_at": "2026-10-24T21:05:00Z"},
+    {"question": "есть ли спа?", "times_asked": 1, "last_at": "2026-10-23T08:12:00Z"}
   ]
 }

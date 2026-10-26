@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
+import 'package:odin_app/features/hotel/evidence_sheet.dart';
 
 import '../support/fixtures.dart';
 
@@ -81,5 +82,33 @@ void _raysRouteAndDestination() {
 
 void main() {
   _facadesAndSectors();
+  _rose();
   _raysRouteAndDestination();
+  _rayLabels();
+}
+
+/// Ярлык лучей — один на событие с диапазоном месяцев: концы соседних месяцев на карте сливаются.
+void _rayLabels() {
+  test('test_ray_label_month_span', () {
+    SunRay m(int month) => SunRay(month: month, azimuth: 300, end: const LatLng(41, 2));
+
+    expect(rayMonthSpan([m(5)]), 'май');
+    expect(rayMonthSpan([m(4), m(5), m(6), m(7), m(8)]), 'апр–авг');
+    expect(rayMonthSpan([m(7), m(5)]), 'май–июл'); // порядок лучей не важен
+    expect(
+      rayMonthSpan([for (var i = 1; i <= 12; i++) m(i), m(1)]),
+      'круглый год',
+    ); // дубликаты не мешают
+  });
+}
+
+void _rose() {
+  test('test_rose_maps_azimuth_to_short_side', () {
+    // румб на плашке карты: куда смотрит сектор/фасад
+    expect(rose(0), 'С');
+    expect(rose(46), 'СВ');
+    expect(rose(225), 'ЮЗ');
+    expect(rose(350), 'С');
+    expect(rose(-10), 'С'); // отрицательные азимуты не ломают подпись
+  });
 }

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AttentionWarning.json",
+  "type": "object",
+  "required": [
+    "feature_code",
+    "title"
+  ],
+  "properties": {
+    "feature_code": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "$defs": {}
+}

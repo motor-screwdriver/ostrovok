@@ -51,7 +51,20 @@ class HotelierService:
         return {
             "readiness": {"known": len(known & {code for code, _ in specs}), "total": len(specs)},
             "missed_queries": await self._missed_queries(hotel_id, known, dict(specs)),
+            "chat_questions": await self._chat_questions(hotel_id),
         }
+
+    async def _chat_questions(self, hotel_id: str) -> list[Json]:
+        """Вопросы из чата отеля, на которые не нашлось фактов: отельер видит, чего гостям не хватило."""
+        stats: dict[str, Json] = {}
+        for row in await self.store.chat_questions(hotel_id, MISSED_WINDOW_DAYS, 200):
+            key = " ".join(row["question"].lower().split()).rstrip(" ?!.")
+            entry = stats.setdefault(
+                key,
+                {"question": row["question"], "times_asked": 0, "last_at": row["created_at"]},
+            )
+            entry["times_asked"] += 1  # строки по убыванию даты: setdefault держит последнюю формулировку
+        return sorted(stats.values(), key=lambda s: -s["times_asked"])[:MISSED_QUERIES_LIMIT]
 
     async def _missed_queries(self, hotel_id: str, known: set[str], specs: dict[str, Json]) -> list[Json]:
         """Поиски, где отель был в выдаче, но по условию у него нет данных: счётчик и последняя фраза."""

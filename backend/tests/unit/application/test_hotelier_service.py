@@ -161,6 +161,24 @@ async def test_passport_collects_missed_queries_with_last_phrase():
     ]
 
 
+async def test_passport_groups_unanswered_chat_questions():
+    svc, store = service(views=_views("pets_allowed"), specs=SPECS)
+    store.chats = [
+        # строки приходят по убыванию даты: setdefault держит последнюю формулировку
+        {"question": "Где ближайший бар?", "created_at": "2026-01-01T10:00:00+00:00"},
+        {"question": "где  ближайший бар", "created_at": "2025-12-31T09:00:00+00:00"},
+        {"question": "есть бассейн?", "created_at": "2025-12-30T09:00:00+00:00"},
+    ]
+
+    body = await svc.passport(HOTEL)
+
+    # регистр/пробелы/знаки в конце не разносят один вопрос на два
+    assert body["chat_questions"] == [
+        {"question": "Где ближайший бар?", "times_asked": 2, "last_at": "2026-01-01T10:00:00+00:00"},
+        {"question": "есть бассейн?", "times_asked": 1, "last_at": "2025-12-30T09:00:00+00:00"},
+    ]
+
+
 async def test_passport_unknown_hotel_is_not_found():
     svc, store = service(specs=SPECS)
     store.exists = False

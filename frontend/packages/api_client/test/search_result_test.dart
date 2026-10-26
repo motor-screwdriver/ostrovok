@@ -37,6 +37,12 @@ void main() {
       // TODO
     });
 
+    // Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке
+    // BuiltList<AttentionWarning> attention
+    test('to test the property `attention`', () async {
+      // TODO
+    });
+
     // Explanation explanation
     test('to test the property `explanation`', () async {
       // TODO

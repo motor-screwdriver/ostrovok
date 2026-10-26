@@ -18,5 +18,11 @@ void main() {
       // TODO
     });
 
+    // Вопросы гостей в чате отеля, оставшиеся без фактов в карточке
+    // BuiltList<ChatQuestion> chatQuestions
+    test('to test the property `chatQuestions`', () async {
+      // TODO
+    });
+
   });
 }

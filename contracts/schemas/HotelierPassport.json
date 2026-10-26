@@ -4,7 +4,8 @@
   "type": "object",
   "required": [
     "readiness",
-    "missed_queries"
+    "missed_queries",
+    "chat_questions"
   ],
   "properties": {
     "readiness": {
@@ -29,9 +30,37 @@
       "items": {
         "$ref": "#/$defs/MissedQuery"
       }
+    },
+    "chat_questions": {
+      "type": "array",
+      "description": "Вопросы гостей в чате отеля, оставшиеся без фактов в карточке",
+      "items": {
+        "$ref": "#/$defs/ChatQuestion"
+      }
     }
   },
   "$defs": {
+    "ChatQuestion": {
+      "type": "object",
+      "required": [
+        "question",
+        "times_asked",
+        "last_at"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "Последняя формулировка вопроса гостя"
+        },
+        "times_asked": {
+          "type": "integer"
+        },
+        "last_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "MissedQuery": {
       "type": "object",
       "required": [

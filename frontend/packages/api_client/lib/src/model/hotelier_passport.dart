@@ -6,6 +6,7 @@
 import 'package:odin_api/src/model/missed_query.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:odin_api/src/model/hotelier_passport_readiness.dart';
+import 'package:odin_api/src/model/chat_question.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,6 +17,7 @@ part 'hotelier_passport.g.dart';
 /// Properties:
 /// * [readiness] 
 /// * [missedQueries] - Запросы гостей, где отель был в выдаче, но по условию у него нет данных
+/// * [chatQuestions] - Вопросы гостей в чате отеля, оставшиеся без фактов в карточке
 @BuiltValue()
 abstract class HotelierPassport implements Built<HotelierPassport, HotelierPassportBuilder> {
   @BuiltValueField(wireName: r'readiness')
@@ -24,6 +26,10 @@ abstract class HotelierPassport implements Built<HotelierPassport, HotelierPassp
   /// Запросы гостей, где отель был в выдаче, но по условию у него нет данных
   @BuiltValueField(wireName: r'missed_queries')
   BuiltList<MissedQuery> get missedQueries;
+
+  /// Вопросы гостей в чате отеля, оставшиеся без фактов в карточке
+  @BuiltValueField(wireName: r'chat_questions')
+  BuiltList<ChatQuestion> get chatQuestions;
 
   HotelierPassport._();
 
@@ -57,6 +63,11 @@ class _$HotelierPassportSerializer implements PrimitiveSerializer<HotelierPasspo
     yield serializers.serialize(
       object.missedQueries,
       specifiedType: const FullType(BuiltList, [FullType(MissedQuery)]),
+    );
+    yield r'chat_questions';
+    yield serializers.serialize(
+      object.chatQuestions,
+      specifiedType: const FullType(BuiltList, [FullType(ChatQuestion)]),
     );
   }
 
@@ -94,6 +105,13 @@ class _$HotelierPassportSerializer implements PrimitiveSerializer<HotelierPasspo
             specifiedType: const FullType(BuiltList, [FullType(MissedQuery)]),
           ) as BuiltList<MissedQuery>;
           result.missedQueries.replace(valueDes);
+          break;
+        case r'chat_questions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(ChatQuestion)]),
+          ) as BuiltList<ChatQuestion>;
+          result.chatQuestions.replace(valueDes);
           break;
         default:
           unhandled.add(key);

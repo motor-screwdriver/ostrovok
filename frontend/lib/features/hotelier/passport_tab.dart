@@ -30,6 +30,10 @@ class PassportTab extends ConsumerWidget {
             _Readiness(readiness: p.readiness),
             const SizedBox(height: 12),
             _Missed(missed: p.missedQueries.toList()),
+            if (p.chatQuestions.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _Chat(questions: p.chatQuestions.toList()),
+            ],
           ],
         ),
       );
@@ -105,6 +109,39 @@ class _Missed extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Вопросы из чата «агента по отелю», на которые не нашлось фактов: готовая тема для карточки.
+class _Chat extends StatelessWidget {
+  const _Chat({required this.questions});
+
+  final List<ChatQuestion> questions;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    title: 'Спрашивают в чате',
+    icon: Icons.forum_outlined,
+    child: Column(
+      children: [
+        for (final (i, q) in questions.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                Expanded(child: Text('«${q.question}»', style: sans(size: 15))),
+                const SizedBox(width: 8),
+                Text(
+                  '${plural(q.timesAsked, ('раз', 'раза', 'раз'))} · ${formatDate(q.lastAt)}',
+                  style: sans(size: 13, color: Palette.ink2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _MissedRow extends ConsumerWidget {

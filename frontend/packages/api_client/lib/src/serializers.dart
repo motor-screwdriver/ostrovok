@@ -15,7 +15,10 @@ import 'package:odin_api/src/date_serializer.dart';
 import 'package:odin_api/src/model/date.dart';
 
 import 'package:odin_api/src/model/accepted.dart';
+import 'package:odin_api/src/model/ask_turn.dart';
+import 'package:odin_api/src/model/asked_fact.dart';
 import 'package:odin_api/src/model/attention_warning.dart';
+import 'package:odin_api/src/model/chat_question.dart';
 import 'package:odin_api/src/model/compare_response.dart';
 import 'package:odin_api/src/model/compare_row.dart';
 import 'package:odin_api/src/model/compare_row_cells_inner.dart';
@@ -42,6 +45,8 @@ import 'package:odin_api/src/model/feature_spec_value_schema.dart';
 import 'package:odin_api/src/model/feature_value.dart';
 import 'package:odin_api/src/model/feature_value_view.dart';
 import 'package:odin_api/src/model/health.dart';
+import 'package:odin_api/src/model/hotel_ask_request.dart';
+import 'package:odin_api/src/model/hotel_ask_response.dart';
 import 'package:odin_api/src/model/hotel_detail.dart';
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:odin_api/src/model/hotelier_answer.dart';
@@ -73,7 +78,10 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   Accepted,
+  AskTurn,
+  AskedFact,
   AttentionWarning,
+  ChatQuestion,
   CompareResponse,
   CompareRow,
   CompareRowCellsInner,
@@ -100,6 +108,8 @@ part 'serializers.g.dart';
   FeatureValue,$FeatureValue,
   FeatureValueView,
   Health,
+  HotelAskRequest,
+  HotelAskResponse,
   HotelDetail,
   HotelSummary,
   HotelierAnswer,

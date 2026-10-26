@@ -7,22 +7,56 @@ import 'package:odin_app/features/hotel/feature_summary.dart';
 import 'package:odin_app/features/hotel/hotel_screen.dart';
 import 'package:odin_app/widgets/panel.dart';
 
-/// Делит значения отеля на предупреждения и остальное: внимание — то, что известно
-/// и помечено в каталоге `attention: true`. Из обычных групп убираем, чтобы не дублировать.
+/// Делит значения отеля на предупреждения и остальное: предупреждение — то, что известно,
+/// помечено в каталоге `attention: true` и не проходит планку комфорта. Из обычных групп
+/// убираем, чтобы не дублировать; спокойные значения («0 строек») остаются в своей группе.
 (List<FeatureValueView>, List<FeatureValueView>) splitAttention(
   List<FeatureValueView> features,
   Iterable<FeatureInfo> catalog,
 ) {
   final attention = {
     for (final f in catalog)
-      if (f.spec.attention ?? false) f.spec.code,
+      if (f.spec.attention ?? false) f.spec.code: f,
   };
   final known = <FeatureValueView>[];
   final rest = <FeatureValueView>[];
   for (final f in features) {
-    (attention.contains(f.featureCode) && !isUnknown(f) ? known : rest).add(f);
+    final info = attention[f.featureCode];
+    final warn = info != null && !isUnknown(f) && noticeable(f, info);
+    (warn ? known : rest).add(f);
   }
   return (known, rest);
+}
+
+/// Заметно = значение не проходит планку комфорта каталога (default_op/default_value) —
+/// та же планка, по которой работает поиск и предупреждения в выдаче.
+bool noticeable(FeatureValueView f, FeatureInfo info) {
+  final op = info.spec.query?.defaultOp;
+  final want = info.spec.query?.defaultValue;
+  if (op == null || want == null) return true; // без планки в каталоге внимание показываем как есть
+  final threshold = want.anyOf.values.values.cast<Object?>().firstWhere(
+    (v) => v != null,
+    orElse: () => null,
+  );
+  return calmValue(op, threshold, f.value?.value) == false;
+}
+
+/// Зеркало backend domain/scoring.compare: true/false — комфорт/нет, null — несравнимо (не предупреждение).
+bool? calmValue(FeatureSpecQueryDefaultOpEnum op, Object? want, Object? actual) {
+  final same = _same(want, actual);
+  if (op == FeatureSpecQueryDefaultOpEnum.eq) return same;
+  if (op == FeatureSpecQueryDefaultOpEnum.neq) return same == null ? null : !same;
+  // ponytail: числовой actual в `in` не встречается в каталоге
+  if (op == FeatureSpecQueryDefaultOpEnum.in_) return actual is String ? same : null;
+  if (want is! num || actual is! num) return null;
+  return op == FeatureSpecQueryDefaultOpEnum.lte ? actual <= want : actual >= want;
+}
+
+bool? _same(Object? a, Object? b) {
+  if (a is bool || b is bool) return a is bool && b is bool ? a == b : null;
+  if (a is num && b is num) return a == b; // int/double не различаем, как бэкенд
+  if (a is String && b is String) return a.toLowerCase() == b.toLowerCase();
+  return null;
 }
 
 /// Панель предупреждений сверху остальных групп: дискомфорт виден до достоинств.

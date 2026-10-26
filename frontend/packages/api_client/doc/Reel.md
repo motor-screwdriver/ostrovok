@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **totalConditions** | **int** |  | [optional] 
 **independentlyVerifiedCount** | **int** |  | [optional] 
 **matches** | [**BuiltList&lt;FeatureMatch&gt;**](FeatureMatch.md) |  | 
+**attention** | [**BuiltList&lt;AttentionWarning&gt;**](AttentionWarning.md) | Известный дискомфорт (стройка, шум квартала) — те же предупреждания, что в выдаче | [optional] 
 **explanation** | [**Explanation**](Explanation.md) |  | 
 **videoUrl** | **String** | Короткое видео отеля; null — интерфейс показывает слайдшоу из photos | 
 **photos** | [**BuiltList&lt;Media&gt;**](Media.md) | До 10 фотографий для слайдшоу, когда видео нет | 

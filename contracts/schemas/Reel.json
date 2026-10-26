@@ -35,6 +35,14 @@
         "$ref": "#/$defs/FeatureMatch"
       }
     },
+    "attention": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Известный дискомфорт (стройка, шум квартала) — те же предупреждания, что в выдаче",
+      "items": {
+        "$ref": "#/$defs/AttentionWarning"
+      }
+    },
     "explanation": {
       "$ref": "#/$defs/Explanation"
     },
@@ -55,6 +63,21 @@
     }
   },
   "$defs": {
+    "AttentionWarning": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
     "Explanation": {
       "type": "object",
       "required": [

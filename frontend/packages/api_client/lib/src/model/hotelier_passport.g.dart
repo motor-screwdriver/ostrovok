@@ -11,12 +11,17 @@ class _$HotelierPassport extends HotelierPassport {
   final HotelierPassportReadiness readiness;
   @override
   final BuiltList<MissedQuery> missedQueries;
+  @override
+  final BuiltList<ChatQuestion> chatQuestions;
 
   factory _$HotelierPassport(
           [void Function(HotelierPassportBuilder)? updates]) =>
       (HotelierPassportBuilder()..update(updates))._build();
 
-  _$HotelierPassport._({required this.readiness, required this.missedQueries})
+  _$HotelierPassport._(
+      {required this.readiness,
+      required this.missedQueries,
+      required this.chatQuestions})
       : super._();
   @override
   HotelierPassport rebuild(void Function(HotelierPassportBuilder) updates) =>
@@ -31,7 +36,8 @@ class _$HotelierPassport extends HotelierPassport {
     if (identical(other, this)) return true;
     return other is HotelierPassport &&
         readiness == other.readiness &&
-        missedQueries == other.missedQueries;
+        missedQueries == other.missedQueries &&
+        chatQuestions == other.chatQuestions;
   }
 
   @override
@@ -39,6 +45,7 @@ class _$HotelierPassport extends HotelierPassport {
     var _$hash = 0;
     _$hash = $jc(_$hash, readiness.hashCode);
     _$hash = $jc(_$hash, missedQueries.hashCode);
+    _$hash = $jc(_$hash, chatQuestions.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -47,7 +54,8 @@ class _$HotelierPassport extends HotelierPassport {
   String toString() {
     return (newBuiltValueToStringHelper(r'HotelierPassport')
           ..add('readiness', readiness)
-          ..add('missedQueries', missedQueries))
+          ..add('missedQueries', missedQueries)
+          ..add('chatQuestions', chatQuestions))
         .toString();
   }
 }
@@ -68,6 +76,12 @@ class HotelierPassportBuilder
   set missedQueries(ListBuilder<MissedQuery>? missedQueries) =>
       _$this._missedQueries = missedQueries;
 
+  ListBuilder<ChatQuestion>? _chatQuestions;
+  ListBuilder<ChatQuestion> get chatQuestions =>
+      _$this._chatQuestions ??= ListBuilder<ChatQuestion>();
+  set chatQuestions(ListBuilder<ChatQuestion>? chatQuestions) =>
+      _$this._chatQuestions = chatQuestions;
+
   HotelierPassportBuilder() {
     HotelierPassport._defaults(this);
   }
@@ -77,6 +91,7 @@ class HotelierPassportBuilder
     if ($v != null) {
       _readiness = $v.readiness.toBuilder();
       _missedQueries = $v.missedQueries.toBuilder();
+      _chatQuestions = $v.chatQuestions.toBuilder();
       _$v = null;
     }
     return this;
@@ -102,6 +117,7 @@ class HotelierPassportBuilder
           _$HotelierPassport._(
             readiness: readiness.build(),
             missedQueries: missedQueries.build(),
+            chatQuestions: chatQuestions.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -110,6 +126,8 @@ class HotelierPassportBuilder
         readiness.build();
         _$failedField = 'missedQueries';
         missedQueries.build();
+        _$failedField = 'chatQuestions';
+        chatQuestions.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'HotelierPassport', _$failedField, e.toString());

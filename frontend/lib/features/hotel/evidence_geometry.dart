@@ -235,3 +235,8 @@ LatLng destination(LatLng start, double azimuthDeg, double meters) {
   final dLon = math.sin(rad) * meters / (111320 * math.cos(start.latitude * math.pi / 180));
   return LatLng(start.latitude + dLat, start.longitude + dLon);
 }
+
+const _rose = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+
+/// Короткий румб по азимуту: плашка на карте сама говорит, куда смотрит сектор или фасад.
+String rose(double azimuth) => _rose[((azimuth % 360 + 360) % 360 + 22.5) ~/ 45 % 8];

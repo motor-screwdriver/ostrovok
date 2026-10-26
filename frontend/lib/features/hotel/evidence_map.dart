@@ -35,16 +35,8 @@ class _EvidenceMapState extends ConsumerState<EvidenceMap> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            label: 'Карта доказательств: ${items.map((i) => i.label).join(', ')}',
-            child: SizedBox(
-              height: 300,
-              child: ref.watch(mapBackendProvider) == MapBackend.none
-                  ? EvidenceScheme(geometry: g, hidden: _hidden)
-                  : EvidenceLayers(geometry: g, hidden: _hidden, onSheet: _showSheet),
-            ),
-          ),
-          const SizedBox(height: 8),
+          _mapLayer(items),
+          const _Hint(),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -66,6 +58,16 @@ class _EvidenceMapState extends ConsumerState<EvidenceMap> {
     );
   }
 
+  Widget _mapLayer(List<_LegendItem> items) => Semantics(
+    label: 'Карта доказательств: ${items.map((i) => i.label).join(', ')}',
+    child: SizedBox(
+      height: 300,
+      child: ref.watch(mapBackendProvider) == MapBackend.none
+          ? EvidenceScheme(geometry: widget.geometry, hidden: _hidden)
+          : EvidenceLayers(geometry: widget.geometry, hidden: _hidden, onSheet: _showSheet),
+    ),
+  );
+
   void _showSheet(String title, EvidenceRef? ref) =>
       showEvidenceSheet(context, title: title, ref: ref);
 
@@ -84,6 +86,21 @@ class _EvidenceMapState extends ConsumerState<EvidenceMap> {
         Palette.green,
       ),
   ];
+}
+
+/// Строка-подсказка под картой: как читать слои и откуда они смотрят.
+class _Hint extends StatelessWidget {
+  const _Hint();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Text(
+      'Всё — направления от отеля: клинья — что видно из окон, оранжевые лучи — где садится '
+      'или встаёт солнце, стрелки — куда смотрят фасады и их шум ночью.',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink2),
+    ),
+  );
 }
 
 class _LegendItem {

@@ -6,6 +6,7 @@
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:odin_api/src/model/explanation.dart';
+import 'package:odin_api/src/model/attention_warning.dart';
 import 'package:odin_api/src/model/feature_match.dart';
 import 'package:odin_api/src/model/media.dart';
 import 'package:built_value/built_value.dart';
@@ -22,6 +23,7 @@ part 'reel.g.dart';
 /// * [totalConditions] 
 /// * [independentlyVerifiedCount] 
 /// * [matches] 
+/// * [attention] - Известный дискомфорт (стройка, шум квартала) — те же предупреждания, что в выдаче
 /// * [explanation] 
 /// * [videoUrl] - Короткое видео отеля; null — интерфейс показывает слайдшоу из photos
 /// * [photos] - До 10 фотографий для слайдшоу, когда видео нет
@@ -44,6 +46,10 @@ abstract class Reel implements Built<Reel, ReelBuilder> {
 
   @BuiltValueField(wireName: r'matches')
   BuiltList<FeatureMatch> get matches;
+
+  /// Известный дискомфорт (стройка, шум квартала) — те же предупреждания, что в выдаче
+  @BuiltValueField(wireName: r'attention')
+  BuiltList<AttentionWarning>? get attention;
 
   @BuiltValueField(wireName: r'explanation')
   Explanation get explanation;
@@ -115,6 +121,13 @@ class _$ReelSerializer implements PrimitiveSerializer<Reel> {
       object.matches,
       specifiedType: const FullType(BuiltList, [FullType(FeatureMatch)]),
     );
+    if (object.attention != null) {
+      yield r'attention';
+      yield serializers.serialize(
+        object.attention,
+        specifiedType: const FullType(BuiltList, [FullType(AttentionWarning)]),
+      );
+    }
     yield r'explanation';
     yield serializers.serialize(
       object.explanation,
@@ -194,6 +207,13 @@ class _$ReelSerializer implements PrimitiveSerializer<Reel> {
             specifiedType: const FullType(BuiltList, [FullType(FeatureMatch)]),
           ) as BuiltList<FeatureMatch>;
           result.matches.replace(valueDes);
+          break;
+        case r'attention':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(AttentionWarning)]),
+          ) as BuiltList<AttentionWarning>;
+          result.attention.replace(valueDes);
           break;
         case r'explanation':
           final valueDes = serializers.deserialize(

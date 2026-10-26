@@ -63,7 +63,7 @@ void main() {
       // TODO
     });
 
-    // О возможном дискомфорте: показываем в «Что стоит знать», даже если не спрашивали
+    // Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали
     // bool attention (default value: false)
     test('to test the property `attention`', () async {
       // TODO

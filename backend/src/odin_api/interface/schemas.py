@@ -100,3 +100,26 @@ class FactReview(BaseModel):
     @classmethod
     def text_clean(cls, v: str | None) -> str | None:
         return clean_text(v) if v is not None else None
+
+
+class AskTurn(BaseModel):
+    """Один прошлый вопрос-ответ диалога с агентом (контекст для следующего ответа)."""
+
+    model_config = ConfigDict(extra="forbid")
+    question: StrictStr = Field(min_length=1, max_length=500)
+    answer: StrictStr = Field(min_length=1, max_length=600)
+
+
+class HotelAskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: StrictStr = Field(min_length=1, max_length=500)
+    history: list[AskTurn] = Field(default_factory=list, max_length=6)
+
+    _q = field_validator("question")(clean_text)
+
+    @field_validator("question")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not MEANINGFUL.search(v):
+            raise ValueError("вопрос пустой")
+        return v

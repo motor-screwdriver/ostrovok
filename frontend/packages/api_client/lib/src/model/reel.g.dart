@@ -20,6 +20,8 @@ class _$Reel extends Reel {
   @override
   final BuiltList<FeatureMatch> matches;
   @override
+  final BuiltList<AttentionWarning>? attention;
+  @override
   final Explanation explanation;
   @override
   final String? videoUrl;
@@ -36,6 +38,7 @@ class _$Reel extends Reel {
       this.totalConditions,
       this.independentlyVerifiedCount,
       required this.matches,
+      this.attention,
       required this.explanation,
       this.videoUrl,
       required this.photos})
@@ -57,6 +60,7 @@ class _$Reel extends Reel {
         totalConditions == other.totalConditions &&
         independentlyVerifiedCount == other.independentlyVerifiedCount &&
         matches == other.matches &&
+        attention == other.attention &&
         explanation == other.explanation &&
         videoUrl == other.videoUrl &&
         photos == other.photos;
@@ -71,6 +75,7 @@ class _$Reel extends Reel {
     _$hash = $jc(_$hash, totalConditions.hashCode);
     _$hash = $jc(_$hash, independentlyVerifiedCount.hashCode);
     _$hash = $jc(_$hash, matches.hashCode);
+    _$hash = $jc(_$hash, attention.hashCode);
     _$hash = $jc(_$hash, explanation.hashCode);
     _$hash = $jc(_$hash, videoUrl.hashCode);
     _$hash = $jc(_$hash, photos.hashCode);
@@ -87,6 +92,7 @@ class _$Reel extends Reel {
           ..add('totalConditions', totalConditions)
           ..add('independentlyVerifiedCount', independentlyVerifiedCount)
           ..add('matches', matches)
+          ..add('attention', attention)
           ..add('explanation', explanation)
           ..add('videoUrl', videoUrl)
           ..add('photos', photos))
@@ -124,6 +130,12 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
       _$this._matches ??= ListBuilder<FeatureMatch>();
   set matches(ListBuilder<FeatureMatch>? matches) => _$this._matches = matches;
 
+  ListBuilder<AttentionWarning>? _attention;
+  ListBuilder<AttentionWarning> get attention =>
+      _$this._attention ??= ListBuilder<AttentionWarning>();
+  set attention(ListBuilder<AttentionWarning>? attention) =>
+      _$this._attention = attention;
+
   ExplanationBuilder? _explanation;
   ExplanationBuilder get explanation =>
       _$this._explanation ??= ExplanationBuilder();
@@ -151,6 +163,7 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
       _totalConditions = $v.totalConditions;
       _independentlyVerifiedCount = $v.independentlyVerifiedCount;
       _matches = $v.matches.toBuilder();
+      _attention = $v.attention?.toBuilder();
       _explanation = $v.explanation.toBuilder();
       _videoUrl = $v.videoUrl;
       _photos = $v.photos.toBuilder();
@@ -184,6 +197,7 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
             totalConditions: totalConditions,
             independentlyVerifiedCount: independentlyVerifiedCount,
             matches: matches.build(),
+            attention: _attention?.build(),
             explanation: explanation.build(),
             videoUrl: videoUrl,
             photos: photos.build(),
@@ -196,6 +210,8 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
 
         _$failedField = 'matches';
         matches.build();
+        _$failedField = 'attention';
+        _attention?.build();
         _$failedField = 'explanation';
         explanation.build();
 

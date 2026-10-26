@@ -6,6 +6,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
+import 'package:odin_app/features/search/attention_pills.dart';
 import 'package:odin_app/features/search/card_pills.dart';
 
 /// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
@@ -86,7 +87,19 @@ class ReelPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        CardPills(hotelId: hotel.id, matches: pillMatches(reel.matches), showUnit: showUnit),
+        Row(
+          children: [
+            Expanded(
+              child: CardPills(
+                hotelId: hotel.id,
+                matches: pillMatches(reel.matches),
+                showUnit: showUnit,
+              ),
+            ),
+            const SizedBox(width: 8),
+            AttentionPills(hotelId: hotel.id, warnings: reel.attention?.toList() ?? const []),
+          ],
+        ),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
