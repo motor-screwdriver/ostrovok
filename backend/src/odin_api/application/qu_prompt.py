@@ -37,7 +37,9 @@ def build_schema(catalog: list[CatalogEntry], districts: list[District]) -> dict
 def _line(e: CatalogEntry) -> str:
     unit = f", ед.: {e.unit}" if e.unit else ""
     details = f", details: {', '.join(e.detail_keys)}" if e.detail_keys else ""
-    meaning = " ".join(e.description.split())[:120]
+    # ponytail: 64 символа смысла, а не 120 — каталог из 68 признаков иначе не влезает в бесплатные 8000 TPM Groq
+    # (оценка байты/4 + max_tokens, кириллица — 2 байта). Потолок ~75 признаков; дальше — отбор кандидатов по запросу.
+    meaning = " ".join(e.description.split())[:64]
     return (
         f"- {e.code}: {e.title}; уровень {e.level}; {meaning}; "
         f"{e.value_type}{unit}{details}; default={e.default_op} {e.default_value}"

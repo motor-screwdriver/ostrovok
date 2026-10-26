@@ -8,6 +8,15 @@ from odin_api.domain.qu_text import normalize, stem, tokenize
 _WORD = re.compile(r"[^\W\d_]+")
 _FEMININE_ENDINGS = frozenset(["а", "я"])
 _FEMININE_FORMS = frozenset(["ой", "ою", "у", "е", "ы", "и", "ам", "ами", "ах"])
+#: Длина слова → сколько правок допустимо внутри фразы. Короткие слова («кг», «до», «у») не исправляются:
+#: две правки превращали «10 кг, рядом» в «10 кафе рядом», и вес собаки становился расстоянием до парка.
+_SHORT_WORD = 3
+
+
+def _max_edits(word: str) -> int:
+    if len(word) <= _SHORT_WORD:
+        return 0
+    return 1 if len(word) <= 5 else 2
 
 
 def correct_catalog_typos(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
@@ -50,8 +59,10 @@ def _phrase_replacements(words: list[re.Match[str]], phrases: list[tuple[str, ..
         if len(phrase) < 2:
             continue
         for start in range(len(words) - len(phrase) + 1):
-            distances = [_term_distance(normalized[start + i], term) for i, term in enumerate(phrase)]
-            if any(distance > 2 for distance in distances) or sum(distances) > len(phrase):
+            window = normalized[start : start + len(phrase)]
+            distances = [_term_distance(word, term) for word, term in zip(window, phrase, strict=True)]
+            too_far = any(d > _max_edits(word) for d, word in zip(distances, window, strict=True))
+            if too_far or sum(distances) > len(phrase):
                 continue
             if not any(distance == 0 for distance in distances):
                 continue
