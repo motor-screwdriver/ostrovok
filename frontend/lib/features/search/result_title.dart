@@ -62,7 +62,7 @@ class _Stars extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < count; i++)
-          const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+          const Icon(Icons.star_rounded, size: 16, color: Palette.sunset),
       ],
     ),
   );

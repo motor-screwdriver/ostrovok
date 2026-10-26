@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 /// Палитра Островка (токены из CSS ostrovok.ru): зелёный «мохито» — бренд, ультрамарин — действие.
 abstract final class Palette {
-  static const page = Color(0xFFF4F4F4);
+  /// Тёплая бумага с зелёным подтоном — вместо мёртвого серого.
+  static const page = Color(0xFFF6F8F4);
   static const surface = Color(0xFFFFFFFF);
   static const line = Color(0xFFE8E8E8);
   static const ink = Color(0xFF111111);
@@ -37,12 +38,14 @@ TextStyle sans({
   FontWeight weight = FontWeight.w400,
   Color color = Palette.ink,
   double height = 1.35,
+  double letterSpacing = 0,
 }) => TextStyle(
   fontFamily: _family,
   fontSize: size,
   fontWeight: weight,
   color: color,
   height: height,
+  letterSpacing: letterSpacing,
 );
 
 /// Числа и единицы: тот же шрифт, моноширинные цифры, чтобы колонки не прыгали.
@@ -64,17 +67,20 @@ TextStyle mono({
 }) => numeric(size: size, weight: weight, color: color);
 
 abstract final class Radii {
-  static const s = BorderRadius.all(Radius.circular(8));
-  static const m = BorderRadius.all(Radius.circular(12));
-  static const l = BorderRadius.all(Radius.circular(16));
+  static const s = BorderRadius.all(Radius.circular(10));
+  static const m = BorderRadius.all(Radius.circular(16));
+  static const l = BorderRadius.all(Radius.circular(20));
 }
+
+/// Единственная тень приложения: белые карточки чуть приподняты над бумагой.
+const softShadow = [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 2))];
 
 const radius = Radii.s;
 const lineSide = BorderSide(color: Palette.line);
 
 TextTheme _textTheme() => TextTheme(
-  headlineMedium: sans(size: 28, weight: FontWeight.w700, height: 1.2),
-  headlineSmall: sans(size: 22, weight: FontWeight.w700, height: 1.25),
+  headlineMedium: sans(size: 30, weight: FontWeight.w700, height: 1.2, letterSpacing: -0.5),
+  headlineSmall: sans(size: 22, weight: FontWeight.w700, height: 1.25, letterSpacing: -0.3),
   titleLarge: sans(size: 19, weight: FontWeight.w700),
   titleMedium: sans(size: 17, weight: FontWeight.w700),
   titleSmall: sans(size: 15, weight: FontWeight.w700),

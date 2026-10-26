@@ -199,7 +199,7 @@ class _Title extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < stars; i++)
-                const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
+                const Icon(Icons.star_rounded, size: 16, color: Palette.sunset),
             ],
           ),
         if (hotel.district != null)

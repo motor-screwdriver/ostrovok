@@ -43,6 +43,9 @@ class ResultCard extends ConsumerWidget {
         return Material(
           color: Palette.surface,
           clipBehavior: Clip.antiAlias,
+          elevation: focused ? 3 : 1,
+          shadowColor: const Color(0x1F000000),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: Radii.m,
             side: focused ? const BorderSide(color: Palette.blue, width: 2) : BorderSide.none,

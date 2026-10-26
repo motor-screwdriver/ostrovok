@@ -52,7 +52,7 @@ void main() {
     expect(find.byType(HotelScreen), findsOneWidget); // подробности — на экране отеля
   });
 
-  testWidgets('test_contrast_line_tap_expands_all_reasons', _contrastFlow);
+  testWidgets('test_contrast_line_shows_reasons_truncated', _contrastFlow);
 }
 
 Future<void> _contrastFlow(WidgetTester tester) async {
@@ -70,9 +70,10 @@ Future<void> _contrastFlow(WidgetTester tester) async {
 
   final line = find.byType(ContrastLine);
   expect(line, findsWidgets); // не №1 против лидера
+  // причины в человекочитаемом виде, показываются первые две + «и ещё N»
+  expect(
+    find.textContaining('Почему не №1: Тихая сторона: нет, Закат из окна: нет данных'),
+    findsOneWidget,
+  );
   expect(find.textContaining('и ещё 1'), findsOneWidget);
-  await tester.tap(line.last);
-  await tester.pumpAndSettle();
-  expect(find.textContaining('и ещё'), findsNothing); // полный список вместо «и ещё N»
-  expect(find.textContaining('Почему не №1: Тихая сторона: нет'), findsOneWidget);
 }
