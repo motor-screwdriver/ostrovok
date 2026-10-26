@@ -2,10 +2,11 @@
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
+from odin_agents.domain.attestation import eligible, statement_source
 from odin_agents.domain.trust import Trust, age_days, freshness, is_expired
 
 Scalar = bool | int | float | str | None
@@ -22,6 +23,7 @@ class Obs:
     confidence: float  # уверенность на момент observed_at
     observed_at: datetime
     details: Mapping[str, Any] = field(default_factory=dict)
+    evidence: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -66,19 +68,7 @@ def _rank(trust: Trust) -> Any:
 
 
 def _contenders(pool: list[_Scored], trust: Trust) -> list[_Scored]:
-    """Кто участвует в конфликте. Свежий ответ отельера главнее всего (ТЗ 5.3): спора нет,
-    расхождение с официальным датасетом уходит в details.disagrees_with."""
-    if pool[0].obs.method == "hotelier":
-        return [pool[0]]
     return [s for s in pool if s.conf >= trust.conflict_min_confidence]
-
-
-def _disagreements(win: _Scored, pool: list[_Scored], trust: Trust, tolerance: float) -> list[dict[str, Any]]:
-    """Сильные свежие наблюдения официального датасета, с которыми не согласен победивший отельер."""
-    if win.obs.method != "hotelier":
-        return []
-    rest = (s for s in pool if s.obs.method == "official_dataset" and s.conf >= trust.conflict_min_confidence)
-    return [_conflict_view([s])["values"][0] for s in rest if not agree(s.obs.value, win.obs.value, tolerance)]
 
 
 def latest_per_source(observations: Sequence[Obs]) -> list[Obs]:
@@ -95,13 +85,6 @@ def latest_per_source(observations: Sequence[Obs]) -> list[Obs]:
 def _observation_order(obs: Obs) -> tuple[datetime, float, str]:
     # Категории одной страницы — один источник, а не независимые подтверждения.
     return obs.observed_at, obs.confidence if obs.source.startswith(("hotel_website", "provided_text")) else 0, obs.id
-
-
-def _details(win: _Scored, fresh: list[_Scored], trust: Trust, tolerance: float) -> dict[str, Any]:
-    details = {k: v for k, v in win.obs.details.items() if k != "disagrees_with"}
-    if disagrees := _disagreements(win, fresh, trust, tolerance):
-        details["disagrees_with"] = disagrees  # прозрачность: отельер главнее, но датасет думал иначе
-    return details
 
 
 def _has_conflict(contenders: Sequence[_Scored], tolerance: float) -> bool:
@@ -131,7 +114,9 @@ def _unknown(observations: Sequence[Obs], ttl_days: int, now: datetime) -> Folde
     return Folded(None, {}, 0.0, "unknown", False, None, ids, now + timedelta(days=days))
 
 
-def fold(observations: Sequence[Obs], *, tolerance: float, ttl_days: int, trust: Trust, now: datetime) -> Folded:
+def _fold_independent(
+    observations: Sequence[Obs], *, tolerance: float, ttl_days: int, trust: Trust, now: datetime
+) -> Folded:
     known = [o for o in latest_per_source(observations) if o.value is not None]  # null = «источник не знает»
     if not known:
         return _unknown(observations, ttl_days, now)
@@ -143,8 +128,6 @@ def fold(observations: Sequence[Obs], *, tolerance: float, ttl_days: int, trust:
     fresh = [s for s in pool if not s.expired]
     win = pool[0]
     support = [s for s in pool if agree(s.obs.value, win.obs.value, tolerance)]
-    if win.obs.method == "hotelier":  # более старые ответы отельера не подтверждают и не спорят
-        support = [s for s in support if s.obs.method != "hotelier" or s is win]
     conf = min(trust.agreement_cap, 1 - math.prod(1 - s.conf for s in support))
     contenders = _contenders(fresh, trust) if fresh else []
     conflict = _has_conflict(contenders, tolerance)
@@ -157,12 +140,67 @@ def fold(observations: Sequence[Obs], *, tolerance: float, ttl_days: int, trust:
     next_check = None if ttl_days <= 0 else max(s.obs.observed_at for s in support) + timedelta(days=ttl_days)
     return Folded(
         value=win.obs.value,
-        details=_details(win, fresh, trust, tolerance),
+        details=dict(win.obs.details),
         confidence=conf,
         status=status,
         has_conflict=conflict,
         conflict=_conflict_view(contenders) if conflict else None,
-        observation_ids=sorted(s.obs.id for s in support),
+        observation_ids=sorted({s.obs.id for s in support} | ({s.obs.id for s in contenders} if conflict else set())),
         next_check_at=next_check,
         method=win.obs.method,
     )
+
+
+def fold(
+    observations: Sequence[Obs], *, tolerance: float, ttl_days: int, trust: Trust, now: datetime, spec_version: int = 1
+) -> Folded:
+    """Hotelier statements are retained, but never contribute independent confidence."""
+    observations = [
+        o
+        for o in observations
+        if o.evidence.get("answered_by") not in {"simulator", "test"} and not o.evidence.get("test")
+    ]
+    latest = latest_per_source(observations)
+    claims = [o for o in latest if o.method == "hotelier"]
+    statements = [o for o in latest if eligible(o, now=now, ttl_days=ttl_days, spec_version=spec_version)]
+    independent = [o for o in observations if not statement_source(o)]
+    result = _fold_independent(independent, tolerance=tolerance, ttl_days=ttl_days, trust=trust, now=now)
+    ids = sorted(set(result.observation_ids) | {o.id for o in claims})
+    conflicts = [
+        o
+        for o in claims
+        if o.evidence.get("verification", {}).get("status") == "conflict"
+        and o.evidence.get("spec_compatible") is not False
+        and (o.evidence.get("spec_compatible") is True or o.evidence.get("feature_spec_version", 1) == spec_version)
+        and not is_expired(age_days(o.observed_at, now), ttl_days)
+    ]
+    if conflicts and independent:
+        contenders = [_Scored(o, o.confidence, False) for o in [*conflicts, *independent] if o.value is not None]
+        return replace(
+            result, status="conflict", has_conflict=True, conflict=_conflict_view(contenders), observation_ids=ids
+        )
+    return _finish(result, statements, ids, now=now, ttl_days=ttl_days)
+
+
+def _finish(result: Folded, statements: list[Obs], ids: list[str], *, now: datetime, ttl_days: int) -> Folded:
+    if result.status == "unknown" and statements:
+        claim = max(statements, key=lambda o: (o.observed_at, o.id))
+        due = None if ttl_days <= 0 else claim.observed_at + timedelta(days=ttl_days)
+        details = {
+            **claim.details,
+            "verification_status": "hotelier_attested",
+            "attestation_confidence": claim.confidence * freshness(age_days(claim.observed_at, now), ttl_days),
+            "attested_at": claim.observed_at.isoformat(),
+            "attestation_method": claim.method,
+        }
+        return replace(
+            result,
+            value=claim.value,
+            details=details,
+            confidence=0,
+            observation_ids=sorted(set(ids) | {claim.id}),
+            method=claim.method,
+            next_check_at=due,
+        )
+    level = "conflict" if result.has_conflict else "independently_verified" if result.status == "known" else "unknown"
+    return replace(result, details={**result.details, "verification_status": level}, observation_ids=ids)

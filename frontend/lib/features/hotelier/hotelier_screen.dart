@@ -7,6 +7,7 @@ import 'package:odin_app/features/hotelier/conflicts_tab.dart';
 import 'package:odin_app/features/hotelier/facts_tab.dart';
 import 'package:odin_app/features/hotelier/hotelier_picker.dart';
 import 'package:odin_app/features/hotelier/hotelier_providers.dart';
+import 'package:odin_app/features/hotelier/passport_tab.dart';
 import 'package:odin_app/features/hotelier/question_group.dart';
 import 'package:odin_app/widgets/states.dart';
 
@@ -38,48 +39,82 @@ class HotelierScreen extends ConsumerWidget {
   }
 }
 
-class _Cabinet extends ConsumerWidget {
+/// Контроллер вкладок живёт здесь: вкладка «Паспорт» переключает его кнопками действий.
+class _Cabinet extends ConsumerStatefulWidget {
   const _Cabinet({required this.hotelId});
 
   final String hotelId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Cabinet> createState() => _CabinetState();
+}
+
+class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+
+  @override
+  void initState() {
+    super.initState();
+    // Программное переключение (из вкладки «Паспорт») и назад — через провайдер.
+    ref.listenManual(cabinetTabProvider, (_, i) => _tabs.index != i ? _tabs.animateTo(i) : null);
+    _tabs.addListener(() => ref.read(cabinetTabProvider.notifier).tab = _tabs.index);
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hotelId = widget.hotelId;
     final hotels = ref.watch(hotelierHotelsProvider).asData?.value;
     final name = hotels?.where((h) => h.hotel.id == hotelId).firstOrNull?.hotel.name;
     final questions = ref.watch(questionsProvider(hotelId)).asData?.value;
     final facts = ref.watch(factsProvider(hotelId)).asData?.value;
-    return DefaultTabController(
-      length: 3,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          child: Column(
-            children: [
-              _Header(name: name ?? 'Кабинет отельера'),
-              TabBar(
-                tabs: [
-                  _tab('Вопросы', questions?.where(_isOpen).length),
-                  _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
-                  const Tab(text: 'Данные'),
+    final passport = ref.watch(passportProvider(hotelId)).asData?.value;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 880),
+        child: Column(
+          children: [
+            _Header(name: name ?? 'Кабинет отельера'),
+            _tabsBar(context, questions: questions, facts: facts, passport: passport),
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  _QuestionsTab(hotelId: hotelId),
+                  ConflictsTab(hotelId: hotelId),
+                  FactsTab(hotelId: hotelId),
+                  PassportTab(hotelId: hotelId),
                 ],
               ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _QuestionsTab(hotelId: hotelId),
-                    ConflictsTab(hotelId: hotelId),
-                    FactsTab(hotelId: hotelId),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  /// На узком экране четыре таба не растягиваются, а наезжают друг на друга — даём прокрутку.
+  Widget _tabsBar(
+    BuildContext context, {
+    required List<HotelierQuestion>? questions,
+    required List<FeatureValueView>? facts,
+    required HotelierPassport? passport,
+  }) => TabBar(
+    controller: _tabs,
+    isScrollable: MediaQuery.widthOf(context) < 520,
+    tabs: [
+      _tab('Вопросы', questions?.where(_isOpen).length),
+      _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
+      const Tab(text: 'Данные'),
+      _tab('Паспорт', passport?.missedQueries.length),
+    ],
+  );
 
   static bool _isOpen(HotelierQuestion q) => q.status == HotelierQuestionStatusEnum.open;
 

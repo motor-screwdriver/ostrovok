@@ -12,7 +12,7 @@ void main() {
       // TODO
     });
 
-    // int limit (default value: 10)
+    // int limit (default value: 15)
     test('to test the property `limit`', () async {
       // TODO
     });

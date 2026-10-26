@@ -37,7 +37,7 @@ def provider(status: int, content: str = "invalid", quota: int = 5) -> OpenRoute
 @pytest.mark.parametrize(("status", "quota"), [(200, 5), (503, 5), (429, 5), (200, 0)])
 async def test_qu_provider_failure_or_quota_uses_rules(catalog, districts, status, quota):
     qu = QueryUnderstanding(provider(status, quota=quota), MemoryCache(), "live")
-    parsed, degraded = await qu.parse("тихий номер", catalog, districts)
+    parsed, degraded = await qu.parse("тихая сторона", catalog, districts)
     assert parsed.parsed_by == "rules"
     assert any(c.feature_code == "quiet_side" for c in parsed.must + parsed.nice)
     assert "llm" in degraded
@@ -46,7 +46,7 @@ async def test_qu_provider_failure_or_quota_uses_rules(catalog, districts, statu
 async def test_explanation_schema_error_uses_fact_template():
     llm = provider(200, content='{"sentences":"not an array"}')
     facts = [Fact("quiet_side", "Тихая сторона", "match", True, observation_ids=("o1",))]
-    result = await Explainer(llm).explain("тихий номер", "h1", "Отель", facts)
+    result = await Explainer(llm).explain("тихая сторона", "h1", "Отель", facts)
     assert result["generated_by"] == "template"
     assert result["sentences"][0]["observation_ids"] == ["o1"]
 
@@ -58,7 +58,7 @@ async def test_strict_qu_never_uses_rules(monkeypatch, catalog, districts, statu
     monkeypatch.setenv("LLM_FALLBACK_ENABLED", "0")
     qu = QueryUnderstanding(provider(status, quota=quota), MemoryCache(), "live")
     with pytest.raises(LLMUnavailable, match="фолбэк отключён"):
-        await qu.parse("тихий номер", catalog, districts)
+        await qu.parse("тихая сторона", catalog, districts)
 
 
 async def test_strict_explanation_never_uses_template(monkeypatch):
@@ -67,4 +67,4 @@ async def test_strict_explanation_never_uses_template(monkeypatch):
     monkeypatch.setenv("LLM_FALLBACK_ENABLED", "0")
     facts = [Fact("quiet_side", "Тихая сторона", "match", True, observation_ids=("o1",))]
     with pytest.raises(LLMUnavailable, match="фолбэк отключён"):
-        await Explainer(provider(429)).explain("тихий номер", "h1", "Отель", facts)
+        await Explainer(provider(429)).explain("тихая сторона", "h1", "Отель", facts)

@@ -102,6 +102,11 @@
           "type": "string",
           "description": "Фрагмент запроса, из которого взято условие"
         },
+        "hard": {
+          "type": "boolean",
+          "default": false,
+          "description": "Явное жёсткое ограничение; остальные must влияют на важность"
+        },
         "group": {
           "type": [
             "string",

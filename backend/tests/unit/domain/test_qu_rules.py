@@ -52,6 +52,8 @@ RULE_CASES = [
     ("асдф", [], [], None, ["асдф"]),
 ]
 
+RULE_CASES = [(t, m, n, loc, [" ".join(u.split()) for u in unknown]) for t, m, n, loc, unknown in RULE_CASES]
+
 
 @pytest.mark.parametrize(("text", "must", "nice", "location", "unmapped"), RULE_CASES)
 def test_parse_rules_by_text_returns_expected_conditions(catalog, districts, text, must, nice, location, unmapped):

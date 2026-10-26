@@ -71,6 +71,7 @@ services:
     build: {context: ., dockerfile: infra/docker/python.Dockerfile, args: {MODULE: backend}}
     image: odin/backend:dev
     command: ["python", "-m", "odin_api"]
+    environment: {CATALOG_DIR: /app/catalog, GEMINI_QUOTA_SCOPE: api}  # своя LLM-квота: чат не ждёт фоновый сбор
     ports: ["${BIND_ADDR:-127.0.0.1}:8000:8000"]
     healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"], interval: 10s, timeout: 5s, retries: 30, start_period: 120s, start_interval: 1s}
     mem_limit: 768m

@@ -5,7 +5,8 @@ score = Σ wᵢ·creditᵢ / Σ wᵢ ∈ [0, 1]:
 - match: credit = уверенность (stale — × STALE_FACTOR);
 - unknown: credit = 0 — это штраф относительно совпавших, а не исключение;
 - conflict: как unknown, но вес условия × CONFLICT_WEIGHT (штраф мягче — часть источников «за»);
-- mismatch по must — отеля нет в выдаче; по nice — credit = 0.
+- mismatch — credit = 0; только явно hard-условия исключают отель.
+- основной порядок: количество совпадений, независимые подтверждения, важность, score.
 - альтернативы («бассейн или завтрак», одинаковый Condition.group) — одно условие с лучшим вкладом из группы;
 - даты поездки: сезонный признак (details.months) вне месяцев поездки — mismatch, частично — уверенность × доля.
 Признак фасада/этажа: берётся лучший юнит отеля (хотя бы один подходит — отель подходит).
@@ -23,6 +24,7 @@ from odin_api.domain.models import (
     UnitFilter,
     UnitValue,
 )
+from odin_api.domain.ranking_rules import condition_groups, group_status, hard_allowed, importance, verified
 from odin_api.domain.trip import Trip, for_trip, season_share
 from odin_api.domain.unit_fit import unit_fit
 
@@ -72,7 +74,9 @@ def _beyond(cond: Condition, radius: Scalar) -> bool | None:
 
 
 def evaluate(cond: Condition, value: UnitValue) -> MatchStatus:
-    if value.status == "unknown":
+    if value.status == "stale" or (
+        value.status == "unknown" and value.details.get("verification_status") != "hotelier_attested"
+    ):
         return "unknown"
     actual = value.details.get(cond.detail) if cond.detail else value.value
     beyond = not cond.detail and value.details.get("beyond_radius") is True
@@ -135,7 +139,11 @@ def _credit(m: Match) -> tuple[float, float]:
     """(вклад в числитель, вес в знаменателе)."""
     weight = 1.0 if m.required else NICE_WEIGHT
     if m.status == "match":
-        return weight * m.confidence, weight
+        return weight * (
+            m.details.get("attestation_confidence", 0)
+            if m.details.get("verification_status") == "hotelier_attested"
+            else m.confidence
+        ), weight
     if m.status == "conflict":
         return 0.0, weight * CONFLICT_WEIGHT
     return 0.0, weight
@@ -150,16 +158,33 @@ def _group_indexes(pairs: list[tuple[Condition, bool]]) -> list[list[int]]:
 
 
 def score_candidate(cand: Candidate, query: ParsedQuery, trip: Trip | None = None) -> Ranked | None:
-    """None — не выполнено must-условие (известное значение не подходит; у альтернатив — ни одно из них)."""
+    """None — достоверно нарушено явно жёсткое условие; обычное must даёт вес, а не фильтр."""
     pairs = query.conditions()
     matches = tuple(best_match(c, req, list(cand.values), query.unit_filter, trip) for c, req in pairs)
-    groups = _group_indexes(pairs)
-    if any(matches[g[0]].required and all(matches[i].status == "mismatch" for i in g) for g in groups):
+    groups = condition_groups(query)
+    if not hard_allowed(query, matches, allow_unknown=True):
         return None
-    parts = [max((_credit(matches[i]) for i in g), key=lambda p: (p[0], -p[1])) for g in groups]
+    parts = []
+    for branches in groups:
+        branch = max(
+            branches,
+            key=lambda branch: (
+                all(matches[i].status == "match" for i in branch),
+                min(_credit(matches[i])[0] for i in branch),
+            ),
+        )
+        parts.append((min(_credit(matches[i])[0] for i in branch), _credit(matches[branch[0]])[1]))
     total = sum(w for _, w in parts) + len(query.unmapped)
     score = sum(c for c, _ in parts) / total if total else 0.0
-    return Ranked(hotel_id=cand.hotel_id, name=cand.name, score=round(score, 4), matches=matches)
+    return Ranked(
+        cand.hotel_id,
+        cand.name,
+        round(score, 4),
+        matches,
+        sum(group_status(g, matches) == "match" for g in groups),
+        len(groups) + len(set(query.unmapped)),
+        sum(verified(g, matches) for g in groups),
+    )
 
 
 def margin(query: ParsedQuery, ranked: Ranked) -> float:
@@ -173,7 +198,47 @@ def margin(query: ParsedQuery, ranked: Ranked) -> float:
     return total
 
 
-def rank(candidates: list[Candidate], query: ParsedQuery, limit: int, trip: Trip | None = None) -> list[Ranked]:
+def legacy_rank(candidates: list[Candidate], query: ParsedQuery, limit: int, trip: Trip | None = None) -> list[Ranked]:
     scored = [r for c in candidates if (r := score_candidate(c, query, trip)) is not None]
+    groups = _group_indexes(query.conditions())
+    scored = [
+        r
+        for r in scored
+        if not any(r.matches[g[0]].required and all(r.matches[i].status == "mismatch" for i in g) for g in groups)
+    ]
     scored.sort(key=lambda r: (-r.score, -margin(query, r), r.name.casefold(), r.hotel_id))
     return scored[:limit]
+
+
+def confirmed(query: ParsedQuery, ranked: Ranked) -> bool:
+    return not query.unmapped and all(group_status(g, ranked.matches) == "match" for g in condition_groups(query))
+
+
+def partition_rank(
+    candidates: list[Candidate], query: ParsedQuery, limit: int = 15, trip: Trip | None = None
+) -> tuple[list[Ranked], list[Ranked]]:
+    scored = [r for c in candidates if (r := score_candidate(c, query, trip)) is not None]
+    scored.sort(
+        key=lambda r: (
+            -r.matched_count,
+            -r.independently_verified_count,
+            -importance(query, r.matches),
+            -r.score,
+            -margin(query, r),
+            r.name.casefold(),
+            r.hotel_id,
+        )
+    )
+    cap = min(max(limit, 0), 15)
+    main = [r for r in scored if (r.matched_count > 0 or r.total_conditions == 0) and hard_allowed(query, r.matches)]
+    pending = [
+        r
+        for r in scored
+        if r not in main
+        and (query.unmapped or any(group_status(g, r.matches) == "unknown" for g in condition_groups(query)))
+    ]
+    return main[:cap], pending[:cap]
+
+
+def rank(candidates: list[Candidate], query: ParsedQuery, limit: int = 15, trip: Trip | None = None) -> list[Ranked]:
+    return partition_rank(candidates, query, limit, trip)[0]

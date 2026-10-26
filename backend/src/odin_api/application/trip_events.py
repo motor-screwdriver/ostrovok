@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from odin_api.application.ports import EventsPort
 from odin_api.domain.models import Candidate, ParsedQuery
-from odin_api.domain.scoring import rank
+from odin_api.domain.scoring import legacy_rank as rank
 from odin_api.domain.trip import Trip
 
 EVENTS_CODE = "events_on_dates"

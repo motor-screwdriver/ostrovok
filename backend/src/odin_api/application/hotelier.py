@@ -6,14 +6,16 @@ from typing import Any
 from odin_common.clock import Clock
 
 from odin_api.application.errors import InvalidInput, NotFound, VersionConflict
-from odin_api.application.ports import HotelierStore, HotelStore, Json
+from odin_api.application.ports import CatalogStore, HotelierStore, HotelStore, Json
 
 CODE = re.compile(r"^[a-z][a-z0-9_]{2,47}$")
+MISSED_WINDOW_DAYS = 30
+MISSED_QUERIES_LIMIT = 10  # верх списка: остальное отельер увидит, закрыв верхние
 
 
 class HotelierService:
-    def __init__(self, store: HotelierStore, hotels: HotelStore, clock: Clock) -> None:
-        self.store, self.hotels, self.clock = store, hotels, clock
+    def __init__(self, store: HotelierStore, hotels: HotelStore, catalog: CatalogStore, clock: Clock) -> None:
+        self.store, self.hotels, self.catalog, self.clock = store, hotels, catalog, clock
 
     async def hotel_list(self) -> list[Json]:
         return await self.store.hotels()
@@ -40,6 +42,48 @@ class HotelierService:
         await self._hotel(hotel_id)
         views = await self.hotels.feature_views([hotel_id])
         return [{k: v for k, v in view.items() if k != "hotel_id"} for view in views]
+
+    async def passport(self, hotel_id: str) -> Json:
+        """Паспорт отельера: готовность данных и запросы гостей, по которым у отеля нет данных."""
+        await self._hotel(hotel_id)
+        specs = await self.catalog.specs()
+        known = {v["feature_code"] for v in await self.hotels.feature_views([hotel_id]) if v["status"] == "known"}
+        return {
+            "readiness": {"known": len(known & {code for code, _ in specs}), "total": len(specs)},
+            "missed_queries": await self._missed_queries(hotel_id, known, dict(specs)),
+            "chat_questions": await self._chat_questions(hotel_id),
+        }
+
+    async def _chat_questions(self, hotel_id: str) -> list[Json]:
+        """Вопросы из чата отеля, на которые не нашлось фактов: отельер видит, чего гостям не хватило."""
+        stats: dict[str, Json] = {}
+        for row in await self.store.chat_questions(hotel_id, MISSED_WINDOW_DAYS, 200):
+            key = " ".join(row["question"].lower().split()).rstrip(" ?!.")
+            entry = stats.setdefault(
+                key,
+                {"question": row["question"], "times_asked": 0, "last_at": row["created_at"]},
+            )
+            entry["times_asked"] += 1  # строки по убыванию даты: setdefault держит последнюю формулировку
+        return sorted(stats.values(), key=lambda s: -s["times_asked"])[:MISSED_QUERIES_LIMIT]
+
+    async def _missed_queries(self, hotel_id: str, known: set[str], specs: dict[str, Json]) -> list[Json]:
+        """Поиски, где отель был в выдаче, но по условию у него нет данных: счётчик и последняя фраза."""
+        stats: dict[str, Json] = {}
+        for row in await self.store.searched_queries(hotel_id, MISSED_WINDOW_DAYS, 200):
+            asked = {c.get("feature_code") for c in [*row["parsed"].get("must", []), *row["parsed"].get("nice", [])]}
+            for code in asked - known:
+                entry = stats.setdefault(
+                    code,
+                    {
+                        "feature_code": code,
+                        "title": (specs.get(code) or {}).get("title_ru") or code,
+                        "times_asked": 0,
+                        "last_query": row["query"],
+                        "last_at": row["created_at"],
+                    },
+                )
+                entry["times_asked"] += 1  # строки по убыванию даты: setdefault держит последнюю
+        return sorted(stats.values(), key=lambda s: -s["times_asked"])[:MISSED_QUERIES_LIMIT]
 
     async def review(self, hotel_id: str, code: str, body: dict[str, Any]) -> Json:
         await self._hotel(hotel_id)

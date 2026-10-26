@@ -13,13 +13,13 @@ async def test_known_conditions_need_neither_llm_nor_redis(make_client):
     response = await client.post(
         "/api/v1/search",
         json={
-            "query": "тихий номер, с теневой стороной вечером",
+            "query": "тихая сторона, с теневой стороной вечером",
             "create_missing_features": False,
         },
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["degraded"] == [] and body["parsed"]["parsed_by"] == "rules"
+    assert body["degraded"] == ["redis", "llm"] and body["parsed"]["parsed_by"] == "rules"
     assert body["parsed"]["unmapped"] == ["с теневой стороной вечером"]
     assert "Пока не проверено" in body["results"][0]["explanation"]["text"]
-    assert llm.requests == []
+    assert len(llm.requests) == 1

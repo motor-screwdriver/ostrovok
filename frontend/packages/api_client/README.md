@@ -72,16 +72,19 @@ Class | Method | HTTP request | Description
 [*CatalogApi*](doc/CatalogApi.md) | [**getFeatureRequest**](doc/CatalogApi.md#getfeaturerequest) | **GET** /api/v1/catalog/requests/{request_id} | Прогресс создания и расчёта нового признака
 [*CatalogApi*](doc/CatalogApi.md) | [**listFeatures**](doc/CatalogApi.md#listfeatures) | **GET** /api/v1/catalog/features | 
 [*HotelierApi*](doc/HotelierApi.md) | [**answerQuestion**](doc/HotelierApi.md#answerquestion) | **POST** /api/v1/hotelier/questions/{question_id}/answer | 
+[*HotelierApi*](doc/HotelierApi.md) | [**getPassport**](doc/HotelierApi.md#getpassport) | **GET** /api/v1/hotelier/{hotel_id}/passport | Паспорт отельера — готовность данных и упущенные запросы гостей
 [*HotelierApi*](doc/HotelierApi.md) | [**getQuestion**](doc/HotelierApi.md#getquestion) | **GET** /api/v1/hotelier/questions/{question_id} | 
 [*HotelierApi*](doc/HotelierApi.md) | [**listFacts**](doc/HotelierApi.md#listfacts) | **GET** /api/v1/hotelier/{hotel_id}/facts | Что система знает об отеле
 [*HotelierApi*](doc/HotelierApi.md) | [**listHotelierHotels**](doc/HotelierApi.md#listhotelierhotels) | **GET** /api/v1/hotelier/hotels | Отели для выбора в демо-кабинете (с числом открытых вопросов)
 [*HotelierApi*](doc/HotelierApi.md) | [**listQuestions**](doc/HotelierApi.md#listquestions) | **GET** /api/v1/hotelier/{hotel_id}/questions | 
 [*HotelierApi*](doc/HotelierApi.md) | [**reviewFact**](doc/HotelierApi.md#reviewfact) | **POST** /api/v1/hotelier/{hotel_id}/facts/{feature_code} | Отельер подтверждает или исправляет значение (становится наблюдением hotelier)
+[*HotelsApi*](doc/HotelsApi.md) | [**askHotel**](doc/HotelsApi.md#askhotel) | **POST** /api/v1/hotels/{hotel_id}/ask | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
 [*HotelsApi*](doc/HotelsApi.md) | [**compareHotels**](doc/HotelsApi.md#comparehotels) | **GET** /api/v1/compare | 
 [*HotelsApi*](doc/HotelsApi.md) | [**getHotel**](doc/HotelsApi.md#gethotel) | **GET** /api/v1/hotels/{hotel_id} | 
 [*HotelsApi*](doc/HotelsApi.md) | [**listHotels**](doc/HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
 [*HotelsApi*](doc/HotelsApi.md) | [**listObservations**](doc/HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 [*SearchApi*](doc/SearchApi.md) | [**listLocations**](doc/SearchApi.md#listlocations) | **GET** /api/v1/locations | Районы и кварталы региона (enum для Query Understanding)
+[*SearchApi*](doc/SearchApi.md) | [**refreshSearch**](doc/SearchApi.md#refreshsearch) | **GET** /api/v1/search/{query_id} | Обновление выдачи в течение 10 минут без QU, MCP и постановки задач
 [*SearchApi*](doc/SearchApi.md) | [**search**](doc/SearchApi.md#search) | **POST** /api/v1/search | Поиск свободным текстом
 [*SearchApi*](doc/SearchApi.md) | [**searchReels**](doc/SearchApi.md#searchreels) | **POST** /api/v1/search/reels | Выдача для ленты (рилсов)
 [*SystemApi*](doc/SystemApi.md) | [**getHealth**](doc/SystemApi.md#gethealth) | **GET** /health | Состояние сервиса и зависимостей
@@ -91,6 +94,10 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Accepted](doc/Accepted.md)
+ - [AskTurn](doc/AskTurn.md)
+ - [AskedFact](doc/AskedFact.md)
+ - [AttentionWarning](doc/AttentionWarning.md)
+ - [ChatQuestion](doc/ChatQuestion.md)
  - [CompareResponse](doc/CompareResponse.md)
  - [CompareRow](doc/CompareRow.md)
  - [CompareRowCellsInner](doc/CompareRowCellsInner.md)
@@ -117,13 +124,18 @@ Class | Method | HTTP request | Description
  - [FeatureValue](doc/FeatureValue.md)
  - [FeatureValueView](doc/FeatureValueView.md)
  - [Health](doc/Health.md)
+ - [HotelAskRequest](doc/HotelAskRequest.md)
+ - [HotelAskResponse](doc/HotelAskResponse.md)
  - [HotelDetail](doc/HotelDetail.md)
  - [HotelSummary](doc/HotelSummary.md)
  - [HotelierAnswer](doc/HotelierAnswer.md)
  - [HotelierHotel](doc/HotelierHotel.md)
+ - [HotelierPassport](doc/HotelierPassport.md)
+ - [HotelierPassportReadiness](doc/HotelierPassportReadiness.md)
  - [HotelierQuestion](doc/HotelierQuestion.md)
  - [Location](doc/Location.md)
  - [Media](doc/Media.md)
+ - [MissedQuery](doc/MissedQuery.md)
  - [ModelEvidence](doc/ModelEvidence.md)
  - [NewFeatureAccepted](doc/NewFeatureAccepted.md)
  - [NewFeatureRequest](doc/NewFeatureRequest.md)
@@ -132,6 +144,7 @@ Class | Method | HTTP request | Description
  - [PendingFeature](doc/PendingFeature.md)
  - [Reel](doc/Reel.md)
  - [ReelsResponse](doc/ReelsResponse.md)
+ - [ScenarioPart](doc/ScenarioPart.md)
  - [SearchRequest](doc/SearchRequest.md)
  - [SearchResponse](doc/SearchResponse.md)
  - [SearchResult](doc/SearchResult.md)

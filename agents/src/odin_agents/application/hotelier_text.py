@@ -126,6 +126,8 @@ def _check_llm_parse(data: dict[str, Any], fields: dict[str, str], value_field: 
 async def parse_reply(llm: LLMPort, spec: FeatureSpec, question: str, text: str, budget: Budget) -> dict[str, Any]:
     """→ parsed {understood, value, details, fields, note, parser}."""
     fields, value_field = ask_fields(spec)
+    if re.search(r"возможн|вероятн|наверное|может быть|не уверен", text.lower()):
+        return {**parse_answer(text, fields, value_field), "understood": False, "value": None, "parser": "rules"}
     structured = _structured_reply(text, fields, value_field)
     if structured is not None:
         return _fit_value(spec, structured)

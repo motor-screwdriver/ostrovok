@@ -53,3 +53,12 @@ async def test_search_nul_characters_are_stripped_not_crashing(client):
     r = await client.post("/api/v1/search", json={"query": "ти\x00хий номер", "create_missing_features": False})
 
     assert r.status_code == 200 and r.json()["query"] == "тихий номер"
+
+
+@pytest.mark.parametrize("query", ["какой-то ебаный отель", "тихо' OR 1=1 --"])
+async def test_search_rejects_unsafe_text_without_echoing_it(client, query):
+    r = await client.post("/api/v1/search", json={"query": query})
+
+    body = r.json()
+    assert r.status_code == 200 and body["query"] == "Недопустимый запрос"
+    assert body["pending_features"][0]["status"] == "rejected"

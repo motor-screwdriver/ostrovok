@@ -3,6 +3,7 @@
 import asyncio
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from odin_mcp.application.common import envelope, number
@@ -74,12 +75,23 @@ async def walk_route(d: Deps, args: dict[str, Any]) -> Envelope:
         "target_name": name,
     }
     evidence = {
+        "params": {"unit_id": u.unit_id, "origin": {"lat": u.lat, "lon": u.lon}, **args},
+        "route_geometry": path.get("points"),
+        "url": _route_url(d, u, coords),
         "profile": "foot",
         "candidates_routed": tried,
         "stale_cache": path["_stale"],
         "graphhopper": path["_version"],
     }
     return envelope(result, "graphhopper", await d.store.source_version("osm", "graphhopper"), "geo_compute", evidence)
+
+
+def _route_url(d: Deps, unit: UnitContext, coords: list[tuple[float, float]]) -> str:
+    if not coords:
+        return _gh(d)
+    lon, lat = coords[-1]
+    params = [("point", f"{unit.lat},{unit.lon}"), ("point", f"{lat},{lon}"), ("profile", "foot")]
+    return f"{_gh(d)}/route?{urlencode(params)}"
 
 
 async def isochrone(d: Deps, args: dict[str, Any]) -> Envelope:

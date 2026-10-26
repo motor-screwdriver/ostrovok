@@ -66,7 +66,7 @@ def postprocess(
     parsed_by: Literal["llm", "cassette", "rules"],
 ) -> ParsedQuery:
     rejected: list[str] = []
-    seen: set[tuple[str, str, str | None]] = set()
+    seen: set[tuple[str, str, str | None, str]] = set()
     lists: dict[str, list[Condition]] = {"must": [], "nice": []}
     for kind in ("must", "nice"):
         items = raw.get(kind)

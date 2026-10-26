@@ -5,7 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from odin_api.domain.models import Candidate, Condition, ParsedQuery, UnitValue
-from odin_api.domain.scoring import best_match, evaluate, rank
+from odin_api.domain.scoring import best_match, evaluate, partition_rank, rank
 
 
 def uv(
@@ -73,7 +73,9 @@ def test_evaluate_detail_compares_details_not_scalar():
     assert evaluate(c, uv("pets_allowed", True)) == "unknown"
 
 
-@pytest.mark.parametrize(("status", "expected"), [("unknown", "unknown"), ("conflict", "conflict"), ("stale", "match")])
+@pytest.mark.parametrize(
+    ("status", "expected"), [("unknown", "unknown"), ("conflict", "conflict"), ("stale", "unknown")]
+)
 def test_evaluate_by_value_status_maps_to_match_status(status, expected):
     assert evaluate(cond(), uv(status=status)) == expected
 
@@ -104,17 +106,16 @@ def test_rank_must_mismatch_excludes_hotel():
     assert [r.hotel_id for r in out] == ["b"]
 
 
-def test_rank_must_unknown_is_penalised_not_excluded():
+def test_rank_must_unknown_is_separated():
     q = ParsedQuery(must=[cond()])
     out = rank([candidate("a", "A"), candidate("b", "B", uv())], q, 10)
-    assert [r.hotel_id for r in out] == ["b", "a"]
-    assert out[1].score < out[0].score
+    assert [r.hotel_id for r in out] == ["b"]
 
 
 def test_rank_conflict_penalised_less_than_unknown():
     q = ParsedQuery(must=[cond("sea_view"), cond()])
     sea = uv("sea_view", unit_id="s")
-    out = rank([candidate("a", "A", sea), candidate("b", "B", sea, uv(status="conflict"))], q, 10)
+    out = partition_rank([candidate("a", "A", sea), candidate("b", "B", sea, uv(status="conflict"))], q, 10)[0]
     assert [r.hotel_id for r in out] == ["b", "a"]
 
 

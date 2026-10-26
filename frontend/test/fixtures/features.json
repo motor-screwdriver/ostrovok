@@ -181,5 +181,67 @@
       "conflict": 0,
       "stale": 0
     }
+  },
+  {
+    "spec": {
+      "code": "family_quiet",
+      "title_ru": "Спокойно с детьми",
+      "description_ru": "Тихая сторона, детская площадка и детская больница рядом.",
+      "group": "composite",
+      "composite_of": [
+        "quiet_side",
+        "kids_playground",
+        "pediatric_hospital"
+      ],
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "hotel",
+      "ttl_days": 30,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1,
+      "query": {
+        "synonyms_ru": [
+          "с детьми",
+          "семейный отдых"
+        ],
+        "default_op": "eq",
+        "default_value": true
+      }
+    },
+    "coverage": {
+      "units_total": 1236,
+      "known": 640,
+      "unknown": 596,
+      "conflict": 0,
+      "stale": 0
+    }
+  },
+  {
+    "spec": {
+      "code": "construction_nearby",
+      "title_ru": "Стройка рядом",
+      "description_ru": "Активное строительство в радиусе 150 м от отеля.",
+      "group": "noise",
+      "attention": true,
+      "value_schema": {
+        "type": "boolean",
+        "unit": null
+      },
+      "level": "hotel",
+      "ttl_days": 30,
+      "status": "stable",
+      "created_by": "seed",
+      "version": 1
+    },
+    "coverage": {
+      "units_total": 1236,
+      "known": 40,
+      "unknown": 1196,
+      "conflict": 0,
+      "stale": 0
+    }
   }
 ]

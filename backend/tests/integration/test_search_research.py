@@ -37,9 +37,9 @@ async def test_rejected_search_and_catalog_never_enqueue(client, seeded, query):
 async def test_new_amenity_needs_confirmation_and_is_scoped(client, seeded):
     text = "Есть ли отдельное помещение для хранения электросамокатов?"
     body = (await client.post("/api/v1/search", json={"query": text})).json()
-    assert body["results"] and body["pending_features"][0]["status"] == "proposed"
+    assert body["needs_verification"] and body["pending_features"][0]["status"] == "proposed"
     assert (await counts(seeded))[0] == 0
-    hotel = body["results"][0]["hotel"]["id"]
+    hotel = body["needs_verification"][0]["hotel"]["id"]
     accepted = await client.post("/api/v1/catalog/features", json={"text": text, "hotel_ids": [hotel]})
     assert accepted.status_code == 202
     async with seeded.connect() as conn:
@@ -69,7 +69,7 @@ async def test_refresh_reads_real_job_state_without_qu_or_new_jobs(client, seede
         )
     reply = await client.get("/api/v1/search/" + body["query_id"])
     assert reply.status_code == 200
-    hotel = next(r for r in reply.json()["results"] if r["hotel"]["id"] == str(uid("h5")))
+    hotel = next(r for r in reply.json()["needs_verification"] if r["hotel"]["id"] == str(uid("h5")))
     match = hotel["matches"][0]
     assert match["status"] == "unknown" and match["value"] is None
     assert match["details"]["research_status"] == state
@@ -91,7 +91,7 @@ async def test_question_state_is_distinct_from_collect_without_data(client, seed
             )
         )
     refreshed = (await client.get("/api/v1/search/" + body["query_id"])).json()
-    hotel = next(r for r in refreshed["results"] if r["hotel"]["id"] == str(uid("h5")))
+    hotel = next(r for r in refreshed["needs_verification"] if r["hotel"]["id"] == str(uid("h5")))
     assert hotel["matches"][0]["details"]["research_status"] == "awaiting_hotelier"
     assert not hotel["matches"][0]["details"]["research_active"]
 

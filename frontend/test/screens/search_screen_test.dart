@@ -21,8 +21,9 @@ void _part1() {
     await pumpApp(tester);
 
     expect(find.text('Отели Барселоны по тому, что важно вам'), findsOneWidget);
-    expect(find.byType(ActionChip), findsNWidgets(5));
+    expect(find.byType(ActionChip), findsAtLeastNWidgets(5)); // примеры + сценарии из каталога
     expect(find.text('Зарядка для электромобиля'), findsOneWidget);
+    expect(find.text('Спокойно с детьми'), findsOneWidget); // чип сценария из composite-признака
   });
 
   testWidgets('test_search_result_card_shows_match_mismatch_and_explanation', (tester) async {
@@ -46,6 +47,28 @@ void _part1() {
 
     final sent = api.calls.singleWhere((c) => c.path == '/api/v1/search');
     expect((sent.data as Map)['query'], 'с собакой до 10 кг, рядом парк');
+  });
+}
+
+/// Сценарии: чипы из каталога и разбор составного признака в карточке.
+void _scenarios() {
+  testWidgets('test_scenario_chip_sends_first_synonym_from_catalog', (tester) async {
+    final api = await pumpApp(tester);
+
+    await tester.tap(find.text('Спокойно с детьми'));
+    await tester.pumpAndSettle();
+
+    final sent = api.calls.singleWhere((c) => c.path == '/api/v1/search');
+    expect((sent.data as Map)['query'], 'с детьми');
+  });
+
+  testWidgets('test_result_card_breaks_scenario_into_parts_with_statuses', (tester) async {
+    await pumpApp(tester);
+    await _search(tester);
+
+    expect(find.text('Спокойно с детьми · 2 из 3'), findsOneWidget); // разбор сценария в карточке
+    expect(find.text('Детская площадка рядом'), findsOneWidget); // часть со значением
+    expect(find.text('Детская больница рядом'), findsOneWidget); // часть без данных — видна
   });
 }
 
@@ -175,8 +198,26 @@ void _part4() {
 
 void main() {
   _part1();
+  _scenarios();
+  _honesty();
   _part2();
   _part3();
   _part4();
   _part5();
+}
+
+/// Честность: «Почему не №1» на карточках ниже первой.
+void _honesty() {
+  testWidgets('test_runner_up_card_shows_contrast_with_leader', (tester) async {
+    await pumpApp(tester);
+    await _search(tester);
+
+    while (find.textContaining('Почему не №1').evaluate().isEmpty) {
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+    }
+    // Четвёртая карточка: тишины нет, про закат данных нет — и это видно сразу.
+    expect(find.textContaining('Почему не №1: Тихая сторона: нет'), findsOneWidget);
+    expect(find.textContaining('Закат из окна: нет данных'), findsOneWidget);
+  });
 }

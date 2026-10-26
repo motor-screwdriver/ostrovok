@@ -169,6 +169,16 @@ hotelier_questions = Table(
     Index("ix_hq_hotel_status", "hotel_id", "status"),
 )
 
+hotel_ask_log = Table(
+    "hotel_ask_log",
+    metadata,
+    _uuid_pk(),
+    Column("hotel_id", UUID(as_uuid=True), ForeignKey("hotels.id", ondelete="CASCADE"), nullable=False),
+    Column("question", Text, nullable=False),  # вопрос гостя, на который не нашлось фактов
+    _ts("created_at"),
+    Index("ix_hal_hotel_created", "hotel_id", "created_at"),
+)
+
 hotel_media = Table(
     "hotel_media",
     metadata,

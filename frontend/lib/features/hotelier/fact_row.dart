@@ -3,6 +3,7 @@ import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/icons.dart';
 import 'package:odin_app/core/value_text.dart';
+import 'package:odin_app/core/verification.dart';
 import 'package:odin_app/features/hotel/evidence_view.dart';
 import 'package:odin_app/features/hotelier/fact_actions.dart';
 import 'package:odin_app/widgets/confidence_bar.dart';
@@ -57,6 +58,7 @@ class _FactRowState extends State<FactRow> {
             ],
           ],
         ),
+        TrustLabel(view: v),
         if (v.unitLabel.isNotEmpty) Text(v.unitLabel, style: Theme.of(context).textTheme.bodySmall),
         if (!wide) Text(valueText(v), style: numeric(color: Palette.ink2)),
       ],

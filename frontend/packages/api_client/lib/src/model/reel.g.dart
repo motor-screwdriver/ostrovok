@@ -12,7 +12,15 @@ class _$Reel extends Reel {
   @override
   final num score;
   @override
+  final int? matchedCount;
+  @override
+  final int? totalConditions;
+  @override
+  final int? independentlyVerifiedCount;
+  @override
   final BuiltList<FeatureMatch> matches;
+  @override
+  final BuiltList<AttentionWarning>? attention;
   @override
   final Explanation explanation;
   @override
@@ -26,7 +34,11 @@ class _$Reel extends Reel {
   _$Reel._(
       {required this.hotel,
       required this.score,
+      this.matchedCount,
+      this.totalConditions,
+      this.independentlyVerifiedCount,
       required this.matches,
+      this.attention,
       required this.explanation,
       this.videoUrl,
       required this.photos})
@@ -44,7 +56,11 @@ class _$Reel extends Reel {
     return other is Reel &&
         hotel == other.hotel &&
         score == other.score &&
+        matchedCount == other.matchedCount &&
+        totalConditions == other.totalConditions &&
+        independentlyVerifiedCount == other.independentlyVerifiedCount &&
         matches == other.matches &&
+        attention == other.attention &&
         explanation == other.explanation &&
         videoUrl == other.videoUrl &&
         photos == other.photos;
@@ -55,7 +71,11 @@ class _$Reel extends Reel {
     var _$hash = 0;
     _$hash = $jc(_$hash, hotel.hashCode);
     _$hash = $jc(_$hash, score.hashCode);
+    _$hash = $jc(_$hash, matchedCount.hashCode);
+    _$hash = $jc(_$hash, totalConditions.hashCode);
+    _$hash = $jc(_$hash, independentlyVerifiedCount.hashCode);
     _$hash = $jc(_$hash, matches.hashCode);
+    _$hash = $jc(_$hash, attention.hashCode);
     _$hash = $jc(_$hash, explanation.hashCode);
     _$hash = $jc(_$hash, videoUrl.hashCode);
     _$hash = $jc(_$hash, photos.hashCode);
@@ -68,7 +88,11 @@ class _$Reel extends Reel {
     return (newBuiltValueToStringHelper(r'Reel')
           ..add('hotel', hotel)
           ..add('score', score)
+          ..add('matchedCount', matchedCount)
+          ..add('totalConditions', totalConditions)
+          ..add('independentlyVerifiedCount', independentlyVerifiedCount)
           ..add('matches', matches)
+          ..add('attention', attention)
           ..add('explanation', explanation)
           ..add('videoUrl', videoUrl)
           ..add('photos', photos))
@@ -87,10 +111,30 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
   num? get score => _$this._score;
   set score(num? score) => _$this._score = score;
 
+  int? _matchedCount;
+  int? get matchedCount => _$this._matchedCount;
+  set matchedCount(int? matchedCount) => _$this._matchedCount = matchedCount;
+
+  int? _totalConditions;
+  int? get totalConditions => _$this._totalConditions;
+  set totalConditions(int? totalConditions) =>
+      _$this._totalConditions = totalConditions;
+
+  int? _independentlyVerifiedCount;
+  int? get independentlyVerifiedCount => _$this._independentlyVerifiedCount;
+  set independentlyVerifiedCount(int? independentlyVerifiedCount) =>
+      _$this._independentlyVerifiedCount = independentlyVerifiedCount;
+
   ListBuilder<FeatureMatch>? _matches;
   ListBuilder<FeatureMatch> get matches =>
       _$this._matches ??= ListBuilder<FeatureMatch>();
   set matches(ListBuilder<FeatureMatch>? matches) => _$this._matches = matches;
+
+  ListBuilder<AttentionWarning>? _attention;
+  ListBuilder<AttentionWarning> get attention =>
+      _$this._attention ??= ListBuilder<AttentionWarning>();
+  set attention(ListBuilder<AttentionWarning>? attention) =>
+      _$this._attention = attention;
 
   ExplanationBuilder? _explanation;
   ExplanationBuilder get explanation =>
@@ -115,7 +159,11 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
     if ($v != null) {
       _hotel = $v.hotel.toBuilder();
       _score = $v.score;
+      _matchedCount = $v.matchedCount;
+      _totalConditions = $v.totalConditions;
+      _independentlyVerifiedCount = $v.independentlyVerifiedCount;
       _matches = $v.matches.toBuilder();
+      _attention = $v.attention?.toBuilder();
       _explanation = $v.explanation.toBuilder();
       _videoUrl = $v.videoUrl;
       _photos = $v.photos.toBuilder();
@@ -145,7 +193,11 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
             hotel: hotel.build(),
             score:
                 BuiltValueNullFieldError.checkNotNull(score, r'Reel', 'score'),
+            matchedCount: matchedCount,
+            totalConditions: totalConditions,
+            independentlyVerifiedCount: independentlyVerifiedCount,
             matches: matches.build(),
+            attention: _attention?.build(),
             explanation: explanation.build(),
             videoUrl: videoUrl,
             photos: photos.build(),
@@ -158,6 +210,8 @@ class ReelBuilder implements Builder<Reel, ReelBuilder> {
 
         _$failedField = 'matches';
         matches.build();
+        _$failedField = 'attention';
+        _attention?.build();
         _$failedField = 'explanation';
         explanation.build();
 

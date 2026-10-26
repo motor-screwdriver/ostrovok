@@ -30,7 +30,11 @@ async def test_new_feature_from_lexicon_is_saved_experimental_and_computed_for_a
         f = (await conn.execute(select(t.features).where(t.features.c.code == "ev_charging_nearby"))).one()
     assert (f.created_by, f.status) == ("agent", "experimental")
     v = await value_row(engine, units["hotel"], "ev_charging_nearby")
-    assert (v.value, v.status, v.details) == (120.0, "known", {"name": "Endesa X"})
+    assert (v.value, v.status, v.details) == (
+        120.0,
+        "known",
+        {"name": "Endesa X", "verification_status": "independently_verified"},
+    )
 
 
 async def test_new_feature_duplicate_of_existing_is_reused_without_creating(engine, clock) -> None:

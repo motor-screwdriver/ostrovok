@@ -41,6 +41,12 @@ void main() {
       // TODO
     });
 
+    // Явное жёсткое ограничение; остальные must влияют на важность
+    // bool hard (default value: false)
+    test('to test the property `hard`', () async {
+      // TODO
+    });
+
     // Группа альтернатив («бассейн или завтрак»): условия с одним group (в одном списке must/nice) — достаточно выполнить любое. Старые клиенты без поддержки читают их как обычные условия.
     // String group
     test('to test the property `group`', () async {

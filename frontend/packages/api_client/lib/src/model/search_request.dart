@@ -42,7 +42,7 @@ abstract class SearchRequest implements Built<SearchRequest, SearchRequestBuilde
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SearchRequestBuilder b) => b
-      ..limit = 10
+      ..limit = 15
       ..createMissingFeatures = false;
 
   @BuiltValueSerializer(custom: true)

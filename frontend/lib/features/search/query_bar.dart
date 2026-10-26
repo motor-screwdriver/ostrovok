@@ -16,7 +16,9 @@ class QueryBar extends ConsumerStatefulWidget {
 }
 
 class _QueryBarState extends ConsumerState<QueryBar> {
-  late final _controller = TextEditingController(text: ref.read(queryProvider));
+  late final _controller = TextEditingController(
+    text: ref.read(queryDisplayProvider) ?? ref.read(queryProvider),
+  );
 
   @override
   void dispose() {
@@ -26,13 +28,18 @@ class _QueryBarState extends ConsumerState<QueryBar> {
 
   void _submit([String? text]) {
     if (text != null) _controller.text = text;
-    ref.read(queryProvider.notifier).submit(_controller.text);
+    final query = _controller.text.trim();
+    ref.read(queryDisplayProvider.notifier).text = query;
+    ref.read(queryProvider.notifier).submit(query);
     FocusScope.of(context).unfocus();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(queryProvider, (_, q) {
+      if (q != null && q != _controller.text) _controller.text = q;
+    });
+    ref.listen(queryDisplayProvider, (_, q) {
       if (q != null && q != _controller.text) _controller.text = q;
     });
     final content = Column(

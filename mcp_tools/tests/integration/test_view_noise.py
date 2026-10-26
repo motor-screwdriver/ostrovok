@@ -84,6 +84,10 @@ async def test_sunset_west_facade_visible_all_year_from_floor_above_wall(server)
         "azimuth_deg"
     ] == pytest.approx(238, abs=2)
 
+    ev = (await run(server.deps, "view.sun_events", unit_id=UNIT_W, event="sunset"))["evidence"]
+    assert ev["azimuths"]["6"] == pytest.approx(302, abs=2) and ev["azimuths"]["12"] == pytest.approx(238, abs=2)
+    assert sorted(int(k) for k in ev["azimuths"]) == list(range(1, 13))
+
 
 async def test_sunset_east_facade_never_sees_sunset(server):
     r = (await run(server.deps, "view.sun_events", unit_id=UNIT_E, event="sunset"))["result"]

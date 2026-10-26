@@ -82,7 +82,13 @@ def _fragments(tokens: list[Token], consumed: set[int]) -> list[list[int]]:
 
 
 def _meaningful(tokens: list[Token], frag: list[int], stop: frozenset[str]) -> bool:
-    return any(tokens[i].kind == "word" and tokens[i].text not in stop and tokens[i].stem not in _FILLER for i in frag)
+    return any(
+        tokens[i].kind == "word"
+        and tokens[i].text not in stop
+        and tokens[i].text not in _LINKED
+        and tokens[i].stem not in _FILLER
+        for i in frag
+    )
 
 
 def leftover_fragments(tokens: list[Token], consumed: set[int], stop: frozenset[str]) -> list[str]:

@@ -1,5 +1,7 @@
 """Requests keep every condition; dynamic clauses reuse their complete specification."""
 
+import pytest
+
 from odin_api.domain.entries import to_entry
 from odin_api.domain.qu_rules import parse_rules
 
@@ -24,7 +26,7 @@ def test_complete_equivalent_clause_reuses_stroller_without_fragments(catalog):
 
 
 def test_missing_parking_is_a_preserved_independent_criterion(full_catalog):
-    catalog = full_catalog
+    catalog = [c for c in full_catalog if c.code != "parking"]
     parsed = parse_rules("Отель с завтраком и парковкой", catalog, [])
     assert [c.feature_code for c in parsed.must] == ["breakfast"]
     assert parsed.unmapped == ["парковкой"]
@@ -45,7 +47,8 @@ def test_negative_and_nice_conditions_are_preserved(full_catalog):
     catalog = full_catalog
     parsed = parse_rules("Отель с парковкой, но без бассейна", catalog, [])
     assert next(c for c in parsed.must if c.feature_code == "pool").value is False
-    assert parsed.unmapped == ["с парковкой"]
+    assert not parsed.unmapped
+    assert any(c.feature_code == "parking" for c in parsed.must)
     parsed = parse_rules("Отель с завтраком, желательно рядом с пляжем", catalog, [])
     assert [c.feature_code for c in parsed.must] == ["breakfast"]
     assert [c.feature_code for c in parsed.nice] == ["walk_to_beach"]
@@ -74,3 +77,21 @@ def test_measure_description_is_consumed_only_when_its_constraint_is_understood(
     ]
     unknown = parse_rules("Можно с чемоданом весом 20 кг", full_catalog, [])
     assert unknown.unmapped and not unknown.must
+
+
+def test_metres_do_not_create_an_extra_metro_requirement(full_catalog):
+    parsed = parse_rules("До пляжа 1000 метров", full_catalog, [])
+    assert [(c.feature_code, c.detail, c.value) for c in parsed.must] == [("walk_to_beach", "distance_m", 1000)]
+    assert not parsed.unmapped
+
+
+@pytest.mark.parametrize("verb", ["дойти", "идти"])
+def test_walking_verb_is_part_of_the_understood_route_not_a_new_requirement(full_catalog, verb):
+    parsed = parse_rules(f"с видом на море, чтобы {verb} до пляжа за 10 минут", full_catalog, [])
+    assert [(c.feature_code, c.value) for c in parsed.must] == [("sea_view", True), ("walk_to_beach", 10)]
+    assert not parsed.unmapped
+
+
+def test_walking_verb_does_not_swallow_an_unknown_destination(full_catalog):
+    parsed = parse_rules("с видом на море, чтобы дойти до планетария за 10 минут", full_catalog, [])
+    assert parsed.unmapped and any("планетария" in text for text in parsed.unmapped)

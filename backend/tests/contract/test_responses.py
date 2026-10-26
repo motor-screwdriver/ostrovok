@@ -16,10 +16,10 @@ CASES = [
     # (метод, шаблон пути из контракта, фактический путь, тело, ожидаемый статус)
     ("GET", "/health", "/health", None, 200),
     ("GET", "/api/v1/status", "/api/v1/status", None, 200),
-    ("POST", "/api/v1/search", "/api/v1/search", {"query": "тихий номер с видом на закат недалеко от моря"}, 200),
+    ("POST", "/api/v1/search", "/api/v1/search", {"query": "тихая сторона с видом на закат недалеко от моря"}, 200),
     ("POST", "/api/v1/search", "/api/v1/search", {"query": "тихо, ледяной каток", "limit": 2}, 200),
     ("POST", "/api/v1/search", "/api/v1/search", {"query": ""}, 422),
-    ("POST", "/api/v1/search/reels", "/api/v1/search/reels", {"query": "тихий номер"}, 200),
+    ("POST", "/api/v1/search/reels", "/api/v1/search/reels", {"query": "тихая сторона"}, 200),
     ("POST", "/api/v1/search/reels", "/api/v1/search/reels", {"query": ""}, 422),
     ("GET", "/api/v1/locations", "/api/v1/locations", None, 200),
     ("GET", "/api/v1/hotels", "/api/v1/hotels?limit=3", None, 200),
@@ -98,7 +98,9 @@ async def test_search_with_llm_explanations_matches_contract(make_client):
         }
     )
 
-    response = await make_client(llm=llm, explanation_mode="llm").post("/api/v1/search", json={"query": "тихий номер"})
+    response = await make_client(llm=llm, explanation_mode="llm").post(
+        "/api/v1/search", json={"query": "тихая сторона"}
+    )
 
     validate(response, "POST", "/api/v1/search")
     assert response.json()["results"][0]["explanation"]["generated_by"] == "llm"

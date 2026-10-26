@@ -19,6 +19,7 @@ Name | Type | Description | Notes
 **askHotelier** | [**FeatureSpecAskHotelier**](FeatureSpecAskHotelier.md) |  | [optional] 
 **compositeOf** | **BuiltList&lt;String&gt;** |  | [optional] 
 **query** | [**FeatureSpecQuery**](FeatureSpecQuery.md) |  | [optional] 
+**attention** | **bool** | Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали | [optional] [default to false]
 **status** | **String** |  | [optional] [default to 'stable']
 **createdBy** | **String** |  | [optional] [default to 'seed']
 **version** | **int** |  | [optional] [default to 1]

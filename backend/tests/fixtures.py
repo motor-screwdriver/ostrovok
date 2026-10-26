@@ -68,12 +68,26 @@ VALUES: list[tuple[str, str, Any, dict[str, Any], float, str, str]] = [
         "graphhopper",
     ),
     ("h1.hotel", "pets_allowed", True, {"max_weight_kg": 12}, 0.95, "known", "hotelier"),
+    ("h1.hotel", "kids_playground", 150, {"distance_m": 150, "name": "Plaça del Sortidor"}, 0.8, "known", "osm"),
+    ("h1.hotel", "family_quiet", True, {}, 0.9, "known", "rules_composite"),  # pediatric_hospital нет — часть unknown
     ("h2.W", "quiet_side", True, {"db": 50}, 0.9, "known", "bcn_noise_map"),
     ("h2.hotel", "sea_view", False, {}, 0.8, "known", "dsm_view"),
     ("h2.hotel", "walk_to_beach", 25, {"distance_m": 1900}, 0.9, "known", "graphhopper"),
     ("h2.hotel", "pets_allowed", False, {}, 0.95, "known", "hotelier"),
     ("h3.W", "quiet_side", False, {"db": 72}, 0.9, "known", "bcn_noise_map"),
     ("h3.hotel", "walk_to_beach", 12, {"distance_m": 900}, 0.9, "known", "graphhopper"),
+    # attention-признаки: заметный дискомфорт предупреждаем в выдаче, даже если о нём не спрашивали
+    ("h3.hotel", "tourist_crowd", "high", {"hut_per_km2": 320.0}, 0.7, "known", "city_hut"),
+    ("h3.hotel", "construction_nearby", 2, {"nearest_m": 40}, 0.7, "known", "city_construction"),
+    (
+        "h1.hotel",
+        "tourist_crowd",
+        "low",
+        {"hut_per_km2": 12.0},
+        0.7,
+        "known",
+        "city_hut",
+    ),  # спокойный — не предупреждаем
     ("h4.hotel", "pets_allowed", None, {}, 0.5, "conflict", "osm"),
     ("h4.hotel", "walk_to_beach", 10, {}, 0.9, "stale", "graphhopper"),
 ]
@@ -156,6 +170,7 @@ async def _conflict(conn: Any) -> None:
         {"value": True, "source": "osm", "method": "osm_tag", "confidence": 0.5, "observation_id": str(first)},
         {"value": False, "source": "hotelier", "method": "hotelier", "confidence": 0.6, "observation_id": str(second)},
     ]}  # fmt: skip
+    await conn.execute(observations.update().where(observations.c.id == first).values(value=True))
     await conn.execute(
         fv.update().where(fv.c.unit_id == uid(CONFLICT_UNIT), fv.c.feature_code == CONFLICT_FEATURE)
         .values(has_conflict=True, conflict=conflict, observation_ids=[first, second])

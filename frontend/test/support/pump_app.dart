@@ -37,6 +37,9 @@ Future<FakeApi> pumpApp(
       child: OdinApp(router: buildRouter(initialLocation: location)),
     ),
   );
+  // Провайдеры, стартующие прямо при первой сборке (каталог для чипов сценариев),
+  // завершаются микротасками: pumpAndSettle не делает ни одного кадра, если кадр не запланирован.
+  await tester.pump();
   await tester.pumpAndSettle();
   return api;
 }

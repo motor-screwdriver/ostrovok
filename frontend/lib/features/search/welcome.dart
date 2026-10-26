@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/catalog/scenarios.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 
 /// Три шага: что делать и что получишь. Иконка + глагол + одна строка, без карточек.
@@ -40,6 +41,10 @@ class Welcome extends ConsumerWidget {
             _exampleButton(ref),
             const SizedBox(height: 6),
             Text('«${exampleQueries.first}»', style: text.bodySmall),
+            const SizedBox(height: 24),
+            Text('Готовые сценарии', style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            ScenarioChips(onPick: ref.read(queryProvider.notifier).submit),
             const SizedBox(height: 24),
             for (final (i, s) in _steps.indexed)
               _Step(n: i + 1, icon: s.$1, title: s.$2, text: s.$3),

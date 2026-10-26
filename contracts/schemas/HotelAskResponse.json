@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HotelAskResponse.json",
+  "type": "object",
+  "required": [
+    "hotel_id",
+    "question",
+    "answer",
+    "generated_by",
+    "facts"
+  ],
+  "properties": {
+    "hotel_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "question": {
+      "type": "string"
+    },
+    "answer": {
+      "type": "string",
+      "description": "1-3 предложения по-русски только по фактам отеля"
+    },
+    "generated_by": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "cassette",
+        "fallback"
+      ],
+      "description": "fallback — детерминированный ответ по данным"
+    },
+    "facts": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "Факты карточки, на которые опирается ответ",
+      "items": {
+        "$ref": "#/$defs/AskedFact"
+      }
+    }
+  },
+  "$defs": {
+    "AskedFact": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title",
+        "status"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "value_unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_label": {
+          "type": "string",
+          "description": "Где измерено — «западный фасад, с 5-го этажа»"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "conflict",
+            "stale"
+          ]
+        }
+      }
+    },
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

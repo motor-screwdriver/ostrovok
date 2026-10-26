@@ -19,6 +19,7 @@ part 'search_response.g.dart';
 /// * [query] 
 /// * [parsed] 
 /// * [results] 
+/// * [needsVerification] - Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа
 /// * [pendingFeatures] 
 /// * [degraded] - Что работало в деградации (llm, mcp:noise, ...)
 @BuiltValue()
@@ -34,6 +35,10 @@ abstract class SearchResponse implements Built<SearchResponse, SearchResponseBui
 
   @BuiltValueField(wireName: r'results')
   BuiltList<SearchResult> get results;
+
+  /// Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа
+  @BuiltValueField(wireName: r'needs_verification')
+  BuiltList<SearchResult>? get needsVerification;
 
   @BuiltValueField(wireName: r'pending_features')
   BuiltList<PendingFeature> get pendingFeatures;
@@ -85,6 +90,13 @@ class _$SearchResponseSerializer implements PrimitiveSerializer<SearchResponse> 
       object.results,
       specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
     );
+    if (object.needsVerification != null) {
+      yield r'needs_verification';
+      yield serializers.serialize(
+        object.needsVerification,
+        specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
+      );
+    }
     yield r'pending_features';
     yield serializers.serialize(
       object.pendingFeatures,
@@ -145,6 +157,13 @@ class _$SearchResponseSerializer implements PrimitiveSerializer<SearchResponse> 
             specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
           ) as BuiltList<SearchResult>;
           result.results.replace(valueDes);
+          break;
+        case r'needs_verification':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
+          ) as BuiltList<SearchResult>;
+          result.needsVerification.replace(valueDes);
           break;
         case r'pending_features':
           final valueDes = serializers.deserialize(

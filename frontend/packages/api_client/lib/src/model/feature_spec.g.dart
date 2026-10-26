@@ -324,6 +324,8 @@ class _$FeatureSpec extends FeatureSpec {
   @override
   final FeatureSpecQuery? query;
   @override
+  final bool? attention;
+  @override
   final FeatureSpecStatusEnum? status;
   @override
   final FeatureSpecCreatedByEnum? createdBy;
@@ -345,6 +347,7 @@ class _$FeatureSpec extends FeatureSpec {
       this.askHotelier,
       this.compositeOf,
       this.query,
+      this.attention,
       this.status,
       this.createdBy,
       this.version})
@@ -371,6 +374,7 @@ class _$FeatureSpec extends FeatureSpec {
         askHotelier == other.askHotelier &&
         compositeOf == other.compositeOf &&
         query == other.query &&
+        attention == other.attention &&
         status == other.status &&
         createdBy == other.createdBy &&
         version == other.version;
@@ -390,6 +394,7 @@ class _$FeatureSpec extends FeatureSpec {
     _$hash = $jc(_$hash, askHotelier.hashCode);
     _$hash = $jc(_$hash, compositeOf.hashCode);
     _$hash = $jc(_$hash, query.hashCode);
+    _$hash = $jc(_$hash, attention.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, createdBy.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
@@ -411,6 +416,7 @@ class _$FeatureSpec extends FeatureSpec {
           ..add('askHotelier', askHotelier)
           ..add('compositeOf', compositeOf)
           ..add('query', query)
+          ..add('attention', attention)
           ..add('status', status)
           ..add('createdBy', createdBy)
           ..add('version', version))
@@ -475,6 +481,10 @@ class FeatureSpecBuilder implements Builder<FeatureSpec, FeatureSpecBuilder> {
       _$this._query ??= FeatureSpecQueryBuilder();
   set query(FeatureSpecQueryBuilder? query) => _$this._query = query;
 
+  bool? _attention;
+  bool? get attention => _$this._attention;
+  set attention(bool? attention) => _$this._attention = attention;
+
   FeatureSpecStatusEnum? _status;
   FeatureSpecStatusEnum? get status => _$this._status;
   set status(FeatureSpecStatusEnum? status) => _$this._status = status;
@@ -506,6 +516,7 @@ class FeatureSpecBuilder implements Builder<FeatureSpec, FeatureSpecBuilder> {
       _askHotelier = $v.askHotelier?.toBuilder();
       _compositeOf = $v.compositeOf?.toBuilder();
       _query = $v.query?.toBuilder();
+      _attention = $v.attention;
       _status = $v.status;
       _createdBy = $v.createdBy;
       _version = $v.version;
@@ -549,6 +560,7 @@ class FeatureSpecBuilder implements Builder<FeatureSpec, FeatureSpecBuilder> {
             askHotelier: _askHotelier?.build(),
             compositeOf: _compositeOf?.build(),
             query: _query?.build(),
+            attention: attention,
             status: status,
             createdBy: createdBy,
             version: version,

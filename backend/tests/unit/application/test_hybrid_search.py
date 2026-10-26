@@ -21,7 +21,7 @@ async def test_user_query_keeps_exact_metro_and_marks_unknowns(full_catalog):
     )
     assert [(c.feature_code, c.op, c.value) for c in parsed.must] == [("walk_to_metro", "lte", 10)]
     assert parsed.nice == [] and parsed.unmapped == ["с теневой стороной вечером", "с видом на гору"]
-    assert degraded == [] and llm.requests == []
+    assert degraded == ["llm"] and len(llm.requests) == 1
 
 
 async def test_runtime_catalog_addition_is_searchable_without_code_or_llm(catalog):
@@ -91,3 +91,48 @@ async def test_fact_explanation_never_needs_llm_even_in_strict_mode(monkeypatch)
     result = await FactExplainer(llm).explain("метро", "h1", "Отель", facts)
     assert result["generated_by"] == "template" and result["sentences"][0]["observation_ids"] == ["obs1"]
     assert "8" in result["text"] and llm.requests == []
+
+
+async def test_catalog_match_prefers_the_room_specific_synonym(full_catalog):
+    llm = FakeLLM(
+        {
+            "query_understanding": {
+                "must": [
+                    {"feature_code": "quiet_side", "op": "eq", "value": True, "detail": None, "source_text": "тихий"}
+                ],
+                "nice": [],
+                "location": None,
+                "unmapped": [],
+            }
+        }
+    )
+    qu = HybridQueryUnderstanding(llm, MemoryCache(), "live", use_llm=True)
+    parsed, _ = await qu.parse("С парковкой и тихим номером", full_catalog, [])
+    assert [c.feature_code for c in parsed.must] == ["parking", "quiet_room"]
+    assert not parsed.unmapped
+
+
+async def test_partial_llm_reply_keeps_unresolved_user_conditions(full_catalog):
+    llm = FakeLLM(
+        {
+            "query_understanding": {
+                "must": [
+                    {
+                        "feature_code": "rooftop",
+                        "op": "eq",
+                        "value": True,
+                        "detail": None,
+                        "source_text": "с обзорной крышей",
+                    }
+                ],
+                "nice": [],
+                "location": None,
+                "unmapped": [],
+            }
+        }
+    )
+    parsed, _ = await HybridQueryUnderstanding(llm, MemoryCache(), "live", use_llm=True).parse(
+        "с парковкой, с обзорной крышей и гипоаллергенными подушками", full_catalog, []
+    )
+    assert any("подушками" in text for text in parsed.unmapped)
+    assert any(c.feature_code == "parking" for c in parsed.must)

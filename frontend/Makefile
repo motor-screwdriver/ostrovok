@@ -7,8 +7,9 @@ lint:
 	python3 ../scripts/check_size.py .
 
 # Golden-снимки зависят от шрифтового рендера ОС: в гейт (pre-push, CI) не входят.
+# concurrency=4 — как на CI: на многоголовых машинах тайминги фокуса в тестах флакают.
 test:
-	flutter test --exclude-tags golden
+	flutter test --concurrency=4 --exclude-tags golden
 
 # Обновить снимки после правки вёрстки: make test-golden ARGS=--update-goldens (на той же машине, что и прошлые)
 test-golden:

@@ -8,8 +8,7 @@ from odin_common.llm.fake import FakeLLM
 from sqlalchemy import func, select, text
 
 pytestmark = pytest.mark.integration
-
-QUIET_SUNSET_SEA = "тихий номер с видом на закат недалеко от моря"
+QUIET_SUNSET_SEA = "тихая сторона с видом на закат недалеко от моря"
 
 
 async def search(client, query, **kw):
@@ -29,17 +28,17 @@ async def test_search_vertical_slice_ranks_sunset_hotel_first_and_names_the_unit
     assert body["parsed"]["parsed_by"] == "rules" and body["degraded"] == []
 
 
-async def test_search_known_mismatch_on_must_excludes_hotel_unknown_only_penalizes(client):
-    body = await search(client, "тихий номер")
+async def test_search_known_mismatch_excludes_and_unknown_is_separate(client):
+    body = await search(client, "тихая сторона")
 
     assert H3 not in ids(body)  # шумный: значение известно и не подходит
     scores = {r["hotel"]["id"]: r["score"] for r in body["results"]}
-    assert scores[H1] > scores[H5] == 0.0  # H5 без данных остаётся в выдаче со штрафом
-    assert set(scores) == {H1, H2, H4, H5}
+    assert set(scores) == {H1, H2}
+    assert {r["hotel"]["id"] for r in body["needs_verification"]} == {H4, H5}
 
 
 async def test_search_unit_level_feature_matches_when_any_unit_matches(client):
-    body = await search(client, "тихий номер")
+    body = await search(client, "тихая сторона")
 
     h1 = next(r for r in body["results"] if r["hotel"]["id"] == H1)
     quiet = h1["matches"][0]
@@ -51,15 +50,16 @@ async def test_search_detail_condition_filters_by_pet_weight(client):
 
     assert H2 not in ids(body)  # собак нельзя
     by_id = {r["hotel"]["id"]: r for r in body["results"]}
-    assert by_id[H1]["score"] > by_id[H4]["score"]  # конфликт источников хуже совпадения
-    h4_statuses = {m["status"] for m in by_id[H4]["matches"]}
+    assert set(by_id) == {H1}
+    pending = {r["hotel"]["id"]: r for r in body["needs_verification"]}
+    h4_statuses = {m["status"] for m in pending[H4]["matches"]}
     assert h4_statuses == {"conflict"}
 
 
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("тихо в Грасии", {H2, H4, H5}),  # по district_code
+        ("тихо в Грасии", {H2}),  # по district_code
         ("тихо в Ciutat Vella", {H1}),  # H3 внутри геометрии, но он шумный и отброшен
         ("номер у моря в Ciutat Vella", {H1, H3}),  # H3 без district_code найден через ST_Within
     ],
@@ -71,21 +71,14 @@ async def test_search_location_filters_hotels(client, query, expected):
 
 
 async def test_search_limit_cuts_results_after_ranking(client):
-    body = await search(client, "тихий номер с видом на закат", limit=1)
+    body = await search(client, "тихая сторона с видом на закат", limit=1)
 
     assert ids(body) == [H1]
 
 
-async def test_search_same_score_is_ordered_by_name(client):
-    body = await search(client, "вид на море")  # H1 match, H2 mismatch(excluded); остальные unknown 0.0
-
-    zero = [r["hotel"]["name"] for r in body["results"] if r["score"] == 0.0]
-    assert zero == sorted(zero, key=str.casefold)
-
-
 async def test_search_unmapped_part_creates_one_idempotent_new_feature_job(client, seeded):
-    first = await search(client, "тихий номер, рядом зарядка для электромобиля", create_missing_features=True)
-    second = await search(client, "Тихий номер,  рядом ЗАРЯДКА для электромобиля", create_missing_features=True)
+    first = await search(client, "тихая сторона, рядом зарядка для электромобиля", create_missing_features=True)
+    second = await search(client, "Тихая сторона,  рядом ЗАРЯДКА для электромобиля", create_missing_features=True)
 
     pending = first["pending_features"][0]
     assert pending["text"] == "рядом зарядка для электромобиля" and pending["status"] == "creating"
@@ -98,7 +91,7 @@ async def test_search_unmapped_part_creates_one_idempotent_new_feature_job(clien
 
 
 async def test_search_by_default_only_proposes_unmapped_and_enqueues_nothing(client, seeded):
-    body = await search(client, "тихий номер, рядом зарядка для электромобиля")  # флаг не передан
+    body = await search(client, "тихая сторона, рядом зарядка для электромобиля")  # флаг не передан
 
     assert [p["status"] for p in body["pending_features"]] == ["proposed"]
     assert body["pending_features"][0]["request_id"] is None
@@ -109,7 +102,7 @@ async def test_search_by_default_only_proposes_unmapped_and_enqueues_nothing(cli
 async def test_search_create_missing_features_false_only_proposes(client, seeded):
     body = await search(client, "рядом парк", create_missing_features=False)
 
-    assert body["pending_features"][0]["status"] == "proposed" and body["results"]
+    assert body["pending_features"][0]["status"] == "proposed" and body["needs_verification"]
     async with seeded.connect() as conn:
         assert (await conn.execute(select(func.count()).select_from(jobs))).scalar_one() == 0
 
@@ -117,17 +110,18 @@ async def test_search_create_missing_features_false_only_proposes(client, seeded
 async def test_search_whole_query_unmapped_lists_all_hotels_alphabetically(client):
     body = await search(client, "ледяной каток на крыше", create_missing_features=False)
 
-    names = [r["hotel"]["name"] for r in body["results"]]
+    assert not body["results"]
+    names = [r["hotel"]["name"] for r in body["needs_verification"]]
     assert names == sorted(names, key=str.casefold) and len(names) == 5
-    assert body["parsed"]["must"] == [] and "не нашлось условий" in body["results"][0]["explanation"]["text"]
+    assert body["parsed"]["must"] == [] and "не нашлось условий" in body["needs_verification"][0]["explanation"]["text"]
 
 
 async def test_search_writes_search_log_with_query_id(client, seeded):
-    body = await search(client, "тихий номер, ледяной каток", create_missing_features=False)
+    body = await search(client, "тихая сторона, ледяной каток", create_missing_features=False)
 
     async with seeded.connect() as conn:
         row = (await conn.execute(select(search_log).where(search_log.c.id == body["query_id"]))).one()
-    assert row.query == "тихий номер, ледяной каток" and row.unmapped == ["ледяной каток"]
+    assert row.query == "тихая сторона, ледяной каток" and row.unmapped == ["ледяной каток"]
     assert row.result_count == len(body["results"]) and row.parsed["must"][0]["feature_code"] == "quiet_side"
 
 
@@ -135,7 +129,7 @@ async def test_search_empty_hotel_table_returns_empty_results(client, seeded):
     async with seeded.begin() as conn:
         await conn.execute(text("DELETE FROM hotels"))
 
-    body = await search(client, "тихий номер")
+    body = await search(client, "тихая сторона")
 
     assert body["results"] == []
 
@@ -155,7 +149,11 @@ async def test_search_uses_llm_understanding_when_available(make_client):
     body = await search(client, "тихо, желательно море, в Грасии, пляжный волейбол", create_missing_features=False)
 
     assert body["parsed"]["parsed_by"] == "llm" and body["parsed"]["location"] == "d:06"
-    assert set(ids(body)) == {H2, H4, H5} and body["parsed"]["unmapped"] == ["пляжный волейбол"]
+    assert (
+        set(ids(body)) == {H2}
+        and {r["hotel"]["id"] for r in body["needs_verification"]} == {H4, H5}
+        and body["parsed"]["unmapped"] == ["пляжный волейбол"]
+    )
 
 
 async def test_search_second_identical_query_is_served_from_redis(make_client):
@@ -178,8 +176,8 @@ async def test_search_accepts_valid_llm_explanation_and_rejects_invented_referen
         }
     )
 
-    good_body = await search(make_client(llm=ok, explanation_mode="llm"), "тихий номер", limit=1)
-    bad_body = await search(make_client(llm=bad, explanation_mode="llm"), "тихий номер", limit=1)
+    good_body = await search(make_client(llm=ok, explanation_mode="llm"), "тихая сторона", limit=1)
+    bad_body = await search(make_client(llm=bad, explanation_mode="llm"), "тихая сторона", limit=1)
 
     assert good_body["results"][0]["explanation"]["generated_by"] == "llm"
     assert bad_body["results"][0]["explanation"]["generated_by"] == "template"
@@ -200,14 +198,14 @@ async def test_search_redis_down_still_answers_and_reports_degradation(make_clie
 
     body = await search(client, "тихо в Грасии", create_missing_features=False)
 
-    assert body["degraded"] == ["redis"] and body["results"]
+    assert body["degraded"] == ["redis"] and body["needs_verification"]
 
 
 async def test_search_llm_down_in_live_mode_falls_back_to_rules_and_reports_it(make_client):
     client = make_client(llm=FakeLLM({"query_understanding": LLMUnavailable("лимит"), "explanation": LLMUnavailable("x")}),
                          llm_mode="live", search_mode="llm")  # fmt: skip
 
-    body = await search(client, "тихий номер")
+    body = await search(client, "тихая сторона")
 
     assert body["degraded"] == ["llm"] and body["parsed"]["parsed_by"] == "rules"
     assert {r["explanation"]["generated_by"] for r in body["results"]} == {"template"}
@@ -232,8 +230,8 @@ async def test_search_east_side_sunset_excludes_hotels_without_matching_facade(c
 
 
 async def test_search_dates_do_not_change_results_without_date_dependent_features(client):
-    plain = await search(client, "тихий номер")
-    dated = await search(client, "тихий номер", date_from="2026-07-01", date_to="2026-07-05")
+    plain = await search(client, "тихая сторона")
+    dated = await search(client, "тихая сторона", date_from="2026-07-01", date_to="2026-07-05")
 
     assert ids(dated) == ids(plain) and dated["degraded"] == []  # MCP не нужен — не трогаем
 
@@ -243,5 +241,5 @@ async def test_search_or_group_through_api_returns_group_and_both_alternatives(c
 
     groups = {c["feature_code"]: c.get("group") for c in body["parsed"]["must"]}
     assert groups == {"sea_view": "or1", "sunset_view": "or1"}
-    h2 = next(r for r in body["results"] if r["hotel"]["id"] == H2)
+    h2 = next(r for r in body["needs_verification"] if r["hotel"]["id"] == H2)
     assert {m["feature_code"] for m in h2["matches"]} == {"sea_view", "sunset_view"}

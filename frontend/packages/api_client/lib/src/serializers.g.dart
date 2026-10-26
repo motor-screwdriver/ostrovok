@@ -10,6 +10,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add($FeatureValue.serializer)
       ..add(Accepted.serializer)
       ..add(AcceptedStatusEnum.serializer)
+      ..add(AskTurn.serializer)
+      ..add(AskedFact.serializer)
+      ..add(AskedFactStatusEnum.serializer)
+      ..add(AttentionWarning.serializer)
+      ..add(ChatQuestion.serializer)
       ..add(CompareResponse.serializer)
       ..add(CompareRow.serializer)
       ..add(CompareRowCellsInner.serializer)
@@ -51,10 +56,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(Health.serializer)
       ..add(HealthDepsEnum.serializer)
       ..add(HealthStatusEnum.serializer)
+      ..add(HotelAskRequest.serializer)
+      ..add(HotelAskResponse.serializer)
+      ..add(HotelAskResponseGeneratedByEnum.serializer)
       ..add(HotelDetail.serializer)
       ..add(HotelSummary.serializer)
       ..add(HotelierAnswer.serializer)
       ..add(HotelierHotel.serializer)
+      ..add(HotelierPassport.serializer)
+      ..add(HotelierPassportReadiness.serializer)
       ..add(HotelierQuestion.serializer)
       ..add(HotelierQuestionAnsweredByEnum.serializer)
       ..add(HotelierQuestionReasonEnum.serializer)
@@ -62,6 +72,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(Location.serializer)
       ..add(LocationKindEnum.serializer)
       ..add(Media.serializer)
+      ..add(MissedQuery.serializer)
       ..add(ModelEvidence.serializer)
       ..add(NewFeatureAccepted.serializer)
       ..add(NewFeatureRequest.serializer)
@@ -73,6 +84,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PendingFeatureStatusEnum.serializer)
       ..add(Reel.serializer)
       ..add(ReelsResponse.serializer)
+      ..add(ScenarioPart.serializer)
+      ..add(ScenarioPartStatusEnum.serializer)
       ..add(SearchRequest.serializer)
       ..add(SearchResponse.serializer)
       ..add(SearchResult.serializer)
@@ -86,6 +99,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(UnitFilter.serializer)
       ..add(UnitFilterSidesEnum.serializer)
       ..add(UnitLevelEnum.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AskTurn)]),
+          () => ListBuilder<AskTurn>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AskedFact)]),
+          () => ListBuilder<AskedFact>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(CompareRowCellsInner)]),
@@ -110,8 +129,14 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(FeatureMatch)]),
           () => ListBuilder<FeatureMatch>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AttentionWarning)]),
+          () => ListBuilder<AttentionWarning>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FeatureMatch)]),
           () => ListBuilder<FeatureMatch>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AttentionWarning)]),
+          () => ListBuilder<AttentionWarning>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Media)]),
           () => ListBuilder<Media>())
@@ -129,6 +154,12 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(CompareRow)]),
           () => ListBuilder<CompareRow>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(MissedQuery)]),
+          () => ListBuilder<MissedQuery>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ChatQuestion)]),
+          () => ListBuilder<ChatQuestion>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Observation)]),
           () => ListBuilder<Observation>())
       ..addBuilderFactory(
@@ -144,11 +175,17 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Reel)]),
           () => ListBuilder<Reel>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SearchResult)]),
+          () => ListBuilder<SearchResult>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(PendingFeature)]),
           () => ListBuilder<PendingFeature>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SearchResult)]),
+          () => ListBuilder<SearchResult>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(SearchResult)]),
           () => ListBuilder<SearchResult>())
@@ -260,6 +297,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ScenarioPart)]),
+          () => ListBuilder<ScenarioPart>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),

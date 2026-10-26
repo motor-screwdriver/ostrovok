@@ -111,4 +111,4 @@ def _cache_key(text: str, catalog: list[CatalogEntry], districts: list[District]
         for e in catalog
     )
     fingerprint = json.dumps([entries, sorted(d.code for d in districts)], ensure_ascii=False, default=str)
-    return "qu4:" + hashlib.sha256((normalize_text(text) + fingerprint + QUERY_UNDERSTANDING).encode()).hexdigest()
+    return "qu5:" + hashlib.sha256((normalize_text(text) + fingerprint + QUERY_UNDERSTANDING).encode()).hexdigest()

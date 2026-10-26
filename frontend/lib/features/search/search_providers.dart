@@ -24,6 +24,18 @@ class QueryNotifier extends Notifier<String?> {
 final NotifierProvider<QueryNotifier, String?> queryProvider =
     NotifierProvider<QueryNotifier, String?>(QueryNotifier.new);
 
+/// Текст, показанный в поле. Сервер может безопасно поправить опечатки, не повторяя поиск.
+class QueryDisplayNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  String? get text => state;
+  set text(String text) => state = text;
+}
+
+final NotifierProvider<QueryDisplayNotifier, String?> queryDisplayProvider =
+    NotifierProvider<QueryDisplayNotifier, String?>(QueryDisplayNotifier.new);
+
 final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* {
   final query = ref.watch(queryProvider);
   if (query == null) {
@@ -37,7 +49,7 @@ final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* 
         searchRequest: SearchRequest(
           (b) => b
             ..query = query
-            ..limit = 10,
+            ..limit = 15,
         ),
       );
   // Карточки первых отелей подтягиваются фоном: тап по результату открывает отель без ожидания сети.
@@ -46,6 +58,7 @@ final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* 
   }
   if (!ref.mounted) return;
   if (r.data != null) {
+    ref.read(queryDisplayProvider.notifier).text = r.data!.query;
     yield* followSearch(ref, ref.read(dioProvider), r.data!, const Duration(seconds: 5));
   }
 });

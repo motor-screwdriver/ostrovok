@@ -12,6 +12,13 @@ void main() {
       // TODO
     });
 
+    // Паспорт отельера — готовность данных и упущенные запросы гостей
+    //
+    //Future<HotelierPassport> getPassport(String hotelId) async
+    test('test getPassport', () async {
+      // TODO
+    });
+
     //Future<HotelierQuestion> getQuestion(String questionId) async
     test('test getQuestion', () async {
       // TODO

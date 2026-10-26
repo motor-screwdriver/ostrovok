@@ -1,0 +1,115 @@
+"""Консервативная коррекция опечаток по словам, уже известным каталогу."""
+
+import re
+
+from odin_api.domain.models import CatalogEntry, District
+from odin_api.domain.qu_text import normalize, stem, tokenize
+
+_WORD = re.compile(r"[^\W\d_]+")
+_FEMININE_ENDINGS = frozenset(["а", "я"])
+_FEMININE_FORMS = frozenset(["ой", "ою", "у", "е", "ы", "и", "ам", "ами", "ах"])
+
+
+def correct_catalog_typos(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
+    """Исправляет лишь единственный однозначный близкий термин из каталога.
+
+    ponytail: каталог мал, поэтому сравнение каждого слова с его лексиконом не требует индекса.
+    При росте свыше 5000 терминов заменить на BK-tree, сохранив правило однозначности.
+    """
+    phrases = _phrases(catalog, districts)
+    terms = {term for phrase in phrases for term in phrase if len(term) >= 5}
+    words = list(_WORD.finditer(text))
+    replacements = _phrase_replacements(words, phrases)
+    index = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal index
+        replacement = replacements.get(index) or _correct_word(match.group(), terms)
+        index += 1
+        if replacement == match.group():
+            return replacement
+        return _case_like(match.group(), _preserve_ending(match.group(), replacement))
+
+    return _WORD.sub(replace, text)
+
+
+def _phrases(catalog: list[CatalogEntry], districts: list[District]) -> list[tuple[str, ...]]:
+    phrases = [phrase for entry in catalog for phrase in (entry.title, *entry.synonyms)]
+    phrases.extend(name for district in districts for name in (district.name, *district.aliases))
+    return [
+        tuple(token.text for token in tokenize(phrase) if token.kind == "word")
+        for phrase in phrases
+        if len(tokenize(phrase)) >= 2
+    ]
+
+
+def _phrase_replacements(words: list[re.Match[str]], phrases: list[tuple[str, ...]]) -> dict[int, str]:
+    best: dict[int, tuple[int, str]] = {}
+    normalized = [normalize(match.group()) for match in words]
+    for phrase in phrases:
+        if len(phrase) < 2:
+            continue
+        for start in range(len(words) - len(phrase) + 1):
+            distances = [_term_distance(normalized[start + i], term) for i, term in enumerate(phrase)]
+            if any(distance > 2 for distance in distances) or sum(distances) > len(phrase):
+                continue
+            if not any(distance == 0 for distance in distances):
+                continue
+            for offset, (distance, term) in enumerate(zip(distances, phrase, strict=True)):
+                if not distance:
+                    continue
+                found = best.get(start + offset)
+                if found is None or distance < found[0]:
+                    best[start + offset] = distance, term
+    return {index: term for index, (_, term) in best.items()}
+
+
+def _correct_word(word: str, terms: set[str]) -> str:
+    normalized = normalize(word)
+    if len(normalized) < 5 or normalized in terms:
+        return word
+    ranked = sorted((_distance(normalized, term, 1), term) for term in terms)
+    if not ranked:
+        return word
+    spelling, replacement = ranked[0]
+    tied = len(ranked) > 1 and ranked[1][0] == spelling
+    if tied or spelling > 1:
+        return word
+    return replacement
+
+
+def _term_distance(word: str, term: str) -> int:
+    return min(_distance(word, term, 2), _distance(stem(word), stem(term), 2))
+
+
+def _distance(left: str, right: str, limit: int) -> int:
+    if abs(len(left) - len(right)) > limit:
+        return limit + 1
+    prev_prev: list[int] | None = None
+    prev = list(range(len(right) + 1))
+    for i, char in enumerate(left, start=1):
+        current = [i]
+        for j, other in enumerate(right, start=1):
+            cost = int(char != other)
+            value = min(prev[j] + 1, current[j - 1] + 1, prev[j - 1] + cost)
+            if prev_prev is not None and i > 1 and j > 1 and char == right[j - 2] and left[i - 2] == other:
+                value = min(value, prev_prev[j - 2] + 1)
+            current.append(value)
+        prev_prev, prev = prev, current
+    return prev[-1]
+
+
+def _case_like(source: str, replacement: str) -> str:
+    if source.isupper():
+        return replacement.upper()
+    return replacement.capitalize() if source.istitle() else replacement
+
+
+def _preserve_ending(source: str, replacement: str) -> str:
+    """Сохраняет падеж после исправления основы: «терассой» → «террасой»."""
+    normalized = normalize(source)
+    source_stem = stem(normalized)
+    suffix = normalized.removeprefix(source_stem)
+    if not replacement.endswith(tuple(_FEMININE_ENDINGS)) or suffix not in _FEMININE_FORMS:
+        return replacement
+    return stem(replacement) + suffix

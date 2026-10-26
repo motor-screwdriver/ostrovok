@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:odin_api/src/model/scenario_part.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -24,6 +25,7 @@ part 'feature_match.g.dart';
 /// * [unitId] 
 /// * [unitLabel] - Например: западный фасад, с 5-го этажа
 /// * [observationIds] 
+/// * [parts] - Части составного признака-сценария с лучшими юнитами этого отеля
 @BuiltValue()
 abstract class FeatureMatch implements Built<FeatureMatch, FeatureMatchBuilder> {
   @BuiltValueField(wireName: r'feature_code')
@@ -63,6 +65,10 @@ abstract class FeatureMatch implements Built<FeatureMatch, FeatureMatchBuilder> 
 
   @BuiltValueField(wireName: r'observation_ids')
   BuiltList<String> get observationIds;
+
+  /// Части составного признака-сценария с лучшими юнитами этого отеля
+  @BuiltValueField(wireName: r'parts')
+  BuiltList<ScenarioPart>? get parts;
 
   FeatureMatch._();
 
@@ -154,6 +160,13 @@ class _$FeatureMatchSerializer implements PrimitiveSerializer<FeatureMatch> {
       object.observationIds,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
+    if (object.parts != null) {
+      yield r'parts';
+      yield serializers.serialize(
+        object.parts,
+        specifiedType: const FullType(BuiltList, [FullType(ScenarioPart)]),
+      );
+    }
   }
 
   @override
@@ -257,6 +270,13 @@ class _$FeatureMatchSerializer implements PrimitiveSerializer<FeatureMatch> {
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.observationIds.replace(valueDes);
+          break;
+        case r'parts':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(ScenarioPart)]),
+          ) as BuiltList<ScenarioPart>;
+          result.parts.replace(valueDes);
           break;
         default:
           unhandled.add(key);

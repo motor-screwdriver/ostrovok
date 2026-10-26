@@ -27,7 +27,12 @@ async def test_fan_out_collect_verify_writes_known_value_with_details_and_histor
     await drain(app)
 
     v = await value_row(engine, units["W"], "sea_view")
-    assert (v.value, v.status, v.version, v.details) == (True, "known", 1, {"share": 0.12, "from_floor": 4})
+    assert (v.value, v.status, v.version, v.details) == (
+        True,
+        "known",
+        1,
+        {"share": 0.12, "from_floor": 4, "verification_status": "independently_verified"},
+    )
     assert v.confidence == pytest.approx(0.85 * 0.9)  # надёжность dsm_view × качество geo_compute
     assert await count(engine, t.feature_value_history) == 1
     assert await count(engine, t.observations) == 1

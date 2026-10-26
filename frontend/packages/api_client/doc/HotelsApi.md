@@ -9,11 +9,55 @@ All URIs are relative to *http://localhost:8000*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**askHotel**](HotelsApi.md#askhotel) | **POST** /api/v1/hotels/{hotel_id}/ask | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
 [**compareHotels**](HotelsApi.md#comparehotels) | **GET** /api/v1/compare | 
 [**getHotel**](HotelsApi.md#gethotel) | **GET** /api/v1/hotels/{hotel_id} | 
 [**listHotels**](HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
 [**listObservations**](HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 
+
+# **askHotel**
+> HotelAskResponse askHotel(hotelId, hotelAskRequest)
+
+Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
+
+### Example
+```dart
+import 'package:odin_api/api.dart';
+
+final api = OdinApi().getHotelsApi();
+final String hotelId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final HotelAskRequest hotelAskRequest = ; // HotelAskRequest | 
+
+try {
+    final response = api.askHotel(hotelId, hotelAskRequest);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling HotelsApi->askHotel: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **hotelId** | **String**|  | 
+ **hotelAskRequest** | [**HotelAskRequest**](HotelAskRequest.md)|  | 
+
+### Return type
+
+[**HotelAskResponse**](HotelAskResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **compareHotels**
 > CompareResponse compareHotels(ids)

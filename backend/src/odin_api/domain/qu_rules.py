@@ -7,13 +7,24 @@
 
 from dataclasses import dataclass
 
-from odin_api.domain.models import CatalogEntry, Condition, District, Op, ParsedQuery
+from odin_api.domain.models import CatalogEntry, Condition, District, ParsedQuery
+from odin_api.domain.qu_colloquial import colloquial_hits
+from odin_api.domain.qu_conditions import assemble, base_condition
 from odin_api.domain.qu_numbers import apply_numbers
 from odin_api.domain.qu_or import group_hit_conditions
 from odin_api.domain.qu_rest import leftover_fragments
-from odin_api.domain.qu_semantic import equivalent_clauses
-from odin_api.domain.qu_text import LATIN, Hit, Token, stem, tokenize, translit
+from odin_api.domain.qu_semantic import consume_semantic_context, equivalent_clauses, semantic_hits
+from odin_api.domain.qu_text import (
+    LATIN,
+    Hit,
+    Token,
+    stem,
+    tokenize,
+    translit,
+    within_one_substitution,
+)
 from odin_api.domain.qu_unit import extract_unit_filter
+from odin_api.domain.query_intent import HARD_MARKERS, attach_hard, inclusion_qualifiers
 
 STOP = frozenset(
     [
@@ -35,6 +46,7 @@ STOP = frozenset(
         "а",
         "но",
         "же",
+        "тоже",
         "бы",
         "чтобы",
         "около",
@@ -60,7 +72,6 @@ NICE_STEMS = frozenset(
     stem(w)
     for w in ["желательно", "необязательно", "неплохо", "идеале", "возможности", "лучше", "nice", "prefer", "ideally"]
 )
-_INVERT: dict[Op, Op] = {"eq": "neq", "neq": "eq", "lte": "gte", "gte": "lte", "in": "neq"}
 
 
 @dataclass(frozen=True)
@@ -109,7 +120,15 @@ def _window_ok(tokens: list[Token], window: list[int], pattern: Pattern, consume
         return False
     if any(tokens[j].kind == "sep" for j in range(window[0], window[-1])):
         return False
-    return all(tokens[p].matches(pt) for p, pt in zip(window, pattern.tokens, strict=True))
+    return all(
+        tokens[p].matches(pt)
+        or (
+            len(pattern.tokens) > 1
+            and min(len(tokens[p].text), len(pt.text)) >= 5
+            and within_one_substitution(tokens[p].text, pt.text)
+        )
+        for p, pt in zip(window, pattern.tokens, strict=True)
+    )
 
 
 def _negation_before(tokens: list[Token], content: list[int], k: int, consumed: set[int]) -> int | None:
@@ -135,6 +154,7 @@ def find_hits(tokens: list[Token], patterns: list[Pattern], consumed: set[int]) 
             positions = ([neg] if neg is not None else []) + window
             consumed.update(positions)
             hits.append(Hit(pattern.target, positions, neg is not None, clauses[window[0]]))
+    hits.extend(colloquial_hits(tokens, content, patterns, consumed, clauses))
     return sorted(hits, key=lambda h: h.positions[0])
 
 
@@ -161,64 +181,67 @@ def _mark_nice(tokens: list[Token], hits: list[Hit], consumed: set[int]) -> None
         )
 
 
-def base_condition(hit: Hit, tokens: list[Token]) -> Condition:
-    entry = hit.target
-    assert isinstance(entry, CatalogEntry)
-    op, value = entry.default_op, entry.default_value
-    if hit.negated:
-        if isinstance(value, bool) and op == "eq" and entry.negation_op is None:
-            value = not value
-        else:
-            op = entry.negation_op or _INVERT[op]
-    text = " ".join(tokens[p].text for p in range(hit.positions[0], hit.positions[-1] + 1))
-    return Condition(feature_code=entry.code, op=op, value=value, source_text=text)
-
-
-def _assemble(hits: list[Hit], conditions: dict[int, Condition | None]) -> tuple[list[Condition], list[Condition]]:
-    must: list[Condition] = []
-    nice: list[Condition] = []
-    seen: set[tuple[str, str, str | None]] = set()
-    for i, h in enumerate(hits):
-        if not isinstance(h.target, CatalogEntry):
-            continue
-        for c in [conditions.get(i), *h.extra]:
-            if c is None or c.key() in seen:
-                continue
-            seen.add(c.key())
-            (nice if h.nice else must).append(c)
-    return must, nice
-
-
 def parse_rules(text: str, catalog: list[CatalogEntry], districts: list[District]) -> ParsedQuery:
     """Разбор по русским синонимам; латиницу разбираем и как есть (sea view), и транслитом (tikhiy)."""
     parsed = _parse(text, catalog, districts)
     if not LATIN.search(text.lower()):
         return parsed
-    alt = _parse(translit(text), catalog, districts)
-    return alt if len(alt.must) + len(alt.nice) > len(parsed.must) + len(parsed.nice) else parsed
+    variants = [
+        parsed,
+        _parse(translit(text), catalog, districts),
+        _parse(_translit_unmatched(text, catalog, districts), catalog, districts),
+    ]
+    return max(variants, key=_quality)
+
+
+def _translit_unmatched(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
+    """Транслитерирует только латиницу, которую не объясняет каталог («tikhiy» + «sea view»)."""
+    tokens = tokenize(text)
+    consumed: set[int] = set()
+    find_hits(tokens, build_patterns(catalog, districts), consumed)
+    words = [
+        token.text if i in consumed or not LATIN.search(token.text) else translit(token.text)
+        for i, token in enumerate(tokens)
+    ]
+    return " ".join(words)
+
+
+def _quality(parsed: ParsedQuery) -> tuple[int, int, int]:
+    return (len(parsed.must) + len(parsed.nice), int(parsed.location is not None), -len(parsed.unmapped))
 
 
 def _parse(text: str, catalog: list[CatalogEntry], districts: list[District]) -> ParsedQuery:
     tokens = tokenize(text)
+    hits: list[Hit] = []
     consumed: set[int] = set()
-    hits = []
+    consumed.update(i for i, t in enumerate(tokens) if t.text in HARD_MARKERS)
     clauses = _clauses(tokens)
     for positions, entry in equivalent_clauses(tokens, catalog):
+        if any(i in consumed for i in positions):
+            continue
         consumed.update(positions)
         hits.append(Hit(entry, positions, False, clauses[positions[0]]))
     hits.extend(find_hits(tokens, build_patterns(catalog, districts), consumed))
+    # Геометрические ограничения принадлежат юниту, а не тексту признака:
+    # резервируем их до семантического поиска по описаниям каталога.
+    unit_filter, used = extract_unit_filter(tokens, consumed)
+    consumed.update(used)
+    hits.extend(semantic_hits(tokens, catalog, consumed, hits))
     hits.sort(key=lambda h: h.positions[0])
     _mark_nice(tokens, hits, consumed)
     location = next((h.target.code for h in hits if isinstance(h.target, District)), None)
     conditions: dict[int, Condition | None] = {
         i: base_condition(h, tokens) for i, h in enumerate(hits) if isinstance(h.target, CatalogEntry)
     }
-    unit_filter, used = extract_unit_filter(tokens, consumed)  # этаж и сторона света — до чисел с единицами
-    consumed.update(used)
+    inclusion_qualifiers(tokens, hits, consumed)
     apply_numbers(tokens, hits, conditions, consumed)
+    consume_semantic_context(tokens, hits, consumed)
     group_hit_conditions(tokens, hits, conditions)
-    must, nice = _assemble(hits, conditions)
+    must, nice = assemble(hits, conditions)
     unmapped = leftover_fragments(tokens, consumed, STOP)
-    return ParsedQuery(
-        must=must, nice=nice, location=location, unmapped=unmapped, unit_filter=unit_filter, parsed_by="rules"
+    return attach_hard(
+        ParsedQuery(
+            must=must, nice=nice, location=location, unmapped=unmapped, unit_filter=unit_filter, parsed_by="rules"
+        ),
+        text,
     )

@@ -10,6 +10,7 @@
 | `GET` | `/api/v1/locations` | Районы и кварталы региона (enum для Query Understanding) | 200 |
 | `GET` | `/api/v1/hotels` | listHotels | 200, 422 |
 | `GET` | `/api/v1/hotels/{hotel_id}` | getHotel | 200, 404, 422 |
+| `POST` | `/api/v1/hotels/{hotel_id}/ask` | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные) | 200, 404, 422 |
 | `GET` | `/api/v1/hotels/{hotel_id}/observations` | listObservations | 200, 404, 422 |
 | `GET` | `/api/v1/compare` | compareHotels | 200, 404, 422 |
 | `GET` | `/api/v1/catalog/features` | listFeatures | 200 |
@@ -21,4 +22,5 @@
 | `GET` | `/api/v1/hotelier/questions/{question_id}` | getQuestion | 200, 404, 422 |
 | `POST` | `/api/v1/hotelier/questions/{question_id}/answer` | answerQuestion | 202, 404, 409, 422 |
 | `GET` | `/api/v1/hotelier/{hotel_id}/facts` | Что система знает об отеле | 200, 404, 422 |
+| `GET` | `/api/v1/hotelier/{hotel_id}/passport` | Паспорт отельера — готовность данных и упущенные запросы гостей | 200, 404, 422 |
 | `POST` | `/api/v1/hotelier/{hotel_id}/facts/{feature_code}` | Отельер подтверждает или исправляет значение (становится наблюдением hotelier) | 202, 404, 409, 422 |

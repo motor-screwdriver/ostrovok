@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 
+import '../support/fake_api.dart';
 import '../support/pump_app.dart';
 
 void main() {
@@ -14,6 +15,8 @@ void main() {
   _actions();
   _details();
   _switch();
+  _attention();
+  _empty();
 }
 
 void _feed() {
@@ -131,5 +134,47 @@ void _switch() {
     expect(find.textContaining('Hotel Miramar Barcelona'), findsWidgets);
     expect(find.descendant(of: find.byType(ReelMedia), matching: find.text('1/3')), findsWidgets);
     expect(find.byTooltip('К результатам поиска'), findsOneWidget);
+  });
+}
+
+void _attention() {
+  testWidgets('test_reel_shows_attention_icon_with_count', (tester) async {
+    final body = Map<String, dynamic>.from(Reply.fixture('reels_response.json').body! as Map);
+    (body['results'] as List).cast<Map<dynamic, dynamic>>()[0]['attention'] = [
+      {'feature_code': 'construction_nearby', 'title': 'Стройка рядом'},
+      {'feature_code': 'tourist_crowd', 'title': 'Туристическая нагрузка квартала'},
+    ];
+    await pumpApp(
+      tester,
+      location: '/reels?q=тихий номер',
+      routes: {'POST /api/v1/search/reels': Reply(body)},
+    );
+
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget); // одна иконка, не три плашки
+    expect(find.text('2'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Что стоит знать: Стройка рядом')), findsOneWidget);
+    await disposeApp(tester);
+  });
+}
+
+/// Пустой результат не мёртвый конец: «требуют проверки» с переходом в список, как в выдаче.
+void _empty() {
+  testWidgets('test_reels_empty_with_needs_verification_offers_list', (tester) async {
+    final body = Map<String, dynamic>.from(Reply.fixture('reels_response.json').body! as Map);
+    final candidate = (Reply.fixture('search_response.json').body! as Map)['results'] as List;
+    body['results'] = <Object>[];
+    body['needs_verification'] = [candidate.first, candidate.first];
+    await pumpApp(
+      tester,
+      location: '/reels?q=тихий номер',
+      routes: {'POST /api/v1/search/reels': Reply(body)},
+    );
+
+    expect(find.text('Требуют проверки: 2'), findsOneWidget);
+    expect(find.text('Открыть списком'), findsOneWidget);
+    await tester.tap(find.text('Открыть списком'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hotel Miramar Barcelona'), findsWidgets); // список того же запроса
+    await disposeApp(tester);
   });
 }

@@ -19,10 +19,11 @@ class Condition(BaseModel):
     detail: str | None = None
     values: list[str] | None = None
     source_text: str | None = None
+    hard: bool = False
     group: str | None = None  # «бассейн или завтрак»: условия одной группы — достаточно любого
 
-    def key(self) -> tuple[str, str, str | None]:
-        return (self.feature_code, self.op, self.detail)
+    def key(self) -> tuple[str, str, str | None, str]:
+        return (self.feature_code, self.op, self.detail, repr((self.value, self.values)))
 
 
 Side = Literal["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -68,6 +69,9 @@ class CatalogEntry:
     negation_op: Op | None = None
     detail_keys: tuple[str, ...] = ()
     description: str = ""
+    group: str = ""
+    composite_of: tuple[str, ...] = ()
+    attention: bool = False  # возможный дискомфорт: предупреждаем в выдаче, даже если не спрашивали
 
 
 @dataclass(frozen=True)
@@ -123,3 +127,6 @@ class Ranked:
     name: str
     score: float
     matches: tuple[Match, ...]
+    matched_count: int = 0
+    total_conditions: int = 0
+    independently_verified_count: int = 0

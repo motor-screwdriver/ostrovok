@@ -2,13 +2,15 @@
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from odin_common.db.service_tables import search_log
 from odin_common.db.tables import feature_values as fv
-from odin_common.db.tables import features, hotelier_questions, hotels, units
+from odin_common.db.tables import features, hotel_ask_log, hotelier_questions, hotels, units
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from odin_api.infrastructure.common import enqueue, iso, listed, sid
@@ -83,6 +85,41 @@ class HotelierRepo:
             if len(rows) != 1:
                 return "ambiguous"
         return {"unit_id": str(rows[0].unit_id), "version": rows[0].version} if rows else None
+
+    async def searched_queries(self, hotel_id: str, days: int, limit: int) -> list[Json]:
+        """Поиски за окно, где отель был в выдаче: hotel_ids лежит в parsed._context."""
+        stmt = (
+            select(search_log.c.query, search_log.c.parsed, search_log.c.created_at)
+            .where(
+                search_log.c.parsed["_context"]["hotel_ids"].op("@>")(func.to_jsonb(hotel_id)),
+                search_log.c.created_at > func.now() - timedelta(days=days),
+            )
+            .order_by(search_log.c.created_at.desc())
+            .limit(limit)
+        )
+        async with self.engine.connect() as conn:
+            return [
+                {"query": r.query, "parsed": r.parsed, "created_at": iso(r.created_at)}
+                for r in (await conn.execute(stmt)).all()
+            ]
+
+    async def log_chat_question(self, hotel_id: str, question: str) -> None:
+        stmt = insert(hotel_ask_log).values(hotel_id=hotel_id, question=question)
+        async with self.engine.begin() as conn:
+            await conn.execute(stmt)
+
+    async def chat_questions(self, hotel_id: str, days: int, limit: int) -> list[Json]:
+        stmt = (
+            select(hotel_ask_log.c.question, hotel_ask_log.c.created_at)
+            .where(
+                hotel_ask_log.c.hotel_id == hotel_id,
+                hotel_ask_log.c.created_at > func.now() - timedelta(days=days),
+            )
+            .order_by(hotel_ask_log.c.created_at.desc())
+            .limit(limit)
+        )
+        async with self.engine.connect() as conn:
+            return [{"question": r.question, "created_at": iso(r.created_at)} for r in (await conn.execute(stmt)).all()]
 
     async def enqueue_review(self, payload: Json) -> int:
         key = _review_key(payload)

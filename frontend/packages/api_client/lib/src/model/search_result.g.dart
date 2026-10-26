@@ -12,7 +12,15 @@ class _$SearchResult extends SearchResult {
   @override
   final num score;
   @override
+  final int? matchedCount;
+  @override
+  final int? totalConditions;
+  @override
+  final int? independentlyVerifiedCount;
+  @override
   final BuiltList<FeatureMatch> matches;
+  @override
+  final BuiltList<AttentionWarning>? attention;
   @override
   final Explanation explanation;
 
@@ -22,7 +30,11 @@ class _$SearchResult extends SearchResult {
   _$SearchResult._(
       {required this.hotel,
       required this.score,
+      this.matchedCount,
+      this.totalConditions,
+      this.independentlyVerifiedCount,
       required this.matches,
+      this.attention,
       required this.explanation})
       : super._();
   @override
@@ -38,7 +50,11 @@ class _$SearchResult extends SearchResult {
     return other is SearchResult &&
         hotel == other.hotel &&
         score == other.score &&
+        matchedCount == other.matchedCount &&
+        totalConditions == other.totalConditions &&
+        independentlyVerifiedCount == other.independentlyVerifiedCount &&
         matches == other.matches &&
+        attention == other.attention &&
         explanation == other.explanation;
   }
 
@@ -47,7 +63,11 @@ class _$SearchResult extends SearchResult {
     var _$hash = 0;
     _$hash = $jc(_$hash, hotel.hashCode);
     _$hash = $jc(_$hash, score.hashCode);
+    _$hash = $jc(_$hash, matchedCount.hashCode);
+    _$hash = $jc(_$hash, totalConditions.hashCode);
+    _$hash = $jc(_$hash, independentlyVerifiedCount.hashCode);
     _$hash = $jc(_$hash, matches.hashCode);
+    _$hash = $jc(_$hash, attention.hashCode);
     _$hash = $jc(_$hash, explanation.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -58,7 +78,11 @@ class _$SearchResult extends SearchResult {
     return (newBuiltValueToStringHelper(r'SearchResult')
           ..add('hotel', hotel)
           ..add('score', score)
+          ..add('matchedCount', matchedCount)
+          ..add('totalConditions', totalConditions)
+          ..add('independentlyVerifiedCount', independentlyVerifiedCount)
           ..add('matches', matches)
+          ..add('attention', attention)
           ..add('explanation', explanation))
         .toString();
   }
@@ -76,10 +100,30 @@ class SearchResultBuilder
   num? get score => _$this._score;
   set score(num? score) => _$this._score = score;
 
+  int? _matchedCount;
+  int? get matchedCount => _$this._matchedCount;
+  set matchedCount(int? matchedCount) => _$this._matchedCount = matchedCount;
+
+  int? _totalConditions;
+  int? get totalConditions => _$this._totalConditions;
+  set totalConditions(int? totalConditions) =>
+      _$this._totalConditions = totalConditions;
+
+  int? _independentlyVerifiedCount;
+  int? get independentlyVerifiedCount => _$this._independentlyVerifiedCount;
+  set independentlyVerifiedCount(int? independentlyVerifiedCount) =>
+      _$this._independentlyVerifiedCount = independentlyVerifiedCount;
+
   ListBuilder<FeatureMatch>? _matches;
   ListBuilder<FeatureMatch> get matches =>
       _$this._matches ??= ListBuilder<FeatureMatch>();
   set matches(ListBuilder<FeatureMatch>? matches) => _$this._matches = matches;
+
+  ListBuilder<AttentionWarning>? _attention;
+  ListBuilder<AttentionWarning> get attention =>
+      _$this._attention ??= ListBuilder<AttentionWarning>();
+  set attention(ListBuilder<AttentionWarning>? attention) =>
+      _$this._attention = attention;
 
   ExplanationBuilder? _explanation;
   ExplanationBuilder get explanation =>
@@ -96,7 +140,11 @@ class SearchResultBuilder
     if ($v != null) {
       _hotel = $v.hotel.toBuilder();
       _score = $v.score;
+      _matchedCount = $v.matchedCount;
+      _totalConditions = $v.totalConditions;
+      _independentlyVerifiedCount = $v.independentlyVerifiedCount;
       _matches = $v.matches.toBuilder();
+      _attention = $v.attention?.toBuilder();
       _explanation = $v.explanation.toBuilder();
       _$v = null;
     }
@@ -124,7 +172,11 @@ class SearchResultBuilder
             hotel: hotel.build(),
             score: BuiltValueNullFieldError.checkNotNull(
                 score, r'SearchResult', 'score'),
+            matchedCount: matchedCount,
+            totalConditions: totalConditions,
+            independentlyVerifiedCount: independentlyVerifiedCount,
             matches: matches.build(),
+            attention: _attention?.build(),
             explanation: explanation.build(),
           );
     } catch (_) {
@@ -135,6 +187,8 @@ class SearchResultBuilder
 
         _$failedField = 'matches';
         matches.build();
+        _$failedField = 'attention';
+        _attention?.build();
         _$failedField = 'explanation';
         explanation.build();
       } catch (e) {

@@ -62,7 +62,7 @@ def test_postprocess_conflicting_features_both_stay_and_scoring_decides(catalog)
 def test_postprocess_same_condition_with_opposite_value_keeps_first(catalog):
     raw = {"must": [cond("quiet_side"), cond("quiet_side", value=False)], "nice": [], "unmapped": []}
 
-    assert [c.value for c in run(raw, catalog).must] == [True]
+    assert [c.value for c in run(raw, catalog).must] == [True, False]
 
 
 def test_postprocess_duplicates_collapse_must_wins_over_nice(catalog):

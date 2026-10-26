@@ -25,6 +25,15 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/SearchResult"
+      },
+      "maxItems": 15
+    },
+    "needs_verification": {
+      "type": "array",
+      "maxItems": 15,
+      "description": "Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа",
+      "items": {
+        "$ref": "#/$defs/SearchResult"
       }
     },
     "pending_features": {
@@ -42,6 +51,21 @@
     }
   },
   "$defs": {
+    "AttentionWarning": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
     "Condition": {
       "type": "object",
       "additionalProperties": false,
@@ -83,6 +107,11 @@
         "source_text": {
           "type": "string",
           "description": "Фрагмент запроса, из которого взято условие"
+        },
+        "hard": {
+          "type": "boolean",
+          "default": false,
+          "description": "Явное жёсткое ограничение; остальные must влияют на важность"
         },
         "group": {
           "type": [
@@ -207,6 +236,13 @@
           "items": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "parts": {
+          "type": "array",
+          "description": "Части составного признака-сценария с лучшими юнитами этого отеля",
+          "items": {
+            "$ref": "#/$defs/ScenarioPart"
           }
         }
       }
@@ -364,6 +400,47 @@
     "Scalar": {
       "description": "Скаляр значения признака (bool | number | string) или null"
     },
+    "ScenarioPart": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title",
+        "status",
+        "confidence"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "stale",
+            "conflict",
+            "unknown"
+          ],
+          "description": "состояние значения части"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "SearchResult": {
       "type": "object",
       "required": [
@@ -379,10 +456,30 @@
         "score": {
           "type": "number"
         },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_conditions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "independently_verified_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "matches": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/FeatureMatch"
+          }
+        },
+        "attention": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке",
+          "items": {
+            "$ref": "#/$defs/AttentionWarning"
           }
         },
         "explanation": {

@@ -14,6 +14,7 @@ from odin_agents.application.text_evidence import observation_origin
 from odin_agents.domain.fold import Scalar
 from odin_agents.domain.transforms import apply_transform, get_path
 from odin_agents.domain.trust import Trust, confidence
+from odin_agents.metrics import SOURCE_FAILURES
 
 log = structlog.get_logger()
 
@@ -77,11 +78,13 @@ def to_observation(
     source, method = observation_origin(step.tool, spec.code, value, env, extra)
     details = {k: get_path(env, p) for k, p in step.details_paths.items()}
     value, details = _fill_none(step, value, {k: v for k, v in details.items() if v is not None})
+    if spec.code == "parking" and step.tool == "knowledge.hotel_tags":
+        value, details = _parking_value(env, value, details)
     _validate_value(spec, value)
     if step.tool == "city.events_near":
         evidence_dates = env.get("evidence") or {}
         details = {**details, "date_from": evidence_dates.get("from"), "date_to": evidence_dates.get("to")}
-    evidence = {**(env.get("evidence") or {}), **extra, "tool": step.tool, "value_path": step.value_path}
+    evidence = {**_evidence(step, env, extra), "feature_spec_version": spec.version}
     return NewObs(
         unit_id=unit_id,
         feature_code=spec.code,
@@ -95,6 +98,27 @@ def to_observation(
         idempotency_key=f"{job_key}:{source}:{idx}",
         evidence=evidence,
     )
+
+
+def _evidence(step: ToolHint, env: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
+    return {**(env.get("evidence") or {}), **extra, "tool": step.tool, "value_path": step.value_path}
+
+
+def _parking_value(env: dict[str, Any], value: Scalar, details: dict[str, Any]) -> tuple[Scalar, dict[str, Any]]:
+    if not env.get("evidence", {}).get("identity_verified"):
+        value = None
+    tags = env.get("result", {}).get("tags", {})
+    details.update(
+        {
+            k: v
+            for k, v in {
+                "free": {"yes": False, "no": True}.get(tags.get("parking:fee")),
+                "private": {"private": True, "public": False}.get(tags.get("parking:ownership")),
+            }.items()
+            if v is not None
+        }
+    )
+    return value, details
 
 
 async def run_plan(
@@ -118,11 +142,19 @@ async def run_plan(
             out.tool_results.append(trace)
             try:
                 env = await mcp.call(step.tool, trace["args"])
+                env = {
+                    **env,
+                    "evidence": {
+                        **(env.get("evidence") or {}),
+                        "params": {**trace["args"], **(env.get("evidence") or {}).get("params", {})},
+                    },
+                }
                 trace["response"] = env
                 out.observations.append(
                     to_observation(step, idx, spec, env, unit_id=unit_id, job_key=job_key, trust=trust, now=now)
                 )
             except ToolError as exc:
+                SOURCE_FAILURES.labels(step.tool, exc.category).inc()
                 trace["error"] = {"code": exc.code, "message": str(exc)[:300]}
                 (out.retryable if exc.retryable else out.skipped).append(f"{step.tool}: {exc}")
                 log.warning("tool_error", tool=step.tool, code=exc.code, feature_code=spec.code)

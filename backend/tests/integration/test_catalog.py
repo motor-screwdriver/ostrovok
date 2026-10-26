@@ -1,4 +1,5 @@
 import pytest
+from db_fixtures import SLICE
 from odin_common.db.service_tables import jobs
 from sqlalchemy import select
 
@@ -9,7 +10,7 @@ async def test_list_features_has_specs_and_coverage_from_feature_values(client):
     body = (await client.get("/api/v1/catalog/features")).json()
 
     by_code = {f["spec"]["code"]: f for f in body}
-    assert set(by_code) == {"air_quality", "pets_allowed", "quiet_side", "sea_view", "sunset_view", "walk_to_beach"}
+    assert set(by_code) == set(SLICE)
     # quiet_side — уровень фасада: 4 фасадных юнита, у всех известное значение
     assert by_code["quiet_side"]["coverage"] == {"units_total": 4, "known": 4, "unknown": 0, "conflict": 0, "stale": 0}
     # pets_allowed — на отеле: 5 юнитов отеля; known h1,h2; conflict h4; без значений h3,h5

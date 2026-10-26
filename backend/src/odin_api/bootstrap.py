@@ -14,6 +14,7 @@ from odin_common.settings import CommonSettings
 from odin_api.application.batch_explanation import BatchExplainer
 from odin_api.application.catalog import CatalogService
 from odin_api.application.explanation import Explainer, FactExplainer
+from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotels import HotelService
 from odin_api.application.hybrid_query import HybridQueryUnderstanding
@@ -67,7 +68,8 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     )
     effective_mode = s.effective_llm_mode
     hotel_repo = HotelRepo(engine)
-    catalog = CatalogService(CatalogRepo(engine, clock))
+    catalog_repo = CatalogRepo(engine, clock)
+    catalog = CatalogService(catalog_repo)
     qu = _query(s, built, cache)  # type: ignore[arg-type]
     explainer = _explainer(s, built)  # type: ignore[arg-type]
     search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog)
@@ -81,8 +83,9 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     return Container(
         search=search,
         hotels=HotelService(hotel_repo),
+        ask=HotelAskService(hotel_repo, built, HotelierRepo(engine)),  # type: ignore[arg-type]
         catalog=catalog,
-        hotelier=HotelierService(HotelierRepo(engine), hotel_repo, clock),
+        hotelier=HotelierService(HotelierRepo(engine), hotel_repo, catalog_repo, clock),
         status=StatusService(Probes(engine, cache), mcp, effective_mode, clock, _cassette_records(s.cassette_dir)),
         openapi_path=find_contract(),
         on_close=[close],

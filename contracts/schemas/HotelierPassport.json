@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HotelierPassport.json",
+  "type": "object",
+  "required": [
+    "readiness",
+    "missed_queries",
+    "chat_questions"
+  ],
+  "properties": {
+    "readiness": {
+      "type": "object",
+      "required": [
+        "known",
+        "total"
+      ],
+      "description": "Известных признаков из каталога (готовность данных отеля)",
+      "properties": {
+        "known": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "missed_queries": {
+      "type": "array",
+      "description": "Запросы гостей, где отель был в выдаче, но по условию у него нет данных",
+      "items": {
+        "$ref": "#/$defs/MissedQuery"
+      }
+    },
+    "chat_questions": {
+      "type": "array",
+      "description": "Вопросы гостей в чате отеля, оставшиеся без фактов в карточке",
+      "items": {
+        "$ref": "#/$defs/ChatQuestion"
+      }
+    }
+  },
+  "$defs": {
+    "ChatQuestion": {
+      "type": "object",
+      "required": [
+        "question",
+        "times_asked",
+        "last_at"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "Последняя формулировка вопроса гостя"
+        },
+        "times_asked": {
+          "type": "integer"
+        },
+        "last_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "MissedQuery": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title",
+        "times_asked",
+        "last_query",
+        "last_at"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "Русское название признака из каталога"
+        },
+        "times_asked": {
+          "type": "integer"
+        },
+        "last_query": {
+          "type": "string",
+          "description": "Последняя фраза гостя с этим условием"
+        },
+        "last_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

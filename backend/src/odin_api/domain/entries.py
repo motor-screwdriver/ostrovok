@@ -24,4 +24,7 @@ def to_entry(code: str, spec: dict[str, Any]) -> CatalogEntry:
         default_value=default,
         negation_op=query.get("negation_op"),
         detail_keys=tuple(props),
+        group=spec.get("group") or "",
+        composite_of=tuple(spec.get("composite_of") or ()),
+        attention=bool(spec.get("attention")),
     )

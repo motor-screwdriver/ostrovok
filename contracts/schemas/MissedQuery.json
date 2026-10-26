@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MissedQuery.json",
+  "type": "object",
+  "required": [
+    "feature_code",
+    "title",
+    "times_asked",
+    "last_query",
+    "last_at"
+  ],
+  "properties": {
+    "feature_code": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "Русское название признака из каталога"
+    },
+    "times_asked": {
+      "type": "integer"
+    },
+    "last_query": {
+      "type": "string",
+      "description": "Последняя фраза гостя с этим условием"
+    },
+    "last_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {}
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AskedFact.json",
+  "type": "object",
+  "required": [
+    "feature_code",
+    "title",
+    "status"
+  ],
+  "properties": {
+    "feature_code": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "value": {
+      "$ref": "#/$defs/Scalar"
+    },
+    "value_unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "unit_label": {
+      "type": "string",
+      "description": "Где измерено — «западный фасад, с 5-го этажа»"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "known",
+        "unknown",
+        "conflict",
+        "stale"
+      ]
+    }
+  },
+  "$defs": {
+    "Scalar": {
+      "description": "Скаляр значения признака (bool | number | string) или null"
+    }
+  }
+}

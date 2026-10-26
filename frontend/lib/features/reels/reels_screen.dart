@@ -110,8 +110,20 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
         action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
       );
     }
-    if (reels.results.isEmpty) {
+    if (reels.results.isEmpty && (reels.needsVerification?.isEmpty ?? true)) {
       return const EmptyView(title: 'Ничего не нашлось', text: 'Уберите одно из условий');
+    }
+    if (reels.results.isEmpty) {
+      // Совпадений нет, но API подобрал кандидатов «требуют проверки» — как в списке,
+      // не оставляем ленту мёртвым концом.
+      return EmptyView(
+        title: 'Требуют проверки: ${reels.needsVerification!.length}',
+        text: 'Совпадений пока нет, но эти отели могут подойти',
+        action: FilledButton.tonal(
+          onPressed: () => context.go('/?q=${Uri.encodeComponent(reels.query)}'),
+          child: const Text('Открыть списком'),
+        ),
+      );
     }
     return _pages(reels);
   }

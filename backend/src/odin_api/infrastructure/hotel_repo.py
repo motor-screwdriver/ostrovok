@@ -120,9 +120,9 @@ class HotelRepo:
                 return None
             return [observation_view(o) for o in (await conn.execute(stmt)).all()]
 
-    async def feature_views(self, hotel_ids: list[str]) -> list[Json]:
+    async def feature_views(self, hotel_ids: list[str], codes: list[str] | None = None) -> list[Json]:
         async with self.engine.connect() as conn:
-            return await feature_views(conn, hotel_ids)
+            return await feature_views(conn, hotel_ids, codes)
 
     async def reel_media(self, ids: list[str]) -> dict[str, Json]:
         """Медиа для ленты: по отелю одно видео и до REEL_PHOTOS фото; отель без медиа отсутствует."""

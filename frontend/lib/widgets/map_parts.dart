@@ -98,3 +98,37 @@ class MapAttribution extends StatelessWidget {
     );
   }
 }
+
+/// Подпись на карте: маленькая плашка с цветной рамкой; тап может раскрыть доказательство.
+class MapChip extends StatelessWidget {
+  const MapChip({required this.label, required this.color, this.icon, this.onTap, super.key});
+
+  final String label;
+  final Color color;
+  final IconData? icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Palette.surface,
+          borderRadius: Radii.s,
+          border: Border.all(color: color),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null)
+              Icon(icon, size: 14, color: color)
+            else
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    ),
+  );
+}

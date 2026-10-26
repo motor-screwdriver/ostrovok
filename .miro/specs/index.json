@@ -1,0 +1,37 @@
+{
+  "board_url": "https://miro.com/app/board/uXjVEWQYHKM=/",
+  "extracted_at": "2026-10-25T21:00:00Z",
+  "items": [
+    {"id": "3458764688257960207", "type": "textArea", "title": "О!дин шаг: агентная система характеристик отелей", "path": "other/board-overview.md"},
+    {"id": "3458764688257960208", "type": "sticky", "title": "Один регион, проработанный глубоко", "path": "other/board-overview.md"},
+    {"id": "3458764688257960209", "type": "sticky", "title": "LLM планирует и разбирает текст, считают инструменты", "path": "other/board-overview.md"},
+    {"id": "3458764688257960210", "type": "sticky", "title": "У каждого значения: источник, уверенность, дата, TTL", "path": "other/board-overview.md"},
+    {"id": "3458764688257960211", "type": "sticky", "title": "Отельеру вопрос: нет данных, конфликт или признак не вычислить", "path": "other/board-overview.md"},
+    {"id": "3458764688259509905", "type": "sticky", "title": "Новый признак = текстовое описание, без нового кода", "path": "other/board-overview.md"},
+    {"id": "3458764688257960212", "type": "textArea", "title": "1. Архитектура", "path": "other/board-overview.md"},
+    {"id": "3458764688257960213", "type": "textArea", "title": "2. User flow: гость и отельер", "path": "other/board-overview.md"},
+    {"id": "3458764688257960214", "type": "textArea", "title": "3. Поиск с объяснением", "path": "other/board-overview.md"},
+    {"id": "3458764688257960215", "type": "textArea", "title": "4. Актуализация", "path": "other/board-overview.md"},
+    {"id": "3458764688257960216", "type": "textArea", "title": "5. Модель данных", "path": "other/board-overview.md"},
+    {"id": "3458764688259509906", "type": "textArea", "title": "6. Агент сбора характеристик", "path": "other/board-overview.md"},
+    {"id": "3458764688259509907", "type": "textArea", "title": "7. Каталог: признак = описание", "path": "other/board-overview.md"},
+    {"id": "3458764688261855714", "type": "textArea", "title": "8. Демо: новый признак по запросу", "path": "other/board-overview.md"},
+    {"id": "3458764688261855715", "type": "textArea", "title": "9. Метрики качества", "path": "other/board-overview.md"},
+    {"id": "3458764688257960261", "type": "diagram", "title": "Архитектура", "path": "diagrams/3458764688257960261.md"},
+    {"id": "3458764688257960262", "type": "diagram", "title": "User flow", "path": "diagrams/3458764688257960262.md"},
+    {"id": "3458764688257960258", "type": "diagram", "title": "Поиск с объяснением", "path": "diagrams/3458764688257960258.md"},
+    {"id": "3458764688257960260", "type": "diagram", "title": "Актуализация", "path": "diagrams/3458764688257960260.md"},
+    {"id": "3458764688257960259", "type": "diagram", "title": "Модель данных", "path": "diagrams/3458764688257960259.md"},
+    {"id": "3458764688259509916", "type": "diagram", "title": "Агент сбора характеристик", "path": "diagrams/3458764688259509916.md"},
+    {"id": "3458764688261855743", "type": "diagram", "title": "Новый признак по запросу", "path": "diagrams/3458764688261855743.md"},
+    {"id": "3458764688259509924", "type": "table", "title": "Каталог признаков", "path": "tables/3458764688259509924.json"},
+    {"id": "3458764688261855745", "type": "table", "title": "Метрики качества", "path": "tables/3458764688261855745.json"}
+  ],
+  "images": [],
+  "summary": {
+    "total_items": 24,
+    "by_type": {"textArea": 10, "sticky": 5, "diagram": 7, "table": 2},
+    "total_images": 0,
+    "skipped": "3 paint-элемента (декоративные рисунки, без текста) и, по обзору доски, ещё 2 paint + 1 shape за пределами прочитанной области — контента не несут"
+  }
+}

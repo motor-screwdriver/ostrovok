@@ -102,6 +102,8 @@ async def sun_events(d: Deps, args: dict[str, Any]) -> Envelope:
         "reference": "astral, 15-е число месяца",
         "facade_azimuth": facade.azimuth,
         "open_horizon_deg": analysis.OPEN_HORIZON_DEG,
+        # азимут события по месяцам, где оно видно: карта доказательств рисует по ним лучи
+        "azimuths": {str(r.month): r.azimuth_deg for r in visible_rows},
         "synthetic_facades": u.synthetic_facades,
     }
     return envelope(result, "astral+dsm_raster", d.rasters.version(), "geo_compute", evidence)

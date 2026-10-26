@@ -8,6 +8,7 @@ from odin_common.catalog import FeatureSpec, ToolHint
 from odin_common.feature_value import valid_value
 from odin_common.llm.policy import fallback_enabled
 
+from odin_agents.application.claim_verification import verify_claims
 from odin_agents.application.collect import Collected, run_plan
 from odin_agents.application.context import PRIORITY_COLLECT, Ctx
 from odin_agents.application.enrichment import complete_missing
@@ -16,7 +17,7 @@ from odin_agents.application.plan import make_plan
 from odin_agents.application.ports import DeadLetter, Job, Repo, Retry
 from odin_agents.domain.fold import Folded, fold
 from odin_agents.domain.transforms import value_changed
-from odin_agents.metrics import HOTELIER_QUESTIONS, OBSERVATIONS, VERIFY_OUTCOMES
+from odin_agents.metrics import COLLECTION_OUTCOMES, HOTELIER_QUESTIONS, OBSERVATIONS, VERIFY_OUTCOMES
 
 log = structlog.get_logger()
 
@@ -77,7 +78,9 @@ async def handle_collect(ctx: Ctx, job: Job) -> dict[str, Any]:
                 written += 1
                 OBSERVATIONS.labels(code, obs.method).inc()
         await enqueue_verify(repo, unit_id, code)
-    return _report(got, written)
+    report = _report(got, written)
+    COLLECTION_OUTCOMES.labels(report["outcome"]).inc()
+    return report
 
 
 def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
@@ -86,7 +89,9 @@ def _hotelier_only(spec: FeatureSpec, folded: Folded) -> bool:
 
 
 def ask_reason(spec: FeatureSpec, folded: Folded) -> str | None:
-    if spec.composite_of:  # составной решается через части, не вопросом
+    if (
+        folded.details.get("verification_status") == "hotelier_attested" or spec.composite_of
+    ):  # составной решается через части, не вопросом
         return None
     if folded.status == "stale":  # перепроверить автоматом нечем — переспрашиваем отельера
         return "stale" if _hotelier_only(spec, folded) else None
@@ -112,6 +117,12 @@ async def _after_change(repo: Repo, spec: FeatureSpec, hotel_id: str, marker: st
 
 async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
     unit_id, code = job.payload["unit_id"], job.payload["feature_code"]
+    async with ctx.uow() as repo:
+        spec, unit = await repo.get_spec(code), await repo.get_unit(unit_id)
+        if spec is None or unit is None:
+            raise DeadLetter(f"нет признака {code} или юнита {unit_id}")
+        claims = await repo.observations(unit_id, code)
+    await verify_claims(ctx, spec, unit, claims)
     async with ctx.uow() as repo:  # свёртка, итог, история и последующие задачи — одной транзакцией
         spec, unit = await repo.get_spec(code), await repo.get_unit(unit_id)
         if spec is None or unit is None:
@@ -123,11 +134,11 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
             ttl_days=spec.ttl_days,
             trust=ctx.trust,
             now=ctx.clock.now(),
+            spec_version=spec.version,
         )
-        if folded.has_conflict:
-            folded = _conflict_recheck(ctx, folded)
+        folded = _conflict_recheck(ctx, folded) if folded.has_conflict else folded
         prev = await repo.get_value(unit_id, code)
-        changed = value_changed(None if prev is None else (prev.value, prev.status), folded)
+        changed = _changed(prev, folded)
         version = (prev.version if prev else 0) + (1 if changed else 0)
         await repo.save_value(unit_id, code, folded, version, history=changed)
         if not folded.has_conflict:
@@ -135,10 +146,10 @@ async def handle_verify(ctx: Ctx, job: Job) -> dict[str, Any]:
         reason = ask_reason(spec, folded)
         if reason and not await repo.has_open_question(unit.hotel_id, code, unit_id):
             payload = {"hotel_id": unit.hotel_id, "feature_code": code, "unit_id": unit_id, "reason": reason}
-            again = f":v{version}" if reason == "stale" else ""  # каждое новое устаревание — новый вопрос
+            again = f":spec{spec.version}:v{version}" if reason == "stale" or spec.version > 1 else ""
             if await repo.enqueue("ask_hotelier", payload, f"ask:{unit.hotel_id}:{code}:{unit_id}:{reason}{again}", 50):
                 HOTELIER_QUESTIONS.labels(code, reason).inc()
-        if folded.has_conflict:
+        if folded.has_conflict and not any(o.method == "hotelier" for o in observations):
             await enqueue_collect(repo, unit_id, spec, f"conflict-v{version}", 25)
         if changed:
             await _after_change(repo, spec, unit.hotel_id, f"{code}@{unit_id}v{version}")
@@ -169,3 +180,9 @@ def _report(got: Collected, written: int) -> dict[str, Any]:
         "skipped": got.skipped + got.retryable,
         **({"enrichment": got.decisions} if got.decisions else {}),
     }
+
+
+def _changed(prev: Any, folded: Folded) -> bool:
+    return value_changed(None if prev is None else (prev.value, prev.status), folded) or (
+        prev is not None and prev.details.get("verification_status") != folded.details.get("verification_status")
+    )

@@ -7,6 +7,13 @@ void main() {
   final instance = OdinApi().getHotelsApi();
 
   group(HotelsApi, () {
+    // Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
+    //
+    //Future<HotelAskResponse> askHotel(String hotelId, HotelAskRequest hotelAskRequest) async
+    test('test askHotel', () async {
+      // TODO
+    });
+
     //Future<CompareResponse> compareHotels(String ids) async
     test('test compareHotels', () async {
       // TODO

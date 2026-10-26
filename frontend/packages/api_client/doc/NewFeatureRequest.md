@@ -9,6 +9,7 @@ import 'package:odin_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **text** | **String** |  | 
+**hotelIds** | **BuiltList&lt;String&gt;** | Ограничить исследование выбранными отелями | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

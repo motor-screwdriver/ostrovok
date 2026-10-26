@@ -1,0 +1,19 @@
+code: quiet_room
+title_ru: Тихий номер
+description_ru: >-
+  Есть ли в отеле номера, подходящие для сна ночью при закрытых окнах. В отличие от тихой стороны фасада,
+  это наличие комнатной категории; расположение и категорию номера подтверждает отельер.
+group: hotelier
+level: hotel
+ttl_days: 365
+value_schema: {type: boolean}
+tool_hints: []
+ask_hotelier:
+  template_ru: Есть ли в отеле тихие номера для сна ночью при закрытых окнах? Укажите категорию или расположение.
+  fields: {available: boolean, note: string}
+  value_field: available
+composite_of: []
+query:
+  synonyms_ru: [тихий номер, тихие номера, тихо в номере, тишина в номере, тихая часть отеля, quiet room]
+  default_op: eq
+  default_value: true

@@ -1,4 +1,4 @@
-"""Состояние MCP-серверов: GET {MCP_URL}/health, таймаут 1 с, результат кэшируется на 10 с.
+"""Состояние MCP-серверов: GET {MCP_URL}/health, таймаут 3 с, результат кэшируется на 10 с.
 
 # ponytail: формат ответа /health MCP не зафиксирован контрактом. Понимаем {"servers": {name: "ok"|...}}
 # и любой другой 2xx как «один сервер mcp-tools работает»; потолок — когда geo-tools закрепят формат.
@@ -22,7 +22,8 @@ class HttpMcpProbe:
     ) -> None:
         self.url = base_url.rstrip("/") + "/health"
         self.monotonic = monotonic
-        self.client = client or httpx.AsyncClient(timeout=1.0)
+        # 3 с: /health сам пингует зависимости (graphhopper, otp, бд) и отвечает ~2 с — 1 с давал ложное «down»
+        self.client = client or httpx.AsyncClient(timeout=3.0)
         self._cached: tuple[float, list[dict[str, Any]]] | None = None
 
     async def components(self) -> list[dict[str, Any]]:

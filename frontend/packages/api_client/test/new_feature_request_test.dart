@@ -12,5 +12,11 @@ void main() {
       // TODO
     });
 
+    // Ограничить исследование выбранными отелями
+    // BuiltList<String> hotelIds
+    test('to test the property `hotelIds`', () async {
+      // TODO
+    });
+
   });
 }

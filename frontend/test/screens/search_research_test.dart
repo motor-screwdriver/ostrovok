@@ -49,7 +49,7 @@ void _pollingTests() {
     expect(find.textContaining('Ожидает проверки'), findsWidgets);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Подтверждено'), findsWidgets);
+    expect(find.textContaining('Проверено'), findsWidgets);
     await tester.pump(const Duration(seconds: 10));
     expect(api.calls.where((c) => c.method == 'POST' && c.path == '/api/v1/search').length, 1);
     expect(api.calls.where((c) => c.path.startsWith('/api/v1/search/')).length, 1);

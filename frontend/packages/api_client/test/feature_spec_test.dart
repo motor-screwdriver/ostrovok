@@ -63,6 +63,12 @@ void main() {
       // TODO
     });
 
+    // Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали
+    // bool attention (default value: false)
+    test('to test the property `attention`', () async {
+      // TODO
+    });
+
     // String status (default value: 'stable')
     test('to test the property `status`', () async {
       // TODO

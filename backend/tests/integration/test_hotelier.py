@@ -3,8 +3,8 @@ import uuid
 import pytest
 from fixtures import uid
 from helpers import H1, H2, H4
-from odin_common.db.service_tables import jobs
-from sqlalchemy import select, text
+from odin_common.db.service_tables import jobs, search_log
+from sqlalchemy import func, select, text
 
 pytestmark = pytest.mark.integration
 Q_CONFLICT, Q_CLOSED = str(uid("q/conflict")), str(uid("q/closed"))
@@ -92,12 +92,55 @@ async def test_facts_list_what_system_knows_about_hotel(client):
         "sea_view",
         "walk_to_beach",
         "pets_allowed",
+        "kids_playground",
+        "family_quiet",
+        "tourist_crowd",  # attention-признак: спокойная «низкая» толпа тоже факт паспорта
     }
     assert all("hotel_id" not in f and f["observations"] for f in body)
 
 
 async def test_facts_unknown_hotel_is_404(client):
     assert (await client.get(f"/api/v1/hotelier/{uuid.uuid4()}/facts")).status_code == 404
+
+
+async def test_passport_counts_readiness_and_missed_queries(client, seeded):
+    def _parsed(hotel_id: str, code: str) -> dict:
+        return {"must": [{"feature_code": code}], "nice": [], "_context": {"hotel_ids": [hotel_id]}}
+
+    searches = [
+        (H1, "pediatric_hospital", "тихо и детская больница рядом"),
+        (H1, "pediatric_hospital", "отель рядом с детской больницей"),
+        (H1, "air_quality", "чистый воздух"),
+        (H2, "pediatric_hospital", "поиск другого отеля"),  # чужая выдача не считается
+    ]
+    async with seeded.begin() as conn:
+        for i, (hotel, code, query) in enumerate(searches):
+            await conn.execute(
+                search_log.insert().values(
+                    query=query,
+                    parsed=_parsed(hotel, code),
+                    unmapped=[],
+                    result_count=1,
+                    created_at=func.now() - text(f"interval '{i + 1} minutes'"),
+                )
+            )
+
+    body = (await client.get(f"/api/v1/hotelier/{H1}/passport")).json()
+
+    # pediatric_hospital и air_quality без данных; в срезе каталога 11 признаков
+    assert body["readiness"] == {"known": 8, "total": 11}
+    assert [(m["feature_code"], m["times_asked"]) for m in body["missed_queries"]] == [
+        ("pediatric_hospital", 2),
+        ("air_quality", 1),
+    ]
+    top = body["missed_queries"][0]
+    assert top["title"] == "Детская больница рядом"
+    assert top["last_query"] == "тихо и детская больница рядом"  # строки по убыванию даты
+    assert top["last_at"]
+
+
+async def test_passport_unknown_hotel_is_404(client):
+    assert (await client.get(f"/api/v1/hotelier/{uuid.uuid4()}/passport")).status_code == 404
 
 
 async def test_review_confirm_with_current_version_is_accepted_and_enqueued(client, seeded):

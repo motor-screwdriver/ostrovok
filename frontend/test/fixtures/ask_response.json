@@ -1,0 +1,16 @@
+{
+  "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",
+  "question": "тихая сторона есть?",
+  "answer": "Да, тихая сторона есть: западный фасад отеля выходит во двор.",
+  "generated_by": "llm",
+  "facts": [
+    {
+      "feature_code": "quiet_side",
+      "title": "Тихая сторона",
+      "value": true,
+      "value_unit": null,
+      "unit_label": "западный фасад",
+      "status": "known"
+    }
+  ]
+}

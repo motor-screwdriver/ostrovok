@@ -16,6 +16,8 @@ class _$SearchResponse extends SearchResponse {
   @override
   final BuiltList<SearchResult> results;
   @override
+  final BuiltList<SearchResult>? needsVerification;
+  @override
   final BuiltList<PendingFeature> pendingFeatures;
   @override
   final BuiltList<String> degraded;
@@ -28,6 +30,7 @@ class _$SearchResponse extends SearchResponse {
       required this.query,
       required this.parsed,
       required this.results,
+      this.needsVerification,
       required this.pendingFeatures,
       required this.degraded})
       : super._();
@@ -46,6 +49,7 @@ class _$SearchResponse extends SearchResponse {
         query == other.query &&
         parsed == other.parsed &&
         results == other.results &&
+        needsVerification == other.needsVerification &&
         pendingFeatures == other.pendingFeatures &&
         degraded == other.degraded;
   }
@@ -57,6 +61,7 @@ class _$SearchResponse extends SearchResponse {
     _$hash = $jc(_$hash, query.hashCode);
     _$hash = $jc(_$hash, parsed.hashCode);
     _$hash = $jc(_$hash, results.hashCode);
+    _$hash = $jc(_$hash, needsVerification.hashCode);
     _$hash = $jc(_$hash, pendingFeatures.hashCode);
     _$hash = $jc(_$hash, degraded.hashCode);
     _$hash = $jf(_$hash);
@@ -70,6 +75,7 @@ class _$SearchResponse extends SearchResponse {
           ..add('query', query)
           ..add('parsed', parsed)
           ..add('results', results)
+          ..add('needsVerification', needsVerification)
           ..add('pendingFeatures', pendingFeatures)
           ..add('degraded', degraded))
         .toString();
@@ -97,6 +103,12 @@ class SearchResponseBuilder
       _$this._results ??= ListBuilder<SearchResult>();
   set results(ListBuilder<SearchResult>? results) => _$this._results = results;
 
+  ListBuilder<SearchResult>? _needsVerification;
+  ListBuilder<SearchResult> get needsVerification =>
+      _$this._needsVerification ??= ListBuilder<SearchResult>();
+  set needsVerification(ListBuilder<SearchResult>? needsVerification) =>
+      _$this._needsVerification = needsVerification;
+
   ListBuilder<PendingFeature>? _pendingFeatures;
   ListBuilder<PendingFeature> get pendingFeatures =>
       _$this._pendingFeatures ??= ListBuilder<PendingFeature>();
@@ -119,6 +131,7 @@ class SearchResponseBuilder
       _query = $v.query;
       _parsed = $v.parsed.toBuilder();
       _results = $v.results.toBuilder();
+      _needsVerification = $v.needsVerification?.toBuilder();
       _pendingFeatures = $v.pendingFeatures.toBuilder();
       _degraded = $v.degraded.toBuilder();
       _$v = null;
@@ -150,6 +163,7 @@ class SearchResponseBuilder
                 query, r'SearchResponse', 'query'),
             parsed: parsed.build(),
             results: results.build(),
+            needsVerification: _needsVerification?.build(),
             pendingFeatures: pendingFeatures.build(),
             degraded: degraded.build(),
           );
@@ -160,6 +174,8 @@ class SearchResponseBuilder
         parsed.build();
         _$failedField = 'results';
         results.build();
+        _$failedField = 'needsVerification';
+        _needsVerification?.build();
         _$failedField = 'pendingFeatures';
         pendingFeatures.build();
         _$failedField = 'degraded';

@@ -11,6 +11,8 @@ from odin_common.feature_value import is_test_evidence, value_matches_schema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from odin_api.infrastructure.attestation import projection, statement_source
+
 
 async def supporting(conn: AsyncConnection, rows: Sequence[Any]) -> dict[Any, Any]:
     ids = {i for r in rows for i in r.observation_ids}
@@ -28,21 +30,41 @@ def snapshot(r: Any, obs: dict[Any, Any], now: datetime) -> dict[str, Any]:
     invalid = not value_matches_schema(r.value, schema)
     missing = not evidence or len(evidence) != len(r.observation_ids)
     if unsafe or invalid or missing:
-        reason = "test_data" if unsafe else "invalid_type" if invalid else "unconfirmed"
-        return {
-            "value": None,
-            "details": {"knowledge_status": reason},
-            "confidence": 0.0,
-            "status": "unknown",
-            "observation_ids": [],
-        }
+        return _unknown("test_data" if unsafe else "invalid_type" if invalid else "unconfirmed")
+    independent = [o for o in evidence if not statement_source(o) and o.value is not None]
+    if not independent or r.status in {"unknown", "stale"}:
+        if attested := projection(r, evidence, now):
+            return attested
+        if not independent:
+            return {
+                "value": None,
+                "status": "unknown",
+                "confidence": 0.0,
+                "details": {"verification_status": "unknown"},
+                "observation_ids": [],
+            }
     status = r.status
     if status == "known" and r.next_check_at is not None and r.next_check_at <= now:
         status = "stale"
     return {
         "value": r.value,
-        "details": r.details or {},
+        "details": {
+            **(r.details or {}),
+            "verification_status": (
+                "conflict" if status == "conflict" else "independently_verified" if status == "known" else "unknown"
+            ),
+        },
         "confidence": r.confidence,
         "status": status,
         "observation_ids": [str(i) for i in r.observation_ids],
+    }
+
+
+def _unknown(reason: str) -> dict[str, Any]:
+    return {
+        "value": None,
+        "details": {"knowledge_status": reason},
+        "confidence": 0.0,
+        "status": "unknown",
+        "observation_ids": [],
     }

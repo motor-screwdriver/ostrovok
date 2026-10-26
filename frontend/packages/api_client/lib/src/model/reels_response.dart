@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:odin_api/src/model/parsed_query.dart';
+import 'package:odin_api/src/model/search_result.dart';
 import 'package:odin_api/src/model/reel.dart';
 import 'package:odin_api/src/model/pending_feature.dart';
 import 'package:built_value/built_value.dart';
@@ -19,6 +20,7 @@ part 'reels_response.g.dart';
 /// * [query] 
 /// * [parsed] 
 /// * [results] 
+/// * [needsVerification] - Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа
 /// * [pendingFeatures] 
 /// * [degraded] - Что работало в деградации (llm, mcp:noise, ...)
 @BuiltValue()
@@ -34,6 +36,10 @@ abstract class ReelsResponse implements Built<ReelsResponse, ReelsResponseBuilde
 
   @BuiltValueField(wireName: r'results')
   BuiltList<Reel> get results;
+
+  /// Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа
+  @BuiltValueField(wireName: r'needs_verification')
+  BuiltList<SearchResult>? get needsVerification;
 
   @BuiltValueField(wireName: r'pending_features')
   BuiltList<PendingFeature> get pendingFeatures;
@@ -85,6 +91,13 @@ class _$ReelsResponseSerializer implements PrimitiveSerializer<ReelsResponse> {
       object.results,
       specifiedType: const FullType(BuiltList, [FullType(Reel)]),
     );
+    if (object.needsVerification != null) {
+      yield r'needs_verification';
+      yield serializers.serialize(
+        object.needsVerification,
+        specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
+      );
+    }
     yield r'pending_features';
     yield serializers.serialize(
       object.pendingFeatures,
@@ -145,6 +158,13 @@ class _$ReelsResponseSerializer implements PrimitiveSerializer<ReelsResponse> {
             specifiedType: const FullType(BuiltList, [FullType(Reel)]),
           ) as BuiltList<Reel>;
           result.results.replace(valueDes);
+          break;
+        case r'needs_verification':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(SearchResult)]),
+          ) as BuiltList<SearchResult>;
+          result.needsVerification.replace(valueDes);
           break;
         case r'pending_features':
           final valueDes = serializers.deserialize(

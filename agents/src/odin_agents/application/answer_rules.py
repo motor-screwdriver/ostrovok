@@ -13,7 +13,7 @@ from odin_common.llm import normalize_text
 NUM = r"(\d+(?:[.,]\d+)?)"
 VAGUE = re.compile(
     r"не знаю|не уверен|затрудняюсь|сложно сказать|трудно сказать|смотря|зависит|уточн|понятия не имею|"
-    r"может быть|наверное|как когда|по-разному"
+    r"возможн|вероятн|может быть|наверное|как когда|по-разному"
 )
 NO_START = re.compile(r"^(нет|неа|no|нельзя|никак|к сожалению)\b")
 YES_START = re.compile(r"^(да|ага|конечно|разумеется|yes|безусловно|естественно)\b")
@@ -101,8 +101,18 @@ def _number_field(name: str, kind: str, text: str) -> Any:
     return int(n) if kind == "integer" else n
 
 
+def _qualified_bool(name: str, text: str) -> bool | None:
+    positive = {"free": r"бесплат", "private": r"собствен", "included": r"включ[её]н"}[name]
+    negative = {"free": r"платн", "private": r"обществен", "included": r"не включ[её]н"}[name]
+    if re.search(positive, text):
+        return not bool(re.search(r"не\s+" + positive, text))
+    return False if re.search(negative, text) else None
+
+
 def _field(name: str, kind: str, text: str, raw: str, topic: Sequence[str] = ()) -> Any:
     if kind == "boolean":
+        if name in {"free", "private", "included"}:
+            return _qualified_bool(name, text)
         return yes_no(text, quiet="quiet" in name, topic=topic)
     if kind in ("number", "integer"):
         return _number_field(name, kind, text)
@@ -123,7 +133,8 @@ def parse_answer(text: str, fields: dict[str, str], value_field: str, topic: Seq
     informative = [k for k, v in got.items() if v is not None and fields[k] not in ("string",)]
     if fields.get(value_field) == "boolean" and got.get(value_field) is None and len(informative) > 0:
         got[value_field] = True  # «только кошек до 5 кг» — по сути «да»
-    value = None if vague else got.get(value_field)
+    uncertain = bool(re.search(r"возможн|вероятн|наверное|может быть|не уверен", norm))
+    value = None if vague or uncertain else got.get(value_field)
     details = {k: v for k, v in got.items() if k != value_field and v is not None and fields[k] != "string"}
     return {
         "understood": value is not None,

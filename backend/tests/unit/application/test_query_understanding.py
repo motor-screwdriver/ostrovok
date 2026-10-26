@@ -15,7 +15,7 @@ LLM_ANSWER = {
 }
 
 
-async def parse(qu, catalog, districts, text="Тихий номер"):
+async def parse(qu, catalog, districts, text="Тихая сторона"):
     return await qu.parse(text, catalog, districts)
 
 
@@ -24,7 +24,7 @@ async def test_parse_llm_answer_is_postprocessed_and_cached(catalog, districts):
     qu = QueryUnderstanding(llm, cache, "live")
 
     first, degraded = await parse(qu, catalog, districts)
-    second, _ = await parse(qu, catalog, districts, "  тихий   НОМЕР ")  # нормализованный текст тот же
+    second, _ = await parse(qu, catalog, districts, "  тихая   СТОРОНА ")  # нормализованный текст тот же
 
     assert first.parsed_by == "llm" and degraded == []
     assert second.must == first.must
@@ -34,11 +34,11 @@ async def test_parse_llm_answer_is_postprocessed_and_cached(catalog, districts):
 async def test_parse_request_uses_fast_tier_enum_codes_and_normalized_replay_key(catalog, districts):
     llm = FakeLLM({"query_understanding": LLM_ANSWER})
 
-    await parse(QueryUnderstanding(llm, MemoryCache(), "live"), catalog, districts, "Тихий  Номер")
+    await parse(QueryUnderstanding(llm, MemoryCache(), "live"), catalog, districts, "Тихая  Сторона")
 
     req = llm.requests[0]
     enum = req.schema["properties"]["must"]["items"]["properties"]["feature_code"]["enum"]
-    assert req.tier == "fast" and req.replay_key == "тихий номер"
+    assert req.tier == "fast" and req.replay_key == "тихая сторона"
     assert enum == sorted(e.code for e in catalog)
     assert req.schema["properties"]["location"]["enum"][-1] is None
 
@@ -106,8 +106,8 @@ async def test_parse_new_catalog_entry_changes_cache_key(catalog, districts):
     llm, cache = FakeLLM({"query_understanding": LLM_ANSWER}), MemoryCache()
     qu = QueryUnderstanding(llm, cache, "live")
 
-    await qu.parse("тихий номер", catalog, districts)
-    await qu.parse("тихий номер", catalog[:-1], districts)
+    await qu.parse("тихая сторона", catalog, districts)
+    await qu.parse("тихая сторона", catalog[:-1], districts)
 
     assert len(cache.data) == 2 and len(llm.requests) == 2
 
@@ -119,8 +119,8 @@ async def test_parse_changed_synonyms_change_cache_key(catalog, districts):
     qu = QueryUnderstanding(llm, cache, "live")
     changed = [replace(catalog[0], synonyms=(*catalog[0].synonyms, "новый синоним")), *catalog[1:]]
 
-    await qu.parse("тихий номер", catalog, districts)
-    await qu.parse("тихий номер", changed, districts)
+    await qu.parse("тихая сторона", catalog, districts)
+    await qu.parse("тихая сторона", changed, districts)
 
     assert len(cache.data) == 2 and len(llm.requests) == 2
 
@@ -130,8 +130,8 @@ async def test_changed_feature_meaning_invalidates_cache(catalog, districts):
 
     llm, cache = FakeLLM({"query_understanding": LLM_ANSWER}), MemoryCache()
     qu = QueryUnderstanding(llm, cache, "live")
-    await qu.parse("тихий номер", catalog, districts)
+    await qu.parse("тихая сторона", catalog, districts)
     changed = [replace(catalog[0], description="Другое определение признака"), *catalog[1:]]
-    await qu.parse("тихий номер", changed, districts)
+    await qu.parse("тихая сторона", changed, districts)
     assert len(llm.requests) == 2
     assert "Другое определение признака" in llm.requests[-1].system

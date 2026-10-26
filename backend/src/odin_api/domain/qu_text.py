@@ -5,60 +5,14 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from odin_api.domain.models import CatalogEntry, Condition, District
+from odin_api.domain.russian import russian_stem
 
 _TOKEN = re.compile(r"\d+(?:[.,]\d+)?|[^\W\d_]+|[,;.!?]")
-# ponytail: суффиксный стеммер на ~40 окончаний вместо морфологии (pymorphy). Потолок — редкие формы
-# («пешеходный»/«пешком» не сведутся); апгрейд — словарь синонимов в каталоге или pymorphy3.
-_SUFFIXES = sorted(
-    [
-        "ыми",
-        "ими",
-        "ого",
-        "его",
-        "ому",
-        "ему",
-        "ая",
-        "яя",
-        "ое",
-        "ее",
-        "ые",
-        "ие",
-        "ый",
-        "ий",
-        "ой",
-        "ей",
-        "ом",
-        "ем",
-        "ам",
-        "ям",
-        "ах",
-        "ях",
-        "ов",
-        "ев",
-        "ую",
-        "юю",
-        "ых",
-        "их",
-        "ью",
-        "а",
-        "я",
-        "о",
-        "е",
-        "ы",
-        "и",
-        "у",
-        "ю",
-        "ь",
-        "й",
-    ],
-    key=len,
-    reverse=True,
-)
-MIN_STEM = 3
 FUZZY_MIN_LEN = 6  # «слова > 5 букв»
 SWAP_MIN_LEN = 4  # перестановка соседних букв («мроe» → «море») безопасна и на коротких словах
 _LOOKALIKE = str.maketrans("aeopcxy", "аеорсху")  # латинские двойники кириллицы в смешанных словах
 _TRANSLIT = {
+    "aya": "ая", "uyu": "ую", "oye": "ое",
     "shch": "щ", "zh": "ж", "kh": "х", "ts": "ц", "ch": "ч", "sh": "ш", "ya": "я", "yu": "ю", "yo": "е",
     "iy": "ий", "yy": "ый", "ey": "ей", "ei": "ей", "ay": "ай", "oy": "ой", "uy": "уй", "a": "а", "b": "б",
     "c": "к", "d": "д", "e": "е", "f": "ф", "g": "г", "h": "х", "i": "и", "j": "й", "k": "к", "l": "л",
@@ -72,6 +26,8 @@ _NUMWORDS = {
 }  # fmt: skip
 _UNIT_WORDS = ("мин", "час", "км", "метр", "кг", "килом")
 LATIN = re.compile("[a-z]")
+_NEAR = frozenset(["рядом", "близко", "недалеко", "поблизости", "near", "nearby"])
+_COLLOQUIAL_SUFFIXES = ("очка", "ечка", "ушка", "юшка", "ишка", "шка", "чик", "ик", "ок", "ек")
 
 
 def normalize(text: str) -> str:
@@ -116,10 +72,7 @@ def _mixed_script(w: str) -> str:
 
 
 def stem(word: str) -> str:
-    for suf in _SUFFIXES:
-        if word.endswith(suf) and len(word) - len(suf) >= MIN_STEM:
-            return word[: -len(suf)]
-    return word
+    return russian_stem(word)
 
 
 def is_swap(a: str, b: str) -> bool:
@@ -144,6 +97,26 @@ def within_one_edit(a: str, b: str) -> bool:
     return a[i:] == b[i + 1 :]
 
 
+def within_one_substitution(a: str, b: str) -> bool:
+    """Одна замена в словах равной длины; не принимает потерянные/лишние буквы."""
+    return len(a) == len(b) and sum(x != y for x, y in zip(a, b, strict=True)) == 1
+
+
+def colloquial_matches(spoken: "Token", catalog_word: "Token") -> bool:
+    """«кафешка» → «кафе», «рестик» → «ресторан» без словаря сленга."""
+    if spoken.kind != "word" or catalog_word.kind != "word":
+        return False
+    base = next(
+        (
+            spoken.text[: -len(suffix)]
+            for suffix in _COLLOQUIAL_SUFFIXES
+            if spoken.text.endswith(suffix) and len(spoken.text) - len(suffix) >= 4
+        ),
+        "",
+    )
+    return bool(base) and (catalog_word.text.startswith(base) or catalog_word.stem.startswith(base))
+
+
 @dataclass(frozen=True)
 class Token:
     text: str
@@ -153,6 +126,8 @@ class Token:
     def matches(self, other: "Token") -> bool:
         if self.kind != "word" or other.kind != "word":
             return self.text == other.text
+        if self.text in _NEAR and other.text in _NEAR:
+            return True
         if self.stem == other.stem:
             return True
         if min(len(self.text), len(other.text)) >= SWAP_MIN_LEN and is_swap(self.text, other.text):

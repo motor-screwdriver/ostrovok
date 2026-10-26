@@ -17,8 +17,29 @@ void main() {
       // TODO
     });
 
+    // int matchedCount
+    test('to test the property `matchedCount`', () async {
+      // TODO
+    });
+
+    // int totalConditions
+    test('to test the property `totalConditions`', () async {
+      // TODO
+    });
+
+    // int independentlyVerifiedCount
+    test('to test the property `independentlyVerifiedCount`', () async {
+      // TODO
+    });
+
     // BuiltList<FeatureMatch> matches
     test('to test the property `matches`', () async {
+      // TODO
+    });
+
+    // Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке
+    // BuiltList<AttentionWarning> attention
+    test('to test the property `attention`', () async {
       // TODO
     });
 

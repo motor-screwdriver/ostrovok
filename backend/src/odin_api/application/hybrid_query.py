@@ -29,15 +29,15 @@ class HybridQueryUnderstanding(QueryUnderstanding):
     ) -> tuple[ParsedQuery, list[str]]:
         local = parse_rules(text, catalog, districts)
         # Частично разобранный запрос уже пригоден для поиска. Не отдаём точные числа на пересмотр модели.
-        if local.conditions() or local.location or local.unit_filter or not local.unmapped or not self.use_llm:
+        if not local.unmapped or not self.use_llm:
             return local, []
         degraded: list[str] = []
-        key = "hybrid1:" + _cache_key(text, catalog, districts)
+        key = "hybrid2:" + _cache_key(text, catalog, districts)
         cached = await self._cache_get(key, degraded)
         if cached is not None:
             return cached, degraded
-        parsed = await self._clarify(text, catalog, districts, degraded)
-        chosen = parsed or local
+        parsed = await self._clarify("; ".join(local.unmapped), catalog, districts, degraded)
+        chosen = _merge(local, parsed, text, catalog) if parsed else local
         # Промах/429 также кэшируем ненадолго, чтобы повторы не сжигали квоту.
         await self._save(key, chosen, degraded, 3600 if parsed else 60)
         return chosen, degraded
@@ -78,3 +78,24 @@ def _compact_system(catalog: list[CatalogEntry], districts: list[District]) -> s
     # ponytail: весь каталог без длинных синонимов; при росте за 200 признаков — предварительный отбор.
     compact = [replace(e, synonyms=(), description=e.description[:80]) for e in catalog]
     return build_system(compact, districts) + "\nЕсли есть сомнение в точности соответствия, сохраняй фразу в unmapped."
+
+
+def _merge(local: ParsedQuery, extra: ParsedQuery, text: str, catalog: list[CatalogEntry]) -> ParsedQuery:
+    seen = {c.key() for c, _ in local.conditions()}
+
+    def words(value: str) -> set[str]:
+        return {t.stem for t in tokenize(value) if t.kind == "word"}
+
+    resolved = {u for u in local.unmapped if any(words(c.source_text or "") == words(u) for c, _ in extra.conditions())}
+    must = local.must + [c for c in extra.must if c.key() not in seen]
+    nice = local.nice + [c for c in extra.nice if c.key() not in seen]
+    pending = list(dict.fromkeys([*(u for u in local.unmapped if u not in resolved), *extra.unmapped]))
+    return local.model_copy(
+        update={
+            "must": must,
+            "nice": nice,
+            "location": local.location or extra.location,
+            "unmapped": pending,
+            "parsed_by": extra.parsed_by,
+        }
+    )

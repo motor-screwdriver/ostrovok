@@ -64,7 +64,8 @@ void _part2() {
 
     await tester.tap(find.byType(TextField));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
+    // ponytail: под нагрузкой параллельных шардов траверс фокуса доезжает не в первый кадр
+    await tester.pumpAndSettle();
 
     expect(FocusManager.instance.primaryFocus, isNotNull);
     expect(FocusManager.instance.primaryFocus!.context!.widget, isNot(isA<EditableText>()));

@@ -16,7 +16,8 @@ def unit_label(level: str, label: str, details: dict[str, Any]) -> str | None:
 
 
 def format_number(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
+    """Десятичная запятая: подписи интерфейса русские («2,5 км», а не «2.5 км»)."""
+    return (f"{x:.1f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)).replace(".", ",")
 
 
 _UNITS_RU = {"min": "мин", "m": "м", "km": "км", "1/km2": "на км²", "km2": "км²", "kg": "кг"}
@@ -86,7 +87,7 @@ def trip_phrase(raw: Any) -> str | None:
 def format_beyond(value: Scalar, unit: str | None) -> str:
     """Признак с if_none хранит радиус поиска: «дальше 1,5 км», а не «1500 м»."""
     if unit == "m" and isinstance(value, int | float) and value >= 1000:
-        return "дальше " + format_number(round(value / 1000, 1)).replace(".", ",") + " км"
+        return "дальше " + format_number(round(value / 1000, 1)) + " км"
     return f"дальше {format_value(value, unit)}"
 
 
