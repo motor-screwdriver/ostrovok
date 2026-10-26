@@ -57,7 +57,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
     super.initState();
     // Программное переключение (из вкладки «Паспорт») и назад — через провайдер.
     ref.listenManual(cabinetTabProvider, (_, i) => _tabs.index != i ? _tabs.animateTo(i) : null);
-    _tabs.addListener(() => ref.read(cabinetTabProvider.notifier).go(_tabs.index));
+    _tabs.addListener(() => ref.read(cabinetTabProvider.notifier).tab = _tabs.index);
   }
 
   @override

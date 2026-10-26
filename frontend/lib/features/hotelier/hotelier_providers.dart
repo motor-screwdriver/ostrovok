@@ -31,7 +31,8 @@ class CabinetTab extends Notifier<int> {
   @override
   int build() => 0;
 
-  void go(int tab) => state = tab;
+  int get tab => state;
+  set tab(int tab) => state = tab;
 }
 
 final cabinetTabProvider = NotifierProvider<CabinetTab, int>(CabinetTab.new);

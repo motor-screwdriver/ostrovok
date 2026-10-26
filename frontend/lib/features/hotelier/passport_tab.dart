@@ -151,7 +151,7 @@ class _MissedRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void go(int tab) => ref.read(cabinetTabProvider.notifier).go(tab);
+    void go(int tab) => ref.read(cabinetTabProvider.notifier).tab = tab;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(

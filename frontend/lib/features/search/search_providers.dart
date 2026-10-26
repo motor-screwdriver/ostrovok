@@ -29,7 +29,8 @@ class QueryDisplayNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
-  void show(String text) => state = text;
+  String? get text => state;
+  set text(String text) => state = text;
 }
 
 final NotifierProvider<QueryDisplayNotifier, String?> queryDisplayProvider =
@@ -57,7 +58,7 @@ final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* 
   }
   if (!ref.mounted) return;
   if (r.data != null) {
-    ref.read(queryDisplayProvider.notifier).show(r.data!.query);
+    ref.read(queryDisplayProvider.notifier).text = r.data!.query;
     yield* followSearch(ref, ref.read(dioProvider), r.data!, const Duration(seconds: 5));
   }
 });

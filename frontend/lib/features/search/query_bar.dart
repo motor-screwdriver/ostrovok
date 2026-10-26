@@ -29,7 +29,7 @@ class _QueryBarState extends ConsumerState<QueryBar> {
   void _submit([String? text]) {
     if (text != null) _controller.text = text;
     final query = _controller.text.trim();
-    ref.read(queryDisplayProvider.notifier).show(query);
+    ref.read(queryDisplayProvider.notifier).text = query;
     ref.read(queryProvider.notifier).submit(query);
     FocusScope.of(context).unfocus();
   }
