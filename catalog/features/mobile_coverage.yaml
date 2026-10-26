@@ -21,6 +21,7 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [хорошая связь, ловит сеть, мобильный интернет, 4g, 5g, связь]
+  # «связь», «мобильный интернет», «4g/5g» — у mobile_internet_speed (Ookla, без ключа); тут только вышки (OpenCellID)
+  synonyms_ru: [вышки сотовой связи, вышки связи, покрытие 4g, покрытие 5g]
   default_op: gte
   default_value: 3

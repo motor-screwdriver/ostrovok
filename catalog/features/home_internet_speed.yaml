@@ -1,0 +1,40 @@
+code: home_internet_speed
+title_ru: Домашний интернет в районе
+description_ru: >-
+  Средняя скорость фиксированного (кабель, оптоволокно) интернета в районе отеля, Мбит/с, по замерам Speedtest by Ookla за
+  квартал (тайл около 600 м). Отельный Wi-Fi обычно на такой линии, но точную скорость знает только отельер (признак
+  «скорость Wi-Fi»).
+group: connectivity
+level: hotel
+ttl_days: 120
+value_schema:
+  type: number
+  unit: Мбит/с
+  tolerance: 30
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      up_mbps: {type: number}
+      latency_ms: {type: number}
+      tests: {type: integer}
+      quarter: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:ookla_fixed
+    radius_m: 700
+  value_path: result.tags.down_mbps
+  details_paths:
+    up_mbps: result.tags.up_mbps
+    latency_ms: result.tags.latency_ms
+    tests: result.tags.tests
+    quarter: result.tags.quarter
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [оптоволокно, интернет в районе, скорость интернета в районе, домашний интернет]
+  default_op: gte
+  default_value: 100

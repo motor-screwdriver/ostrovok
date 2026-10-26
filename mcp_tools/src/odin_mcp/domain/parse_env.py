@@ -14,6 +14,7 @@ OPEN_METEO_FIELDS = {
 }
 OPENAQ_PARAMS = {"no2", "pm10", "pm25", "o3", "so2"}
 KM_PER_DEG = 111_320.0
+TROPICAL_NIGHT_C = 20.0  # «тропическая ночь» AEMET/Meteocat: минимум суток не ниже 20 °C — без кондиционера душно
 
 
 def flat_distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -97,7 +98,8 @@ def climate_months(daily: Any, years: int) -> list[dict[str, Any]]:
     d = daily.get("daily") if isinstance(daily, dict) else None
     if not isinstance(d, dict) or not d.get("time"):
         raise ValueError("Open-Meteo Archive: нет daily")
-    acc: dict[int, dict[str, float]] = defaultdict(lambda: {"t": 0.0, "n": 0.0, "rain": 0.0, "sunny": 0.0})
+    acc: dict[int, dict[str, float]] = defaultdict(lambda: {"t": 0.0, "n": 0.0, "rain": 0.0, "sunny": 0.0, "hot": 0.0})
+    tmin = d.get("temperature_2m_min")  # старые кэши архива без минимума — «душные ночи» не считаем
     for i, day in enumerate(d["time"]):
         m, t = int(day[5:7]), _signed(d["temperature_2m_mean"][i])
         sun, light = _num(d["sunshine_duration"][i]), _num(d["daylight_duration"][i])
@@ -106,12 +108,14 @@ def climate_months(daily: Any, years: int) -> list[dict[str, Any]]:
             a["t"], a["n"] = a["t"] + t, a["n"] + 1
         a["rain"] += _num(d["precipitation_sum"][i]) or 0.0
         a["sunny"] += 1.0 if sun is not None and light and sun >= 0.6 * light else 0.0
+        a["hot"] += 1.0 if tmin and (low := _signed(tmin[i])) is not None and low >= TROPICAL_NIGHT_C else 0.0
     return [
         {
             "month": m,
             "temp_c": round(a["t"] / a["n"], 1) if a["n"] else None,
             "sunny_days": round(a["sunny"] / years, 1),
             "precip_mm": round(a["rain"] / years, 1),
+            **({"tropical_nights": round(a["hot"] / years, 1)} if tmin else {}),
         }
         for m, a in sorted(acc.items())
     ]

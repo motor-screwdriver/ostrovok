@@ -158,3 +158,21 @@ def test_bathing_quality_nearest_of_two_and_none():
     assert pe.bathing_quality({"features": feats}, 41.38, 2.19)["beach"] == "Near"
     with pytest.raises(ValueError):
         pe.bathing_quality({"features": []}, 41.38, 2.19)
+
+
+def test_climate_months_counts_tropical_nights_per_year_when_minimum_present():
+    days = ["2024-08-01", "2024-08-02", "2025-08-01", "2025-08-02"]
+    daily = {
+        "daily": {
+            "time": days,
+            "temperature_2m_mean": [26, 25, 27, 24],
+            "temperature_2m_min": [21.5, 19.9, 20.0, None],
+            "precipitation_sum": [0, 0, 0, 0],
+            "sunshine_duration": [40000] * 4,
+            "daylight_duration": [50000] * 4,
+        }
+    }
+
+    (aug,) = pe.climate_months(daily, years=2)
+
+    assert aug["tropical_nights"] == 1.0  # 21.5 и 20.0 — душные, 19.9 нет, пропуск не считается; 2 ночи / 2 года

@@ -1,0 +1,13 @@
+name: bcn_premises
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=cens-locals-planta-baixa-act-economica
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN («Cens de locals en planta baixa destinats a activitat econòmica»)
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное (CSV ~25 МБ) и не повторяет запросы
+update_frequency: раз в 1–2 года (перепись 2024)
+source_version: metadata_modified пакета
+notes: >-
+  Перепись 68 тыс. помещений первых этажей с видом деятельности и флагами SN_Obert24h (открыто 24 часа) и SN_Oci_Nocturn
+  (ночной досуг). Этап city_extra берёт действующие точки с флагом 24 ч или ночного досуга (плюс бары с музыкой,
+  дискотеки, пабы по виду деятельности) → city_points dataset=premise (props open24h, nightlife, activity). Читают
+  open_24h_nearby и nightlife_nearby. Официальный второй источник к OSM, где часы работы есть у малой доли заведений.

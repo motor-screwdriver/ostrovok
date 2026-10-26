@@ -1,0 +1,33 @@
+code: pedestrian_accidents
+title_ru: ДТП с пешеходами рядом
+description_ru: >-
+  Сколько ДТП с пострадавшими пешеходами Гвардия Урбана зарегистрировала в 150 м от отеля за 2023–2025 годы (открытые
+  данные Ajuntament de Barcelona). Ориентир безопасности прогулок с детьми: меньше — спокойнее. Сырые данные полиции,
+  без поправки на поток людей.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: integer
+  tolerance: 1
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      radius_m: {type: number}
+tool_hints:
+- tool: geo.count_within
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:accident
+      tags: {pedestrian: 'yes'}
+    radius_m: 150
+  value_path: result.count
+  details_paths: {radius_m: result.radius_m}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [безопасно для пешеходов, безопасные улицы, безопасно гулять с детьми, мало аварий, мало дтп, без аварий]
+  default_op: lte
+  default_value: 2

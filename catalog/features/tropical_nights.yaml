@@ -1,0 +1,30 @@
+code: tropical_nights
+title_ru: Душные ночи в августе
+description_ru: >-
+  Сколько ночей в августе в среднем минимум температуры не опускается ниже 20 °C («тропическая ночь») по архиву
+  Open-Meteo (ERA5, последние 10 лет). Признак района. В details — то же по месяцам с января. Много душных ночей — без
+  кондиционера спать тяжело.
+group: environment
+level: area
+ttl_days: 365
+value_schema:
+  type: number
+  unit: ночей
+  tolerance: 2
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      by_month: {type: array, items: {type: number}, description: душных ночей по месяцам с января}
+tool_hints:
+- tool: env.climate_monthly
+  args: {unit_id: '{unit_id}'}
+  value_path: result.months.7.tropical_nights
+  details_paths:
+    by_month: result.months.*.tropical_nights
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [душные ночи, жаркие ночи, жарко ночью, тропические ночи, прохладные ночи, не душно ночью]
+  default_op: lte
+  default_value: 15

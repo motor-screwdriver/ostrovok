@@ -1,0 +1,12 @@
+name: ookla_speedtest
+url: https://github.com/teamookla/ookla-open-data
+license: CC BY-NC-SA 4.0 (Speedtest by Ookla Global Fixed and Mobile Network Performance Maps)
+attribution: Speedtest® by Ookla® Global Fixed and Mobile Network Performance Map Tiles
+key_required: false
+limits: публичный S3 (AWS Open Data) по HTTPS; DuckDB читает parquet диапазонами, без скачивания всего файла
+update_frequency: ежеквартально
+source_version: квартал (OOKLA_QUARTER в stage_city_extra, сейчас 2026Q3)
+notes: >-
+  Тайлы ~600 м (zoom 16) со средней скоростью скачивания/отдачи и задержкой по тестам Speedtest за квартал, мобильная и
+  домашняя сеть. В bbox Барселоны ~750 тайлов на тип → city_points dataset=ookla_mobile | ookla_fixed. Читают
+  mobile_internet_speed, home_internet_speed. Лицензия некоммерческая: для продукта нужен договор с Ookla.

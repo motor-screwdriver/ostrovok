@@ -14,6 +14,8 @@ source_reliability:
   xvpca: 0.95             # сеть мониторинга воздуха Каталонии
   tourism_registry: 0.95  # реестр туризма Generalitat
   eea_bathing: 0.9
+  generalitat_beaches: 0.9  # ежедневные сводки спасателей по пляжам (флаг, медузы), Generalitat
+  ookla: 0.7              # краудсорсинговые замеры Speedtest по тайлам ~600 м: район, а не сам отель
   open_data_bcn: 0.9
   bicing_gbfs: 0.9
   dsm_view: 0.85          # видимость по DSM (Copernicus/ICGC + здания)
@@ -31,6 +33,10 @@ source_reliability:
   openaq: 0.8
   wikidata: 0.8
   osm: 0.75
+  # Оценка шума по OSM (noise.noise_proxy): по 837 фасадам с официальной картой корреляция 0.31, совпадение
+  # «тихо/шумно» 57% — хуже константы «шумно» (62%). 0.5 × geo_compute 0.9 = 0.45: ниже порога конфликта (0.5),
+  # с картой не спорит, но выше known (0.4) — работает там, где карты нет.
+  osm_noise_proxy: 0.5
   overture: 0.65
   hotel_website: 0.6       # legacy; новые text.extract без доказательства идут в *_keywords
   hotel_website_quote: 0.85  # точная цитата + официальный URL + проверка смысла и условий; 0.85 × 0.7 = 0.595

@@ -77,7 +77,7 @@ def _hut(s: Settings) -> Iterable[tuple[str, list[city.Row], str]]:
     yield "hut", list(city.hut(path.read_text(encoding="utf-8-sig"))), bcn.version_of(pkg)
 
 
-def _store(conn: Any, name: str, found: list[city.Row], version: str) -> None:
+def store_layer(conn: Any, name: str, found: list[city.Row], version: str) -> None:
     rows = list({r[1]: r for r in found}.values())  # id уникален в датасете: дубли — повторы строк источника
     n = db.replace_rows(conn, "city_points", COLUMNS, rows, "dataset = %s", (name,))
     db.set_source_version(conn, f"city_{name}", version, {"rows": n})
@@ -88,11 +88,11 @@ def _store(conn: Any, name: str, found: list[city.Row], version: str) -> None:
 def layers(s: Settings) -> None:
     with db.connect(s.database_url) as conn:
         for name, found, version in _datasets(s):
-            _store(conn, name, found, version)
+            store_layer(conn, name, found, version)
 
 
 def hut(s: Settings) -> None:
     """Только слой city:hut (аддитивно, без перезаливки остальных городских слоёв)."""
     with db.connect(s.database_url) as conn:
         for name, found, version in _hut(s):
-            _store(conn, name, found, version)
+            store_layer(conn, name, found, version)

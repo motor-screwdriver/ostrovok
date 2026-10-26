@@ -1,0 +1,39 @@
+code: mobile_internet_speed
+title_ru: Мобильный интернет вокруг
+description_ru: >-
+  Средняя скорость скачивания мобильного интернета вокруг отеля, Мбит/с, по замерам Speedtest by Ookla за квартал (тайл
+  около 600 м). Это район, а не номер: ориентир для звонков и работы с телефона. В details — отдача, задержка, число тестов.
+group: connectivity
+level: hotel
+ttl_days: 120
+value_schema:
+  type: number
+  unit: Мбит/с
+  tolerance: 20
+  higher_is_better: true
+  details_schema:
+    type: object
+    properties:
+      up_mbps: {type: number}
+      latency_ms: {type: number}
+      tests: {type: integer}
+      quarter: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:ookla_mobile
+    radius_m: 700
+  value_path: result.tags.down_mbps
+  details_paths:
+    up_mbps: result.tags.up_mbps
+    latency_ms: result.tags.latency_ms
+    tests: result.tags.tests
+    quarter: result.tags.quarter
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [мобильный интернет, быстрый мобильный интернет, хорошая связь, ловит сеть, связь, 4g, 5g]
+  default_op: gte
+  default_value: 50
