@@ -57,6 +57,18 @@ async def test_fanout_keeps_unit_scope_and_caps_legacy_unscoped_jobs(engine, clo
     assert await count(engine, t.jobs) <= 21
 
 
+async def test_seed_fanout_covers_all_units_of_catalog_feature(engine, clock):
+    await put_specs(engine, "breakfast")
+    for i in range(23):
+        await put_hotel(engine, f"Hotel {i}")
+    app = make_app(engine, FakeMcp(), clock)
+    payload = {"feature_code": "breakfast", "all_units": True}  # так ставит seed_all: признак каталога — для всех
+
+    seeded = await handle_fan_out(app.ctx, Job(1, "fan_out", payload, "seed"))
+
+    assert seeded["units"] == 23 and seeded["collect_jobs"] == 23
+
+
 async def test_new_feature_only_collects_relevant_hotels_and_reuses_scope(engine, clock):
     first, _ = await put_hotel(engine)
     await put_hotel(engine, "Other hotel")
