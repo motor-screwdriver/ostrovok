@@ -9,6 +9,7 @@ from odin_data.bootstrap import Settings
 from odin_data.interface import (
     stage_buildings,
     stage_city,
+    stage_city_extra,
     stage_dsm,
     stage_dump,
     stage_eval,
@@ -16,6 +17,7 @@ from odin_data.interface import (
     stage_hotels,
     stage_labels,
     stage_media,
+    stage_media_extra,
     stage_noise,
     stage_overture,
     stage_quality,
@@ -40,10 +42,13 @@ STAGES: dict[str, Callable[[Settings], None]] = {
     "labels": stage_labels.labels,
     "city": stage_city.layers,
     "hut": stage_city.hut,
+    "city_extra": stage_city_extra.layers,
     "registry": stage_quality.registry,
     "flags": stage_quality.flags,
     "describe": stage_quality.descriptions,
+    "websites": stage_quality.websites,
     "media": stage_media.media,
+    "media_extra": stage_media_extra.media_extra,
     "overture": stage_overture.places,
 }
 # load: БД с нуля до юнитов и слоёв; all: плюс растры, фото, разметка и тайлы. После all — засев агентов

@@ -13,3 +13,4 @@
 | `OPENCELLID_API_KEY` | opencellid.org → регистрация | вышки 4G/5G, признак `mobile_coverage` | признак честно `unknown` |
 | `MAPILLARY_CLIENT_TOKEN` | mapillary.com/dashboard/developers | уличные панорамы в карточке | фото Wikimedia Commons |
 | `OPENCHARGEMAP_API_KEY` | openchargemap.org → My profile → API keys | второй источник зарядок | только OSM |
+| `FLICKR_API_KEY` | flickr.com/services/apps/create → Apply for a non-commercial key | фото отелей под CC с геометкой рядом (этап `media_extra`, до 6 на отель) | фото с сайта отеля + Openverse + Commons |

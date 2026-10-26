@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
+from odin_api.application.errors import NotFound
 from odin_api.interface.container import Container
 from odin_api.interface.schemas import FactReview, HotelAskRequest, HotelierAnswer, NewFeatureRequest, SearchRequest
 
@@ -52,6 +53,15 @@ async def refresh_search(query_id: UUID, c: C) -> dict[str, Any]:
 @router.post("/api/v1/search/reels", tags=["search"], operation_id="searchReels")
 async def search_reels(body: SearchRequest, c: C) -> dict[str, Any]:
     return await c.search.reels(body.query, body.limit, body.create_missing_features, body.date_from, body.date_to)
+
+
+@router.get("/media/site", include_in_schema=False)
+async def site_photo(c: C, u: Annotated[str, Query(min_length=8, max_length=2048)]) -> Response:
+    """Фото с сайта отеля (без CORS у источника) — только адреса из hotel_media; nginx кэширует ответ."""
+    if c.media is None:
+        raise NotFound("Фото не найдено", {})
+    content, kind = await c.media.site_photo(u)
+    return Response(content, media_type=kind, headers={"Cache-Control": "public, max-age=604800"})
 
 
 @router.get("/api/v1/locations", tags=["search"], operation_id="listLocations")

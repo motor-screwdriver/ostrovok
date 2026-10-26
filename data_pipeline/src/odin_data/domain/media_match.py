@@ -26,7 +26,7 @@ class Photo:
     lon: float | None = None
     categories: tuple[str, ...] = ()
     description: str = ""
-    via: str = "geo"  # geo | search | category | wikidata
+    via: str = "geo"  # geo | search | category | wikidata | website | openverse | flickr
     extra: dict[str, str] = field(default_factory=dict, compare=False)
 
 
@@ -65,8 +65,24 @@ def _local(photo: Photo, lat: float, lon: float) -> bool:
     return "barcelona" in f"{photo.title} {' '.join(photo.categories)}".lower()
 
 
+def _text_only(photo: Photo, need: set[str]) -> float:
+    """Без геометки (Openverse): все слова имени, «hotel» и Barcelona в заголовке или тегах."""
+    text = f"{photo.title} {' '.join(photo.categories)}"
+    if not need or _ratio(need, text) < 1 or "barcelona" not in text.lower():
+        return 0.0
+    return 1.5 if HOTEL_RE.search(text) else 0.0
+
+
 def score(photo: Photo, hotel: str, lat: float, lon: float) -> float:
     """0 — не подходит. Чем больше, тем увереннее, что на фото именно этот отель."""
+    if photo.via == "website":  # официальный сайт этого отеля (главную сайта сети этап не читает)
+        return 3.0
+    if photo.via == "openverse":
+        return _text_only(photo, name_tokens(hotel))
+    return _commons_score(photo, hotel, lat, lon)
+
+
+def _commons_score(photo: Photo, hotel: str, lat: float, lon: float) -> float:
     need = name_tokens(hotel)
     named = _named_category(need, photo.categories)
     if (

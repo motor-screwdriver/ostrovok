@@ -5,7 +5,7 @@ from typing import Any
 from odin_common.clock import SystemClock
 from odin_common.db.tables import feature_values as fv
 from odin_common.db.tables import features, hotel_media, hotel_source_links, hotelier_questions, observations, units
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from odin_api.domain.labels import unit_label
@@ -108,8 +108,15 @@ def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], 
     }
 
 
+#: Порядок фото: сайт отеля (точно этот отель), Commons, затем Flickr/Openverse; внутри источника — по url (стабильно).
+MEDIA_ORDER = (
+    case((hotel_media.c.source == "hotel_website", 0), (hotel_media.c.source == "wikimedia_commons", 1), else_=2),
+    hotel_media.c.url,
+)
+
+
 def media_view(m: Any) -> Json:
-    return {"url": media_url(m.url), "thumb_url": media_url(m.thumb_url), "source": m.source,
+    return {"url": media_url(m.url, m.source), "thumb_url": media_url(m.thumb_url, m.source), "source": m.source,
             "license": m.license, "author": m.author, "title": m.title}  # fmt: skip
 
 
@@ -118,7 +125,7 @@ async def media_and_sources(conn: AsyncConnection, hotel_id: str) -> tuple[list[
     media = [
         media_view(m)
         for m in (
-            await conn.execute(select(hotel_media).where(hotel_media.c.hotel_id == hid).order_by(hotel_media.c.url))
+            await conn.execute(select(hotel_media).where(hotel_media.c.hotel_id == hid).order_by(*MEDIA_ORDER))
         ).all()
     ]
     links = hotel_source_links

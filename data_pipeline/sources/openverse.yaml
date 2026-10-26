@@ -1,0 +1,11 @@
+name: openverse
+url: https://api.openverse.org/v1/images/
+license: по каждому файлу (CC BY / BY-SA / BY-NC… / CC0 / PDM), хранится в hotel_media.license
+attribution: автор файла (hotel_media.author), каталог Openverse (WordPress Foundation)
+key_required: false
+limits: анонимно ~20 запросов в минуту; этап делает паузу 3,5 с между запросами и повторяет 429/5xx
+update_frequency: постоянно
+source_version: дата выгрузки (source_versions.hotel_media_extra)
+notes: >-
+  Поиск фото по имени отеля + hotel + barcelona (в основном Flickr). Геометки нет: фото берётся, только если все слова имени
+  отеля, «hotel» и Barcelona есть в заголовке или тегах. Этап media_extra, до 5 фото на отель.
