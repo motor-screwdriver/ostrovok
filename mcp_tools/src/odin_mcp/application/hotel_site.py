@@ -41,12 +41,19 @@ def target(website: str | None, path: str | None) -> tuple[str, str]:
     return home, home + tail
 
 
+def _root_page(url: str) -> bool:
+    parts = [p for p in urlsplit(url if "://" in url else "https://" + url).path.lower().split("/") if p]
+    return not parts or (len(parts) == 1 and parts[0] in LANG_PATHS)
+
+
 def chain_homepage(website: str | None, shared: int) -> bool:
     """Главная сайта, общего у нескольких отелей (cataloniahotels.com/, nh-hotels.com/es): факты там про всю сеть."""
-    if not website or shared < 2:
-        return False
-    parts = [p for p in urlsplit(website if "://" in website else "https://" + website).path.lower().split("/") if p]
-    return not parts or (len(parts) == 1 and parts[0] in LANG_PATHS)
+    return bool(website) and shared >= 2 and _root_page(website or "")
+
+
+def redirected_home(requested: str, final: str) -> bool:
+    """Страница отеля (старый адрес сети) редиректит на главную сайта: это уже не текст про этот отель."""
+    return not _root_page(requested) and _root_page(final)
 
 
 async def load_page(d: Deps, website: str | None, path: str | None = None, shared: int = 1) -> HotelPage:
@@ -64,5 +71,7 @@ async def load_page(d: Deps, website: str | None, path: str | None = None, share
     page = await d.sources.get_text("hotel_site", url, ttl_s=PAGE_TTL_S)
     html = str(page.data["text"])
     final_url = str(page.data.get("url") or url)
+    if redirected_home(url, final_url):
+        raise ToolFailure("not_found", "страница отеля перенаправляет на главную сайта, текста про отель нет")
     verified = bool(page.data.get("url")) and same_website(final_url, website or "")
     return HotelPage(final_url, html_to_text(html), True, site_links(html, final_url), url, verified)
