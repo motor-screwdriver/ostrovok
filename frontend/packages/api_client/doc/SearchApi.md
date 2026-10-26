@@ -62,7 +62,7 @@ No authorization required
 import 'package:odin_api/api.dart';
 
 final api = OdinApi().getSearchApi();
-final String queryId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final String queryId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
 
 try {
     final response = api.refreshSearch(queryId);
@@ -76,7 +76,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **queryId** | **String**|  |
+ **queryId** | **String**|  | 
 
 ### Return type
 

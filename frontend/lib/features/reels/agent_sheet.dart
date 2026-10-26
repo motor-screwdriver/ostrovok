@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/hotel/hotel_providers.dart';
 import 'package:odin_app/features/reels/agent_facts.dart';
-import 'package:odin_app/features/search/result_card.dart' show firstSentence;
 import 'package:odin_app/widgets/status_mark.dart';
 
 /// Окно «агента по отелю»: мини-чат, где на вопрос отвечает агент, зная контекст —

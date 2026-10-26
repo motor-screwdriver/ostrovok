@@ -40,8 +40,10 @@ def _conflict(raw: Any, question_id: str | None) -> Json | None:
     return {"values": values, "question_id": question_id} if len(values) >= 2 else None
 
 
-async def feature_views(conn: AsyncConnection, hotel_ids: list[str]) -> list[Json]:
-    """Все значения признаков отелей по всем юнитам; у каждого свой `hotel_id` (служебный ключ)."""
+async def feature_views(conn: AsyncConnection, hotel_ids: list[str], codes: list[str] | None = None) -> list[Json]:
+    """Все значения признаков отелей по всем юнитам; у каждого свой `hotel_id` (служебный ключ).
+
+    `codes` — ограничить список признаков (например, частями сценария в поиске)."""
     stmt = (
         select(
             fv,
@@ -56,6 +58,8 @@ async def feature_views(conn: AsyncConnection, hotel_ids: list[str]) -> list[Jso
         .join(features, features.c.code == fv.c.feature_code)
         .where(units.c.hotel_id.in_(uuids(hotel_ids)))
     )
+    if codes is not None:
+        stmt = stmt.where(features.c.code.in_(codes))
     rows = (await conn.execute(stmt)).all()
     obs_ids = sorted({i for r in rows for i in r.observation_ids})
     obs = {}

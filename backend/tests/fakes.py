@@ -62,6 +62,7 @@ class FakeHotelierStore:
         self.answer_result: Any = {"id": "q", "status": "parsing"}
         self.reviews: list[dict[str, Any]] = []
         self.exists = True
+        self.searched: list[dict[str, Any]] = []
 
     async def hotels(self) -> list[dict[str, Any]]:
         return []
@@ -84,3 +85,6 @@ class FakeHotelierStore:
     async def enqueue_review(self, payload: dict[str, Any]) -> int:
         self.reviews.append(payload)
         return 42
+
+    async def searched_queries(self, hotel_id: str, days: int, limit: int) -> list[dict[str, Any]]:
+        return self.searched

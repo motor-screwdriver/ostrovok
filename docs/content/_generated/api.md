@@ -21,4 +21,5 @@
 | `GET` | `/api/v1/hotelier/questions/{question_id}` | getQuestion | 200, 404, 422 |
 | `POST` | `/api/v1/hotelier/questions/{question_id}/answer` | answerQuestion | 202, 404, 409, 422 |
 | `GET` | `/api/v1/hotelier/{hotel_id}/facts` | Что система знает об отеле | 200, 404, 422 |
+| `GET` | `/api/v1/hotelier/{hotel_id}/passport` | Паспорт отельера — готовность данных и упущенные запросы гостей | 200, 404, 422 |
 | `POST` | `/api/v1/hotelier/{hotel_id}/facts/{feature_code}` | Отельер подтверждает или исправляет значение (становится наблюдением hotelier) | 202, 404, 409, 422 |

@@ -72,6 +72,7 @@ Class | Method | HTTP request | Description
 [*CatalogApi*](doc/CatalogApi.md) | [**getFeatureRequest**](doc/CatalogApi.md#getfeaturerequest) | **GET** /api/v1/catalog/requests/{request_id} | Прогресс создания и расчёта нового признака
 [*CatalogApi*](doc/CatalogApi.md) | [**listFeatures**](doc/CatalogApi.md#listfeatures) | **GET** /api/v1/catalog/features | 
 [*HotelierApi*](doc/HotelierApi.md) | [**answerQuestion**](doc/HotelierApi.md#answerquestion) | **POST** /api/v1/hotelier/questions/{question_id}/answer | 
+[*HotelierApi*](doc/HotelierApi.md) | [**getPassport**](doc/HotelierApi.md#getpassport) | **GET** /api/v1/hotelier/{hotel_id}/passport | Паспорт отельера — готовность данных и упущенные запросы гостей
 [*HotelierApi*](doc/HotelierApi.md) | [**getQuestion**](doc/HotelierApi.md#getquestion) | **GET** /api/v1/hotelier/questions/{question_id} | 
 [*HotelierApi*](doc/HotelierApi.md) | [**listFacts**](doc/HotelierApi.md#listfacts) | **GET** /api/v1/hotelier/{hotel_id}/facts | Что система знает об отеле
 [*HotelierApi*](doc/HotelierApi.md) | [**listHotelierHotels**](doc/HotelierApi.md#listhotelierhotels) | **GET** /api/v1/hotelier/hotels | Отели для выбора в демо-кабинете (с числом открытых вопросов)
@@ -92,6 +93,7 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Accepted](doc/Accepted.md)
+ - [AttentionWarning](doc/AttentionWarning.md)
  - [CompareResponse](doc/CompareResponse.md)
  - [CompareRow](doc/CompareRow.md)
  - [CompareRowCellsInner](doc/CompareRowCellsInner.md)
@@ -122,9 +124,12 @@ Class | Method | HTTP request | Description
  - [HotelSummary](doc/HotelSummary.md)
  - [HotelierAnswer](doc/HotelierAnswer.md)
  - [HotelierHotel](doc/HotelierHotel.md)
+ - [HotelierPassport](doc/HotelierPassport.md)
+ - [HotelierPassportReadiness](doc/HotelierPassportReadiness.md)
  - [HotelierQuestion](doc/HotelierQuestion.md)
  - [Location](doc/Location.md)
  - [Media](doc/Media.md)
+ - [MissedQuery](doc/MissedQuery.md)
  - [ModelEvidence](doc/ModelEvidence.md)
  - [NewFeatureAccepted](doc/NewFeatureAccepted.md)
  - [NewFeatureRequest](doc/NewFeatureRequest.md)
@@ -133,6 +138,7 @@ Class | Method | HTTP request | Description
  - [PendingFeature](doc/PendingFeature.md)
  - [Reel](doc/Reel.md)
  - [ReelsResponse](doc/ReelsResponse.md)
+ - [ScenarioPart](doc/ScenarioPart.md)
  - [SearchRequest](doc/SearchRequest.md)
  - [SearchResponse](doc/SearchResponse.md)
  - [SearchResult](doc/SearchResult.md)

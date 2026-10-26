@@ -14,6 +14,12 @@
         "op": "eq",
         "value": true,
         "source_text": "с видом на закат"
+      },
+      {
+        "feature_code": "family_quiet",
+        "op": "eq",
+        "value": true,
+        "source_text": "семейный отдых"
       }
     ],
     "nice": [
@@ -192,6 +198,43 @@
           "unit_label": null,
           "observation_ids": [
             "2ad3a4b2-836c-55cb-963d-13dc8cfe5b54"
+          ]
+        },
+        {
+          "feature_code": "family_quiet",
+          "title": "Спокойно с детьми",
+          "status": "match",
+          "required": true,
+          "value": true,
+          "confidence": 0.9,
+          "unit_id": null,
+          "unit_label": null,
+          "observation_ids": [],
+          "parts": [
+            {
+              "feature_code": "quiet_side",
+              "title": "Тихая сторона",
+              "status": "known",
+              "value": true,
+              "confidence": 0.9,
+              "unit_label": "западный фасад"
+            },
+            {
+              "feature_code": "kids_playground",
+              "title": "Детская площадка рядом",
+              "status": "known",
+              "value": 150,
+              "confidence": 0.8,
+              "unit_label": null
+            },
+            {
+              "feature_code": "pediatric_hospital",
+              "title": "Детская больница рядом",
+              "status": "unknown",
+              "value": null,
+              "confidence": 0.0,
+              "unit_label": null
+            }
           ]
         }
       ],

@@ -9,6 +9,7 @@ const sidebars = {
     },
     'agents',
     'features',
+    'product',
     'sources',
     'trust',
     'quality',

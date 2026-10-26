@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
 import 'package:odin_app/features/search/card_pills.dart';
-import 'package:odin_app/features/search/result_card.dart' show firstSentence;
 
 /// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
 /// совпавшие признаки, объяснение), справа панель действий: лайк, агент, шеринг.

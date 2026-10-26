@@ -222,6 +222,13 @@
             "type": "string",
             "format": "uuid"
           }
+        },
+        "parts": {
+          "type": "array",
+          "description": "Части составного признака-сценария с лучшими юнитами этого отеля",
+          "items": {
+            "$ref": "#/$defs/ScenarioPart"
+          }
         }
       }
     },
@@ -377,6 +384,47 @@
     },
     "Scalar": {
       "description": "Скаляр значения признака (bool | number | string) или null"
+    },
+    "ScenarioPart": {
+      "type": "object",
+      "required": [
+        "feature_code",
+        "title",
+        "status",
+        "confidence"
+      ],
+      "properties": {
+        "feature_code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "stale",
+            "conflict",
+            "unknown"
+          ],
+          "description": "состояние значения части"
+        },
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     },
     "SearchResult": {
       "type": "object",

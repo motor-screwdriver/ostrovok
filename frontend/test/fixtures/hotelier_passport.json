@@ -1,0 +1,19 @@
+{
+  "readiness": {"known": 5, "total": 9},
+  "missed_queries": [
+    {
+      "feature_code": "pediatric_hospital",
+      "title": "Детская больница рядом",
+      "times_asked": 3,
+      "last_query": "отель рядом с детской больницей",
+      "last_at": "2026-10-20T09:15:00Z"
+    },
+    {
+      "feature_code": "air_quality",
+      "title": "Качество воздуха",
+      "times_asked": 1,
+      "last_query": "чистый воздух у моря",
+      "last_at": "2026-10-19T18:40:00Z"
+    }
+  ]
+}

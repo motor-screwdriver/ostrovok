@@ -4,9 +4,14 @@ from odin_api.application.ports import Json
 from odin_api.domain.models import CatalogEntry, Match
 
 
-def match_view(m: Match, entries: dict[str, CatalogEntry], research: Json) -> Json:
+def match_view(
+    m: Match,
+    entries: dict[str, CatalogEntry],
+    research: Json,
+    parts: list[Json] | None = None,
+) -> Json:
     entry = entries.get(m.feature_code)
-    return {
+    view: Json = {
         "feature_code": m.feature_code,
         "title": entry.title if entry else m.feature_code,
         "status": m.status,
@@ -23,6 +28,9 @@ def match_view(m: Match, entries: dict[str, CatalogEntry], research: Json) -> Js
         "unit_label": m.unit_label,
         "observation_ids": list(m.observation_ids),
     }
+    if entry and entry.composite_of:
+        view["parts"] = parts or []
+    return view
 
 
 def _research_status(match: Match, research: Json) -> str:

@@ -5,12 +5,14 @@ import time
 import structlog
 from odin_common.feature_policy import search_request_decision
 
+from odin_api.application.attention_warnings import attention_codes, attention_warnings
 from odin_api.application.catalog import CatalogService
 from odin_api.application.errors import NotFound
 from odin_api.application.explanation import Explainer
 from odin_api.application.metrics import SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
+from odin_api.application.scenario_parts import part_codes, scenario_index
 from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, explain_results
 from odin_api.application.search_views import result_views
 from odin_api.domain.entries import to_entry
@@ -226,7 +228,18 @@ class SearchService:
             refresh=refresh,
             timeout_s=EXPLAIN_TIMEOUT_S,
         )
-        return result_views(ranked, summaries, entries, states, explanations)
+        codes = part_codes(ranked, entries)
+        wanted = sorted(set(codes) | set(attention_codes(entries)))
+        views = await self.hotels.feature_views([r.hotel_id for r in ranked], codes=wanted) if wanted else []
+        return result_views(
+            ranked,
+            summaries,
+            entries,
+            states,
+            explanations,
+            parts=scenario_index(views, ranked, entries),
+            attention=attention_warnings(views, ranked, entries),
+        )
 
 
 def _observe(parsed: ParsedQuery, elapsed: float) -> None:

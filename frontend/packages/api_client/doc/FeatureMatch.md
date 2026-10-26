@@ -19,6 +19,7 @@ Name | Type | Description | Notes
 **unitId** | **String** |  | [optional] 
 **unitLabel** | **String** | Например: западный фасад, с 5-го этажа | [optional] 
 **observationIds** | **BuiltList&lt;String&gt;** |  | 
+**parts** | [**BuiltList&lt;ScenarioPart&gt;**](ScenarioPart.md) | Части составного признака-сценария с лучшими юнитами этого отеля | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -10,6 +10,7 @@ All URIs are relative to *http://localhost:8000*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**answerQuestion**](HotelierApi.md#answerquestion) | **POST** /api/v1/hotelier/questions/{question_id}/answer | 
+[**getPassport**](HotelierApi.md#getpassport) | **GET** /api/v1/hotelier/{hotel_id}/passport | Паспорт отельера — готовность данных и упущенные запросы гостей
 [**getQuestion**](HotelierApi.md#getquestion) | **GET** /api/v1/hotelier/questions/{question_id} | 
 [**listFacts**](HotelierApi.md#listfacts) | **GET** /api/v1/hotelier/{hotel_id}/facts | Что система знает об отеле
 [**listHotelierHotels**](HotelierApi.md#listhotelierhotels) | **GET** /api/v1/hotelier/hotels | Отели для выбора в демо-кабинете (с числом открытых вопросов)
@@ -56,6 +57,47 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getPassport**
+> HotelierPassport getPassport(hotelId)
+
+Паспорт отельера — готовность данных и упущенные запросы гостей
+
+### Example
+```dart
+import 'package:odin_api/api.dart';
+
+final api = OdinApi().getHotelierApi();
+final String hotelId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+
+try {
+    final response = api.getPassport(hotelId);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling HotelierApi->getPassport: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **hotelId** | **String**|  | 
+
+### Return type
+
+[**HotelierPassport**](HotelierPassport.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

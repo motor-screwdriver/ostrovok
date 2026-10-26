@@ -69,6 +69,9 @@ class CatalogEntry:
     negation_op: Op | None = None
     detail_keys: tuple[str, ...] = ()
     description: str = ""
+    group: str = ""
+    composite_of: tuple[str, ...] = ()
+    attention: bool = False  # возможный дискомфорт: предупреждаем в выдаче, даже если не спрашивали
 
 
 @dataclass(frozen=True)

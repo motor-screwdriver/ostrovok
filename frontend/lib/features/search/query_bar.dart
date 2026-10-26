@@ -16,7 +16,9 @@ class QueryBar extends ConsumerStatefulWidget {
 }
 
 class _QueryBarState extends ConsumerState<QueryBar> {
-  late final _controller = TextEditingController(text: ref.read(queryDisplayProvider) ?? ref.read(queryProvider));
+  late final _controller = TextEditingController(
+    text: ref.read(queryDisplayProvider) ?? ref.read(queryProvider),
+  );
 
   @override
   void dispose() {

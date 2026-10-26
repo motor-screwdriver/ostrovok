@@ -45,7 +45,14 @@ class _EvidenceViewState extends State<EvidenceView> {
     final o = widget.observation;
     final ev = o.evidence.isMap ? o.evidence.asMap.cast<String, Object?>() : <String, Object?>{};
     final quote = ev['quote'];
-    final params = ev['params'];
+    // инструменты пишут параметры плоско в корень evidence; старые записи — вложенно в params
+    final params = {
+      for (final e in ev.entries)
+        if (!const {'url', 'quote', 'verification', 'params', 'route_geometry'}.contains(e.key))
+          e.key: e.value,
+      if (ev['params'] is Map)
+        for (final e in (ev['params']! as Map).entries) e.key.toString(): e.value,
+    };
     return Semantics(
       container: true,
       label: 'Доказательство: ${sourceLabel(o.source_)}, ${methodLabel(o.method.name)}',
@@ -60,7 +67,7 @@ class _EvidenceViewState extends State<EvidenceView> {
               Text('«$quote»', style: Theme.of(context).textTheme.bodyMedium),
             ],
             if (ev['verification'] is Map) ClaimVerificationView(proof: ev['verification']! as Map),
-            if (params is Map && params.isNotEmpty) ..._paramsBlock(params),
+            if (params.isNotEmpty) ..._paramsBlock(params),
           ],
         ),
       ),

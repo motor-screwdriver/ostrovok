@@ -66,5 +66,11 @@ void main() {
       // TODO
     });
 
+    // Части составного признака-сценария с лучшими юнитами этого отеля
+    // BuiltList<ScenarioPart> parts
+    test('to test the property `parts`', () async {
+      // TODO
+    });
+
   });
 }

@@ -94,6 +94,7 @@ class FeatureSpec(_Strict):
     ask_hotelier: AskHotelier | None = None
     composite_of: list[str] = Field(default_factory=list)
     query: QueryHints = Field(default_factory=QueryHints)
+    attention: bool = Field(False, description="Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали")
     status: Literal["stable", "experimental"] = "stable"
     created_by: Literal["seed", "agent", "human"] = "seed"
     version: int = Field(1, ge=1)

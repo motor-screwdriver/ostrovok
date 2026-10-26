@@ -364,6 +364,12 @@
     "query": {
       "$ref": "#/$defs/QueryHints"
     },
+    "attention": {
+      "default": false,
+      "description": "Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали",
+      "title": "Attention",
+      "type": "boolean"
+    },
     "status": {
       "default": "stable",
       "enum": [

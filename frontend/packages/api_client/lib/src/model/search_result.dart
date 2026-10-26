@@ -6,6 +6,7 @@
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:odin_api/src/model/explanation.dart';
+import 'package:odin_api/src/model/attention_warning.dart';
 import 'package:odin_api/src/model/feature_match.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,10 +18,11 @@ part 'search_result.g.dart';
 /// Properties:
 /// * [hotel] 
 /// * [score] 
-/// * [matchedCount]
-/// * [totalConditions]
-/// * [independentlyVerifiedCount]
+/// * [matchedCount] 
+/// * [totalConditions] 
+/// * [independentlyVerifiedCount] 
 /// * [matches] 
+/// * [attention] - Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке
 /// * [explanation] 
 @BuiltValue()
 abstract class SearchResult implements Built<SearchResult, SearchResultBuilder> {
@@ -41,6 +43,10 @@ abstract class SearchResult implements Built<SearchResult, SearchResultBuilder> 
 
   @BuiltValueField(wireName: r'matches')
   BuiltList<FeatureMatch> get matches;
+
+  /// Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке
+  @BuiltValueField(wireName: r'attention')
+  BuiltList<AttentionWarning>? get attention;
 
   @BuiltValueField(wireName: r'explanation')
   Explanation get explanation;
@@ -104,6 +110,13 @@ class _$SearchResultSerializer implements PrimitiveSerializer<SearchResult> {
       object.matches,
       specifiedType: const FullType(BuiltList, [FullType(FeatureMatch)]),
     );
+    if (object.attention != null) {
+      yield r'attention';
+      yield serializers.serialize(
+        object.attention,
+        specifiedType: const FullType(BuiltList, [FullType(AttentionWarning)]),
+      );
+    }
     yield r'explanation';
     yield serializers.serialize(
       object.explanation,
@@ -173,6 +186,13 @@ class _$SearchResultSerializer implements PrimitiveSerializer<SearchResult> {
             specifiedType: const FullType(BuiltList, [FullType(FeatureMatch)]),
           ) as BuiltList<FeatureMatch>;
           result.matches.replace(valueDes);
+          break;
+        case r'attention':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(AttentionWarning)]),
+          ) as BuiltList<AttentionWarning>;
+          result.attention.replace(valueDes);
           break;
         case r'explanation':
           final valueDes = serializers.deserialize(

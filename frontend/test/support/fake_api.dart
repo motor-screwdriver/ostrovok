@@ -90,4 +90,5 @@ Map<String, Object> defaultRoutes() => {
   'GET /api/v1/hotelier/hotels': Reply.fixture('hotelier_hotels.json'),
   'GET /api/v1/hotelier/:id/questions': Reply.fixture('hotelier_questions.json'),
   'GET /api/v1/hotelier/:id/facts': Reply.fixture('hotelier_facts.json'),
+  'GET /api/v1/hotelier/:id/passport': Reply.fixture('hotelier_passport.json'),
 };

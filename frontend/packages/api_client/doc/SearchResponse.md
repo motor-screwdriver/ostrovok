@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **query** | **String** |  | 
 **parsed** | [**ParsedQuery**](ParsedQuery.md) |  | 
 **results** | [**BuiltList&lt;SearchResult&gt;**](SearchResult.md) |  | 
-**needsVerification** | [**BuiltList&lt;SearchResult&gt;**](SearchResult.md) | Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа | [optional]
+**needsVerification** | [**BuiltList&lt;SearchResult&gt;**](SearchResult.md) | Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа | [optional] 
 **pendingFeatures** | [**BuiltList&lt;PendingFeature&gt;**](PendingFeature.md) |  | 
 **degraded** | **BuiltList&lt;String&gt;** | Что работало в деградации (llm, mcp:noise, ...) | 
 

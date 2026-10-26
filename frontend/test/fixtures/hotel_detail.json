@@ -78,12 +78,17 @@
           "method": "geo_compute",
           "confidence": 0.82,
           "evidence": {
-            "params": {
-              "sector_deg": 120,
-              "min_share": 0.05,
-              "dsm": "ICGC 0.5 m",
-              "rays": 241
-            }
+            "tool": "view.visibility",
+            "target": "sea",
+            "max_ray_m": 5000.0,
+            "min_share": 0.05,
+            "sector_deg": 60.0,
+            "value_path": "result.visible",
+            "facade_azimuth": 135.0,
+            "floors_assumed": false,
+            "max_distance_m": 2500.0,
+            "facades_checked": 2,
+            "synthetic_facades": false
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -129,11 +134,17 @@
           "method": "geo_compute",
           "confidence": 0.8,
           "evidence": {
-            "params": {
-              "azimuth_jun": 302.4,
-              "azimuth_dec": 238.1,
-              "horizon_clear_deg": 2.1
-            }
+            "tool": "view.sun_events",
+            "event": "sunset",
+            "reference": "astral, 15-е число месяца",
+            "value_path": "result.visible",
+            "facade_azimuth": 270.0,
+            "open_horizon_deg": 2.0,
+            "azimuths": {
+              "6": 302.4,
+              "12": 238.1
+            },
+            "synthetic_facades": false
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -175,12 +186,11 @@
           "method": "official_dataset",
           "confidence": 0.9,
           "evidence": {
-            "record_id": "MES-2022-10027",
-            "url": "https://opendata-ajuntament.barcelona.cat/data/ca/dataset/mapa-estrategic-soroll",
-            "params": {
-              "period": "Ln",
-              "layer": "total"
-            }
+            "tool": "noise.facade_noise",
+            "layer": "total",
+            "period": "ln",
+            "value_path": "result.quiet",
+            "max_distance_m": 30.0
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -224,12 +234,17 @@
           "method": "geo_compute",
           "confidence": 0.82,
           "evidence": {
-            "params": {
-              "sector_deg": 120,
-              "min_share": 0.05,
-              "dsm": "ICGC 0.5 m",
-              "rays": 241
-            }
+            "tool": "view.visibility",
+            "target": "sea",
+            "max_ray_m": 5000.0,
+            "min_share": 0.05,
+            "sector_deg": 60.0,
+            "value_path": "result.visible",
+            "facade_azimuth": 270.0,
+            "floors_assumed": false,
+            "max_distance_m": 2500.0,
+            "facades_checked": 2,
+            "synthetic_facades": false
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -287,11 +302,17 @@
           "method": "geo_compute",
           "confidence": 0.8,
           "evidence": {
-            "params": {
-              "azimuth_jun": 302.4,
-              "azimuth_dec": 238.1,
-              "horizon_clear_deg": 2.1
-            }
+            "tool": "view.sun_events",
+            "event": "sunset",
+            "reference": "astral, 15-е число месяца",
+            "value_path": "result.visible",
+            "facade_azimuth": 270.0,
+            "open_horizon_deg": 2.0,
+            "azimuths": {
+              "6": 302.4,
+              "12": 238.1
+            },
+            "synthetic_facades": false
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -333,12 +354,11 @@
           "method": "official_dataset",
           "confidence": 0.9,
           "evidence": {
-            "record_id": "MES-2022-7622",
-            "url": "https://opendata-ajuntament.barcelona.cat/data/ca/dataset/mapa-estrategic-soroll",
-            "params": {
-              "period": "Ln",
-              "layer": "total"
-            }
+            "tool": "noise.facade_noise",
+            "layer": "total",
+            "period": "ln",
+            "value_path": "result.quiet",
+            "max_distance_m": 30.0
           },
           "observed_at": "2026-10-20T03:12:00Z"
         }
@@ -386,9 +406,40 @@
           "method": "geo_compute",
           "confidence": 0.85,
           "evidence": {
-            "params": {
-              "profile": "foot",
-              "elevation": true
+            "tool": "route.walk_route",
+            "profile": "foot",
+            "value_path": "result.minutes",
+            "graphhopper": "2026-10-24",
+            "stale_cache": false,
+            "candidates_routed": 4,
+            "route_geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  2.1899,
+                  41.3685
+                ],
+                [
+                  2.1912,
+                  41.3674
+                ],
+                [
+                  2.1925,
+                  41.3661
+                ],
+                [
+                  2.1938,
+                  41.3648
+                ],
+                [
+                  2.1951,
+                  41.3636
+                ],
+                [
+                  2.1968,
+                  41.3624
+                ]
+              ]
             }
           },
           "observed_at": "2026-10-20T03:12:00Z"
@@ -528,6 +579,31 @@
           "observed_at": "2026-10-20T03:12:00Z"
         }
       ]
+    },
+    {
+      "unit_id": "4a4f149c-f193-5624-a450-caf314c326fb",
+      "feature_code": "construction_nearby",
+      "value": true,
+      "details": {
+        "distance_m": 60,
+        "name": "Carrer de la Princesa"
+      },
+      "confidence": 0.85,
+      "status": "known",
+      "has_conflict": false,
+      "conflict": null,
+      "observation_ids": [
+        "6cbdf30b-168e-5de9-ade4-d890c066b85b"
+      ],
+      "next_check_at": null,
+      "version": 1,
+      "updated_at": "2026-10-20T10:00:00Z",
+      "title": "Стройка рядом",
+      "group": "noise",
+      "level": "hotel",
+      "value_unit": null,
+      "higher_is_better": null,
+      "unit_label": "отель"
     }
   ],
   "media": [

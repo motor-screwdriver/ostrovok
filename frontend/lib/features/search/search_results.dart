@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/catalog/scenarios.dart';
+import 'package:odin_app/features/search/card_pills.dart';
 import 'package:odin_app/features/search/compare_tray.dart';
 import 'package:odin_app/features/search/example_chips.dart';
 import 'package:odin_app/features/search/pending_banner.dart';
@@ -142,19 +144,25 @@ class _ListState extends ConsumerState<_List> {
     ],
   );
 
+  /// «Не поняли запрос»: примеры и сценарии под рукой, чтобы не оставлять пользователя с пустотой.
+  Widget _notUnderstood() => EmptyView(
+    icon: Icons.help_outline_rounded,
+    title: 'Не поняли запрос',
+    text: 'Назовите вид, тишину, пляж — или выберите готовый сценарий',
+    action: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
+        const SizedBox(height: 12),
+        ScenarioChips(onPick: ref.read(queryProvider.notifier).submit),
+      ],
+    ),
+  );
+
   /// Карточки; если ни одно условие не распознано — «Не поняли запрос» вместо «найденных» отелей.
   List<Widget> _results(SearchResponse r, {required bool hasPending}) {
     if (searchRejected(r)) return const [_rejectedSearch];
-    if (!queryUnderstood(r.parsed) && !hasPending) {
-      return [
-        EmptyView(
-          icon: Icons.help_outline_rounded,
-          title: 'Не поняли запрос',
-          text: 'Назовите вид, тишину, пляж или добавьте своё условие',
-          action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
-        ),
-      ];
-    }
+    if (!queryUnderstood(r.parsed) && !hasPending) return [_notUnderstood()];
     if (r.results.isEmpty && (r.needsVerification?.isEmpty ?? true) && !hasPending) {
       return const [EmptyView(title: 'Ничего не нашлось', text: 'Уберите одно из условий')];
     }
@@ -177,6 +185,7 @@ class _ListState extends ConsumerState<_List> {
           index: i + 1,
           showUnit: r.parsed.unitFilter != null,
           unmappedCount: r.parsed.unmapped.length,
+          contrast: i == 0 ? null : contrastReasons(r.results.first, x),
         ),
         const SizedBox(height: 12),
       ],

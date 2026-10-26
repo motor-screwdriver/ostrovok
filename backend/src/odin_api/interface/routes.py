@@ -142,6 +142,11 @@ async def facts(hotel_id: UUID, c: C) -> list[dict[str, Any]]:
     return await c.hotelier.facts(str(hotel_id))
 
 
+@router.get("/api/v1/hotelier/{hotel_id}/passport", tags=["hotelier"], operation_id="getPassport")
+async def passport(hotel_id: UUID, c: C) -> dict[str, Any]:
+    return await c.hotelier.passport(str(hotel_id))
+
+
 @router.post(
     "/api/v1/hotelier/{hotel_id}/facts/{feature_code}", tags=["hotelier"], operation_id="reviewFact", status_code=202
 )

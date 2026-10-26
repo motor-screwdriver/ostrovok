@@ -174,3 +174,53 @@ class ScoreBox extends StatelessWidget {
     );
   }
 }
+
+/// Чем результат хуже лидера выдачи: условия, где у №1 «совпало», а здесь — нет.
+/// Причины в человекочитаемом виде: «Вид на закат: нет», «Пешком до пляжа: нет данных».
+List<String> contrastReasons(SearchResult leader, SearchResult result) {
+  final lead = {
+    for (final m in distinctMatches(leader.matches))
+      if (MatchStatus.parse(m.status.name) == MatchStatus.match) m.featureCode: m,
+  };
+  return [
+    for (final m in distinctMatches(result.matches))
+      if (lead.containsKey(m.featureCode))
+        switch (MatchStatus.parse(m.status.name)) {
+          MatchStatus.mismatch => '${m.title}: нет',
+          MatchStatus.unknown => '${m.title}: нет данных',
+          MatchStatus.conflict => '${m.title}: источники расходятся',
+          MatchStatus.match => '',
+        },
+  ].where((r) => r.isNotEmpty).toList();
+}
+
+/// «Почему не №1: …» — одна строка под названием, различия читаются без сравнения карточек.
+/// Тап по строке раскрывает полный список причин вместо «и ещё N».
+class ContrastLine extends StatefulWidget {
+  const ContrastLine(this.reasons, {super.key});
+
+  final List<String> reasons;
+
+  @override
+  State<ContrastLine> createState() => _ContrastLineState();
+}
+
+class _ContrastLineState extends State<ContrastLine> {
+  var _full = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _full ? widget.reasons : widget.reasons.take(2).toList();
+    final rest = widget.reasons.length - shown.length;
+    return InkWell(
+      borderRadius: Radii.s,
+      onTap: rest > 0 ? () => setState(() => _full = !_full) : null,
+      child: Text(
+        'Почему не №1: ${shown.join(', ')}${rest > 0 ? ' и ещё $rest' : ''}',
+        maxLines: _full ? 10 : 2,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink2),
+      ),
+    );
+  }
+}

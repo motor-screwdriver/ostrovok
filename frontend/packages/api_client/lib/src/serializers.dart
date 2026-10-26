@@ -15,6 +15,7 @@ import 'package:odin_api/src/date_serializer.dart';
 import 'package:odin_api/src/model/date.dart';
 
 import 'package:odin_api/src/model/accepted.dart';
+import 'package:odin_api/src/model/attention_warning.dart';
 import 'package:odin_api/src/model/compare_response.dart';
 import 'package:odin_api/src/model/compare_row.dart';
 import 'package:odin_api/src/model/compare_row_cells_inner.dart';
@@ -45,9 +46,12 @@ import 'package:odin_api/src/model/hotel_detail.dart';
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:odin_api/src/model/hotelier_answer.dart';
 import 'package:odin_api/src/model/hotelier_hotel.dart';
+import 'package:odin_api/src/model/hotelier_passport.dart';
+import 'package:odin_api/src/model/hotelier_passport_readiness.dart';
 import 'package:odin_api/src/model/hotelier_question.dart';
 import 'package:odin_api/src/model/location.dart';
 import 'package:odin_api/src/model/media.dart';
+import 'package:odin_api/src/model/missed_query.dart';
 import 'package:odin_api/src/model/model_evidence.dart';
 import 'package:odin_api/src/model/new_feature_accepted.dart';
 import 'package:odin_api/src/model/new_feature_request.dart';
@@ -56,6 +60,7 @@ import 'package:odin_api/src/model/parsed_query.dart';
 import 'package:odin_api/src/model/pending_feature.dart';
 import 'package:odin_api/src/model/reel.dart';
 import 'package:odin_api/src/model/reels_response.dart';
+import 'package:odin_api/src/model/scenario_part.dart';
 import 'package:odin_api/src/model/search_request.dart';
 import 'package:odin_api/src/model/search_response.dart';
 import 'package:odin_api/src/model/search_result.dart';
@@ -68,6 +73,7 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   Accepted,
+  AttentionWarning,
   CompareResponse,
   CompareRow,
   CompareRowCellsInner,
@@ -98,9 +104,12 @@ part 'serializers.g.dart';
   HotelSummary,
   HotelierAnswer,
   HotelierHotel,
+  HotelierPassport,
+  HotelierPassportReadiness,
   HotelierQuestion,
   Location,
   Media,
+  MissedQuery,
   ModelEvidence,
   NewFeatureAccepted,
   NewFeatureRequest,
@@ -109,6 +118,7 @@ part 'serializers.g.dart';
   PendingFeature,
   Reel,
   ReelsResponse,
+  ScenarioPart,
   SearchRequest,
   SearchResponse,
   SearchResult,

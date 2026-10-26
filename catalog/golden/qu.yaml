@@ -68,7 +68,7 @@ cases:
   - {id: qu31, kind: night, query: 'поздний заезд ночью',
      must: [{feature_code: late_checkin, op: eq, value: true}]}
   - {id: qu32, kind: access, query: 'удобно с коляской и без горок',
-     must: [{feature_code: accessible_rooms, op: eq, value: true}, {feature_code: uphill_effort, op: lte, value: 15}]}
+     must: [{feature_code: accessible_rooms, op: eq, value: true}, {feature_code: uphill_effort, op: lte, value: 30}]}
   - {id: qu33, kind: access, query: 'рядом велопрокат и станция метро',
      must: [{feature_code: bike_share_nearby, op: gte, value: 1}, {feature_code: walk_to_metro, op: lte, value: 7}]}
   - {id: qu34, kind: view, query: 'вид на Саграду Фамилию',

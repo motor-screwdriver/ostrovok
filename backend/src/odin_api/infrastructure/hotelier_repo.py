@@ -2,10 +2,11 @@
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from odin_common.db.service_tables import search_log
 from odin_common.db.tables import feature_values as fv
 from odin_common.db.tables import features, hotelier_questions, hotels, units
 from sqlalchemy import func, select
@@ -83,6 +84,23 @@ class HotelierRepo:
             if len(rows) != 1:
                 return "ambiguous"
         return {"unit_id": str(rows[0].unit_id), "version": rows[0].version} if rows else None
+
+    async def searched_queries(self, hotel_id: str, days: int, limit: int) -> list[Json]:
+        """Поиски за окно, где отель был в выдаче: hotel_ids лежит в parsed._context."""
+        stmt = (
+            select(search_log.c.query, search_log.c.parsed, search_log.c.created_at)
+            .where(
+                search_log.c.parsed["_context"]["hotel_ids"].op("@>")(func.to_jsonb(hotel_id)),
+                search_log.c.created_at > func.now() - timedelta(days=days),
+            )
+            .order_by(search_log.c.created_at.desc())
+            .limit(limit)
+        )
+        async with self.engine.connect() as conn:
+            return [
+                {"query": r.query, "parsed": r.parsed, "created_at": iso(r.created_at)}
+                for r in (await conn.execute(stmt)).all()
+            ]
 
     async def enqueue_review(self, payload: Json) -> int:
         key = _review_key(payload)

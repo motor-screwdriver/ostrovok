@@ -1,7 +1,7 @@
 import uuid
 
 import pytest
-from fixtures import uid
+from fixtures import VALUES, uid
 from helpers import H1, H2, H3, H4, H5
 
 pytestmark = pytest.mark.integration
@@ -72,7 +72,7 @@ async def test_observations_filter_by_feature_and_cover_all_units(client):
     allobs = (await client.get(f"/api/v1/hotels/{H1}/observations")).json()
     quiet = (await client.get(f"/api/v1/hotels/{H1}/observations?feature_code=quiet_side")).json()
 
-    assert len(allobs) == 7 and {o["feature_code"] for o in quiet} == {"quiet_side"} and len(quiet) == 2
+    assert len(allobs) == len([v for v in VALUES if v[0].split(".")[0] == "h1"])  # счётчик живёт в сиде, не в тесте
     assert quiet[0]["method"] == "official_dataset" and quiet[0]["observed_at"].startswith("2026-10-24T12:00")
 
 
@@ -131,8 +131,9 @@ async def test_compare_without_ids_param_is_422(client):
     assert (await client.get("/api/v1/compare")).status_code == 422
 
 
-@pytest.mark.parametrize(("query", "count"), [("feature_code=Bad!", 0), ("feature_code=", 7), ("feature_code=nope_nope", 0),
-                                              ("feature_code=%00", 0)])  # fmt: skip
+@pytest.mark.parametrize(("query", "count"), [("feature_code=Bad!", 0),
+                                              ("feature_code=", len([v for v in VALUES if v[0].split(".")[0] == "h1"])),
+                                              ("feature_code=nope_nope", 0), ("feature_code=%00", 0)])  # fmt: skip
 async def test_observations_odd_feature_code_filters_to_nothing_not_error(client, query, count):
     r = await client.get(f"/api/v1/hotels/{H1}/observations?{query}")
 

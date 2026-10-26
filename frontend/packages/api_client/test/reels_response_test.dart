@@ -27,6 +27,12 @@ void main() {
       // TODO
     });
 
+    // Нет совпавших условий либо ещё не проверен явный жёсткий фильтр; отдельная группа
+    // BuiltList<SearchResult> needsVerification
+    test('to test the property `needsVerification`', () async {
+      // TODO
+    });
+
     // BuiltList<PendingFeature> pendingFeatures
     test('to test the property `pendingFeatures`', () async {
       // TODO

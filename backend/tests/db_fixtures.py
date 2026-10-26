@@ -34,7 +34,19 @@ async def engine(db_url: str) -> AsyncIterator[AsyncEngine]:
     await eng.dispose()
 
 
-SLICE = ("sea_view", "sunset_view", "quiet_side", "walk_to_beach", "air_quality", "pets_allowed")
+SLICE = (
+    "sea_view",
+    "sunset_view",
+    "quiet_side",
+    "walk_to_beach",
+    "air_quality",
+    "pets_allowed",
+    "family_quiet",
+    "kids_playground",
+    "pediatric_hospital",
+    "tourist_crowd",
+    "construction_nearby",
+)
 
 
 @pytest.fixture(scope="session")

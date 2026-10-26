@@ -313,6 +313,11 @@
           },
           "type": "object"
         },
+        "attention": {
+          "default": false,
+          "description": "Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали",
+          "type": "boolean"
+        },
         "status": {
           "default": "stable",
           "enum": [

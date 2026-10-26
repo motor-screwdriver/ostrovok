@@ -115,10 +115,19 @@ String formatDate(DateTime d) {
   return '${two(l.day)}.${two(l.month)}.${l.year}';
 }
 
+/// Мягкая дата для сводок: «20 окт 2026», без переклички с точными датами доказательств.
+String formatDateShort(DateTime d) {
+  final l = d.toLocal();
+  return '${l.day} ${_monthsShort[l.month - 1]} ${l.year}';
+}
+
 const _monthsShort = [
   'янв', 'фев', 'мар', 'апр', 'май', 'июн', //
   'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
 ];
+
+/// Короткое имя месяца по номеру (лучи солнца на карте: «июн», «дек»).
+String monthShort(int m) => _monthsShort[(m - 1) % 12];
 
 /// [4,5,6,7,8] -> «апр — авг»; через новый год [9..12,1..4] -> «сен — апр»; несмежные -> «янв, мар».
 String formatMonths(List<int> months) {
@@ -134,4 +143,10 @@ String formatMonths(List<int> months) {
     return '${name(first)} — ${name(last)}';
   }
   return m.map(name).join(', ');
+}
+
+/// Первое предложение объяснения: в карточке и ленте показываем только его.
+String firstSentence(String text) {
+  final m = RegExp(r'^.*?[.!?](?=\s|$)', dotAll: true).firstMatch(text.trim());
+  return m?.group(0) ?? text.trim();
 }

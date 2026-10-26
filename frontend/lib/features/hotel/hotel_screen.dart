@@ -4,12 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/core/icons.dart';
 import 'package:odin_app/core/labels.dart';
+import 'package:odin_app/features/catalog/catalog_providers.dart';
+import 'package:odin_app/features/hotel/attention_panel.dart';
+import 'package:odin_app/features/hotel/evidence_geometry.dart';
 import 'package:odin_app/features/hotel/evidence_highlight.dart';
+import 'package:odin_app/features/hotel/evidence_map.dart';
 import 'package:odin_app/features/hotel/facade_compass.dart';
 import 'package:odin_app/features/hotel/feature_block.dart';
 import 'package:odin_app/features/hotel/feature_summary.dart';
 import 'package:odin_app/features/hotel/hotel_header.dart';
+import 'package:odin_app/features/hotel/hotel_passport.dart';
 import 'package:odin_app/features/hotel/hotel_providers.dart';
+import 'package:odin_app/features/hotel/scenario_panel.dart';
 import 'package:odin_app/features/hotel/sources_panel.dart';
 import 'package:odin_app/features/hotel/summary_strip.dart';
 import 'package:odin_app/features/hotel/unknown_summary.dart';
@@ -33,27 +39,37 @@ class HotelScreen extends ConsumerWidget {
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(hotelProvider(hotelId))),
       data: (d) => EvidenceHighlight(
         ids: parseObs(obs),
-        child: _Body(detail: d),
+        child: _Body(
+          detail: d,
+          catalog: ref.watch(catalogProvider).asData?.value ?? const <FeatureInfo>[],
+        ),
       ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.detail});
+  const _Body({required this.detail, required this.catalog});
 
   final HotelDetail detail;
+
+  /// Каталог нужен, чтобы отличить предупреждения (`attention: true`) от прочих признаков.
+  final List<FeatureInfo> catalog;
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final features = detail.features.toList();
+    final (attention, features) = splitAttention(detail.features.toList(), catalog);
+    final evidence = evidenceGeometry(detail);
     final left = [
       HotelHeader(detail: detail, wide: wide),
       SummaryStrip(features: features),
+      ScenarioPanel(features: features, catalog: catalog),
+      HotelPassport(features: detail.features.toList(), catalog: catalog),
       FacadeCompass(units: detail.units.toList(), features: features),
+      if (!evidence.isEmpty) EvidenceMap(geometry: evidence),
     ];
-    final right = _right(features);
+    final right = _right(features, attention);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -65,17 +81,7 @@ class _Body extends StatelessWidget {
             children: [
               _TopBar(name: detail.hotel.name, showName: !wide),
               const SizedBox(height: 12),
-              if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 2, child: _gapped(left)),
-                    const SizedBox(width: 24),
-                    Expanded(flex: 3, child: right),
-                  ],
-                )
-              else
-                _gapped([...left, right]),
+              _columns(wide, left, right),
             ],
           ),
         ),
@@ -83,9 +89,21 @@ class _Body extends StatelessWidget {
     );
   }
 
-  Widget _right(List<FeatureValueView> features) => Column(
+  Widget _columns(bool wide, List<Widget> left, Widget right) => wide
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 2, child: _gapped(left)),
+            const SizedBox(width: 24),
+            Expanded(flex: 3, child: right),
+          ],
+        )
+      : _gapped([...left, right]);
+
+  Widget _right(List<FeatureValueView> features, List<FeatureValueView> attention) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      AttentionPanel(features: attention),
       _Groups(features: features, units: {for (final u in detail.units) u.id: u}),
       SourcesPanel(sources: detail.sources.toList()),
     ],

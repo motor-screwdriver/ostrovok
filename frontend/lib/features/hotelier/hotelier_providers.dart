@@ -20,6 +20,22 @@ final factsProvider = FutureProvider.family<List<FeatureValueView>, String>((ref
   return r.data!.toList();
 });
 
+/// Паспорт: готовность данных и запросы, по которым у отеля нет данных.
+final passportProvider = FutureProvider.family<HotelierPassport, String>((ref, hotelId) async {
+  final r = await ref.watch(apiProvider).getHotelierApi().getPassport(hotelId: hotelId);
+  return r.data!;
+});
+
+/// Активная вкладка кабинета: вкладка «Паспорт» переключает её программно.
+class CabinetTab extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void go(int tab) => state = tab;
+}
+
+final cabinetTabProvider = NotifierProvider<CabinetTab, int>(CabinetTab.new);
+
 /// Ответ на вопрос: отправка и поллинг, пока агент раскладывает текст по полям (parsing -> answered).
 class AnswerFlow extends Notifier<AsyncValue<HotelierQuestion>?> {
   AnswerFlow(this.question);

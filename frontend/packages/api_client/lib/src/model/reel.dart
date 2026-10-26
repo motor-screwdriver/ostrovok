@@ -18,9 +18,9 @@ part 'reel.g.dart';
 /// Properties:
 /// * [hotel] 
 /// * [score] 
-/// * [matchedCount]
-/// * [totalConditions]
-/// * [independentlyVerifiedCount]
+/// * [matchedCount] 
+/// * [totalConditions] 
+/// * [independentlyVerifiedCount] 
 /// * [matches] 
 /// * [explanation] 
 /// * [videoUrl] - Короткое видео отеля; null — интерфейс показывает слайдшоу из photos

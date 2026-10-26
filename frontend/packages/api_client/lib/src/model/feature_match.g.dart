@@ -96,6 +96,8 @@ class _$FeatureMatch extends FeatureMatch {
   final String? unitLabel;
   @override
   final BuiltList<String> observationIds;
+  @override
+  final BuiltList<ScenarioPart>? parts;
 
   factory _$FeatureMatch([void Function(FeatureMatchBuilder)? updates]) =>
       (FeatureMatchBuilder()..update(updates))._build();
@@ -111,7 +113,8 @@ class _$FeatureMatch extends FeatureMatch {
       required this.confidence,
       this.unitId,
       this.unitLabel,
-      required this.observationIds})
+      required this.observationIds,
+      this.parts})
       : super._();
   @override
   FeatureMatch rebuild(void Function(FeatureMatchBuilder) updates) =>
@@ -134,7 +137,8 @@ class _$FeatureMatch extends FeatureMatch {
         confidence == other.confidence &&
         unitId == other.unitId &&
         unitLabel == other.unitLabel &&
-        observationIds == other.observationIds;
+        observationIds == other.observationIds &&
+        parts == other.parts;
   }
 
   @override
@@ -151,6 +155,7 @@ class _$FeatureMatch extends FeatureMatch {
     _$hash = $jc(_$hash, unitId.hashCode);
     _$hash = $jc(_$hash, unitLabel.hashCode);
     _$hash = $jc(_$hash, observationIds.hashCode);
+    _$hash = $jc(_$hash, parts.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -168,7 +173,8 @@ class _$FeatureMatch extends FeatureMatch {
           ..add('confidence', confidence)
           ..add('unitId', unitId)
           ..add('unitLabel', unitLabel)
-          ..add('observationIds', observationIds))
+          ..add('observationIds', observationIds)
+          ..add('parts', parts))
         .toString();
   }
 }
@@ -225,6 +231,11 @@ class FeatureMatchBuilder
   set observationIds(ListBuilder<String>? observationIds) =>
       _$this._observationIds = observationIds;
 
+  ListBuilder<ScenarioPart>? _parts;
+  ListBuilder<ScenarioPart> get parts =>
+      _$this._parts ??= ListBuilder<ScenarioPart>();
+  set parts(ListBuilder<ScenarioPart>? parts) => _$this._parts = parts;
+
   FeatureMatchBuilder() {
     FeatureMatch._defaults(this);
   }
@@ -243,6 +254,7 @@ class FeatureMatchBuilder
       _unitId = $v.unitId;
       _unitLabel = $v.unitLabel;
       _observationIds = $v.observationIds.toBuilder();
+      _parts = $v.parts?.toBuilder();
       _$v = null;
     }
     return this;
@@ -281,6 +293,7 @@ class FeatureMatchBuilder
             unitId: unitId,
             unitLabel: unitLabel,
             observationIds: observationIds.build(),
+            parts: _parts?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -290,6 +303,8 @@ class FeatureMatchBuilder
 
         _$failedField = 'observationIds';
         observationIds.build();
+        _$failedField = 'parts';
+        _parts?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'FeatureMatch', _$failedField, e.toString());

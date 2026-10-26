@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
+import 'package:odin_app/features/search/attention_pills.dart';
 import 'package:odin_app/features/search/card_pills.dart';
+import 'package:odin_app/features/search/result_title.dart';
+import 'package:odin_app/features/search/scenario_parts.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 
@@ -16,6 +20,7 @@ class ResultCard extends ConsumerWidget {
     super.key,
     this.showUnit = false,
     this.unmappedCount = 0,
+    this.contrast,
   });
 
   final SearchResult result;
@@ -24,6 +29,9 @@ class ResultCard extends ConsumerWidget {
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
   final bool showUnit;
   final int unmappedCount;
+
+  /// Чем этот результат хуже №1 («Почему не №1: …»); null — у первого результата.
+  final List<String>? contrast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,6 +74,7 @@ class ResultCard extends ConsumerWidget {
     showUnit: showUnit,
     inline: width >= 480,
     unmappedCount: unmappedCount,
+    contrast: contrast,
   );
 }
 
@@ -77,6 +86,7 @@ class _Body extends ConsumerWidget {
     required this.showUnit,
     required this.inline,
     required this.unmappedCount,
+    this.contrast,
   });
 
   final SearchResult result;
@@ -87,6 +97,7 @@ class _Body extends ConsumerWidget {
   /// Кнопка «Сравнить» в одной строке с объяснением (иначе под ним).
   final bool inline;
   final int unmappedCount;
+  final List<String>? contrast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -103,19 +114,19 @@ class _Body extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _Title(hotel: hotel, index: index),
+              child: ResultTitle(hotel: hotel, index: index),
             ),
             const SizedBox(width: 8),
             if (matches.isNotEmpty || unmappedCount > 0) _score(),
           ],
         ),
         const SizedBox(height: 8),
-        if (result.totalConditions != null)
-          Text(
-            'Совпадает ${result.matchedCount ?? 0} из ${result.totalConditions} условий',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        if (result.totalConditions != null) _conditionsLine(context),
+        if (contrast != null && contrast!.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 4), child: ContrastLine(contrast!)),
         CardPills(hotelId: hotel.id, matches: pillMatches(result.matches), showUnit: showUnit),
+        AttentionPills(hotelId: hotel.id, warnings: result.attention?.toList() ?? const []),
+        ScenarioRows(matches: matches),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -128,6 +139,11 @@ class _Body extends ConsumerWidget {
       ],
     );
   }
+
+  Widget _conditionsLine(BuildContext context) => Text(
+    'Совпадает ${result.matchedCount ?? 0} из ${result.totalConditions} условий',
+    style: Theme.of(context).textTheme.bodySmall,
+  );
 
   Widget _score() => ScoreBox(
     matches: matches,
@@ -160,55 +176,6 @@ class _Body extends ConsumerWidget {
   }
 }
 
-String firstSentence(String text) {
-  final m = RegExp(r'^.*?[.!?](?=\s|$)', dotAll: true).firstMatch(text.trim());
-  return m?.group(0) ?? text.trim();
-}
-
-class _Title extends StatelessWidget {
-  const _Title({required this.hotel, required this.index});
-
-  final HotelSummary hotel;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final stars = hotel.stars?.round() ?? 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          link: true,
-          child: Text(
-            '$index. ${hotel.name}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            if (stars > 0) _Stars(stars),
-            if (hotel.district != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.location_on_rounded, size: 16, color: Palette.ink3),
-                  const SizedBox(width: 2),
-                  Text(hotel.district!, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class _CompareToggle extends StatelessWidget {
   const _CompareToggle({required this.selected, required this.onToggle});
 
@@ -228,23 +195,4 @@ class _CompareToggle extends StatelessWidget {
       side: selected ? const BorderSide(color: Palette.blue) : null,
     );
   }
-}
-
-class _Stars extends StatelessWidget {
-  const _Stars(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: '$count звезды',
-    excludeSemantics: true,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++)
-          const Icon(Icons.star_rounded, size: 16, color: Palette.amber),
-      ],
-    ),
-  );
 }

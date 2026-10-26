@@ -27,6 +27,7 @@ part 'feature_spec.g.dart';
 /// * [askHotelier] 
 /// * [compositeOf] 
 /// * [query] 
+/// * [attention] - Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали
 /// * [status] 
 /// * [createdBy] 
 /// * [version] 
@@ -68,6 +69,10 @@ abstract class FeatureSpec implements Built<FeatureSpec, FeatureSpecBuilder> {
   @BuiltValueField(wireName: r'query')
   FeatureSpecQuery? get query;
 
+  /// Дискомфорт: показываем в «Что стоит знать», даже если не спрашивали
+  @BuiltValueField(wireName: r'attention')
+  bool? get attention;
+
   @BuiltValueField(wireName: r'status')
   FeatureSpecStatusEnum? get status;
   // enum statusEnum {  stable,  experimental,  };
@@ -85,6 +90,7 @@ abstract class FeatureSpec implements Built<FeatureSpec, FeatureSpecBuilder> {
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeatureSpecBuilder b) => b
+      ..attention = false
       ..status = FeatureSpecStatusEnum.valueOf('stable')
       ..createdBy = FeatureSpecCreatedByEnum.valueOf('seed')
       ..version = 1;
@@ -166,6 +172,13 @@ class _$FeatureSpecSerializer implements PrimitiveSerializer<FeatureSpec> {
       yield serializers.serialize(
         object.query,
         specifiedType: const FullType(FeatureSpecQuery),
+      );
+    }
+    if (object.attention != null) {
+      yield r'attention';
+      yield serializers.serialize(
+        object.attention,
+        specifiedType: const FullType(bool),
       );
     }
     if (object.status != null) {
@@ -289,6 +302,13 @@ class _$FeatureSpecSerializer implements PrimitiveSerializer<FeatureSpec> {
             specifiedType: const FullType(FeatureSpecQuery),
           ) as FeatureSpecQuery;
           result.query.replace(valueDes);
+          break;
+        case r'attention':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.attention = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(

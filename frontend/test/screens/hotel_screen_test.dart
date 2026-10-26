@@ -39,9 +39,13 @@ void _compass() {
 
     // По умолчанию слой «Море»: выбрана лучшая сторона — юго-восток.
     expect(find.text('Юго-восток'), findsOneWidget);
-    await tester.tap(
-      find.descendant(of: find.byType(SegmentedButton<CompassLayer>), matching: find.text('Закат')),
+    final sunsetLayer = find.descendant(
+      of: find.byType(SegmentedButton<CompassLayer>),
+      matching: find.text('Закат'),
     );
+    await tester.ensureVisible(sunsetLayer); // паспорт отеля сдвинул компас за первый экран
+    await tester.pumpAndSettle();
+    await tester.tap(sunsetLayer);
     await tester.pumpAndSettle();
     expect(find.text('Запад'), findsOneWidget);
     // Тап по сектору юго-востока (справа внизу от центра круга).
@@ -72,10 +76,10 @@ void _evidence() {
     expect(find.byTooltip('расчёт по карте'), findsOneWidget);
     expect(find.textContaining('20.10.2026'), findsOneWidget);
     // Параметры спрятаны, пока не нажали «Параметры расчёта».
-    expect(find.text('rays'), findsNothing);
+    expect(find.text('sector_deg'), findsNothing);
     await tester.tap(find.text('Параметры расчёта'));
     await tester.pumpAndSettle();
-    expect(find.text('rays'), findsOneWidget);
+    expect(find.text('sector_deg'), findsOneWidget);
   });
 
   testWidgets('test_hotel_screen_quote_is_shown_in_evidence', (tester) async {
@@ -148,11 +152,80 @@ void _part3() {
   });
 }
 
+/// Карта доказательств: слои из тех же наблюдений, легенда-переключатель.
+void _evidenceMap() {
+  testWidgets('test_hotel_screen_shows_evidence_map_with_legend', (tester) async {
+    await pumpApp(tester, location: '/hotel/$_id');
+
+    expect(find.text('Откуда данные'), findsOneWidget);
+    expect(find.text('секторы обзора · 1'), findsOneWidget); // вид на море, клин ±60°
+    expect(find.text('шум фасадов, дБ · 2'), findsOneWidget); // 47 и 58 дБ
+    expect(find.text('Пешком до пляжа · 6 точек'), findsOneWidget); // маршрут из доказательства
+    expect(find.text('солнце по месяцам · 2'), findsOneWidget); // закат: июнь и декабрь
+
+    // тап по чипу легенды прячет слой
+    final chip = find.text('солнце по месяцам · 2');
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(find.text('солнце по месяцам — скрыто'), findsOneWidget);
+  });
+}
+
 void main() {
   _part1();
+  _attention();
+  _passport();
+  _scenarios();
+  _evidenceMap();
   _compass();
   _evidence();
   _part1b();
   _part2();
   _part3();
+}
+
+/// Панель «Сценарии»: составные признаки каталога, посчитанные по значениям отеля.
+void _scenarios() {
+  testWidgets('test_hotel_screen_counts_scenario_fit_from_own_values', (tester) async {
+    await pumpApp(tester, location: '/hotel/$_id');
+
+    // quiet_side есть, детские площадки и больницы в фикстуре нет: 1 из 3, пробел виден.
+    expect(find.text('Сценарии'), findsOneWidget);
+    expect(find.text('Спокойно с детьми · 1 из 3'), findsOneWidget);
+  });
+}
+
+/// Публичный «Паспорт отеля»: полнота и свежесть данных видны до чтения признаков.
+void _passport() {
+  testWidgets('test_hotel_screen_shows_public_passport_with_known_share', (tester) async {
+    await pumpApp(tester, location: '/hotel/$_id');
+
+    // 8 известных признаков из 9 в каталоге (фикстуры) и дата последнего обновления.
+    expect(find.text('Паспорт отеля'), findsOneWidget);
+    expect(find.text('8 / 9'), findsOneWidget);
+    expect(find.textContaining('признаков известно · обновлено'), findsOneWidget);
+    expect(find.textContaining('требуют проверки'), findsNothing); // всё свежее — строки нет
+
+    // Пробел виден и разворачивается: неизвестные признаки каталога — поимённо.
+    expect(find.text('Нет данных: 2'), findsOneWidget); // сценарий и зарядка для электромобиля
+    await tester.ensureVisible(find.text('Нет данных: 2'));
+    await tester.tap(find.text('Нет данных: 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Спокойно с детьми'), findsAtLeastNWidgets(1));
+    expect(find.text('Зарядка для электромобиля рядом'), findsOneWidget);
+  });
+}
+
+void _attention() {
+  testWidgets('test_hotel_screen_shows_attention_panel_before_groups', (tester) async {
+    await pumpApp(tester, location: '/hotel/$_id');
+
+    // «Что стоит знать»: предупреждение с флагом attention из каталога, с известным значением.
+    expect(find.text('Что стоит знать'), findsOneWidget);
+    expect(find.text('Стройка рядом'), findsOneWidget);
+    // Неизвестные attention-признаки не занимают раздел.
+    expect(find.text('Туристическая нагрузка квартала'), findsNothing);
+  });
 }

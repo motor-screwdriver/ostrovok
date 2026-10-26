@@ -2,6 +2,7 @@
 README.md
 analysis_options.yaml
 doc/Accepted.md
+doc/AttentionWarning.md
 doc/CatalogApi.md
 doc/CompareResponse.md
 doc/CompareRow.md
@@ -34,10 +35,13 @@ doc/HotelSummary.md
 doc/HotelierAnswer.md
 doc/HotelierApi.md
 doc/HotelierHotel.md
+doc/HotelierPassport.md
+doc/HotelierPassportReadiness.md
 doc/HotelierQuestion.md
 doc/HotelsApi.md
 doc/Location.md
 doc/Media.md
+doc/MissedQuery.md
 doc/ModelEvidence.md
 doc/NewFeatureAccepted.md
 doc/NewFeatureRequest.md
@@ -46,6 +50,7 @@ doc/ParsedQuery.md
 doc/PendingFeature.md
 doc/Reel.md
 doc/ReelsResponse.md
+doc/ScenarioPart.md
 doc/SearchApi.md
 doc/SearchRequest.md
 doc/SearchResponse.md
@@ -70,6 +75,7 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/accepted.dart
+lib/src/model/attention_warning.dart
 lib/src/model/compare_response.dart
 lib/src/model/compare_row.dart
 lib/src/model/compare_row_cells_inner.dart
@@ -101,9 +107,12 @@ lib/src/model/hotel_detail.dart
 lib/src/model/hotel_summary.dart
 lib/src/model/hotelier_answer.dart
 lib/src/model/hotelier_hotel.dart
+lib/src/model/hotelier_passport.dart
+lib/src/model/hotelier_passport_readiness.dart
 lib/src/model/hotelier_question.dart
 lib/src/model/location.dart
 lib/src/model/media.dart
+lib/src/model/missed_query.dart
 lib/src/model/model_evidence.dart
 lib/src/model/new_feature_accepted.dart
 lib/src/model/new_feature_request.dart
@@ -112,6 +121,7 @@ lib/src/model/parsed_query.dart
 lib/src/model/pending_feature.dart
 lib/src/model/reel.dart
 lib/src/model/reels_response.dart
+lib/src/model/scenario_part.dart
 lib/src/model/search_request.dart
 lib/src/model/search_response.dart
 lib/src/model/search_result.dart
@@ -121,3 +131,4 @@ lib/src/model/unit.dart
 lib/src/model/unit_filter.dart
 lib/src/serializers.dart
 pubspec.yaml
+test/attention_warning_test.dart

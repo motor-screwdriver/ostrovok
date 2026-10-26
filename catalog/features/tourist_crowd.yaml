@@ -4,6 +4,7 @@ description_ru: >-
   Насколько квартал перегружен туристами: уровень low/medium/high/very_high по плотности туристических квартир (HUT) и интенсивности.
   Источник — Open Data BCN.
 group: noise
+attention: true  # честность: предупреждаем, даже если не спрашивали
 level: hotel
 ttl_days: 365
 value_schema:

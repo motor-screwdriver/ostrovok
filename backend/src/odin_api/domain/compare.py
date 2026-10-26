@@ -41,6 +41,14 @@ def _best(cells: list[CellIn]) -> CellIn:
     return max(cells, key=lambda c: (_STATUS_RANK.get(c.status, 0), _preference(c), c.confidence, c.unit_label or ""))
 
 
+def best_cells(cells: list[CellIn]) -> dict[tuple[str, str], CellIn]:
+    """Лучший юнит на пару (отель, признак): тот же выбор, что показывает сравнение."""
+    grouped: dict[tuple[str, str], list[CellIn]] = {}
+    for c in cells:
+        grouped.setdefault((c.hotel_id, c.feature_code), []).append(c)
+    return {k: _best(v) for k, v in grouped.items()}
+
+
 def _units(cells: list[CellIn]) -> dict[str, int]:
     """Сводка по юнитам булева признака («2 из 4 сторон»), как на экране отеля; для одного юнита — пусто."""
     if len(cells) < 2 or not all(isinstance(c.value, bool) or c.value is None for c in cells):
