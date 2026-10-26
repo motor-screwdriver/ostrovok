@@ -74,7 +74,8 @@ async def noise_proxy(d: Deps, args: dict[str, Any]) -> Envelope:
         "facades_checked": len(u.facades),
         "facade_pick": "самый тихий" if len(u.facades) > 1 else "единственный",
     }
-    return envelope(result, "osm", await d.store.source_version("osm"), "geo_compute", evidence)
+    # своё имя источника: грубая оценка по OSM весит меньше тегов OSM (catalog/trust.yaml, osm_noise_proxy)
+    return envelope(result, "osm_noise_proxy", await d.store.source_version("osm"), "geo_compute", evidence)
 
 
 TOOLS: dict[str, Handler] = {"noise.facade_noise": facade_noise, "noise.noise_proxy": noise_proxy}

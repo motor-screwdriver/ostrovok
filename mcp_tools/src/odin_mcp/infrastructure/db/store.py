@@ -16,6 +16,9 @@ MAJOR_ROADS = ("motorway", "trunk", "primary", "secondary")
 HOTEL_TOURISM = ("hotel", "hostel", "guest_house", "apartment", "motel")
 # Пайплайн пишет версию OSM как osm_cataluna (старые загрузки — osm): читаем оба имени, новое предпочтительнее
 SOURCE_ALIASES = {"osm": ("osm_cataluna", "osm")}
+# Источник шума только на поверхности: метро и Rodalies в тоннелях (379 из 1563 участков рельсов) и крытые
+# участки магистралей окна не слышат — без фильтра «рядом ж/д» получали 28 отелей вместо 4.
+ON_SURFACE = "COALESCE(tags ->> 'tunnel', 'no') = 'no' AND COALESCE(tags ->> 'covered', 'no') = 'no'"
 
 
 def _feature(r: Any) -> Feature:
@@ -107,12 +110,13 @@ WHERE layer = :l AND period = :p AND ST_DWithin(geom, {POINT}, :m) ORDER BY geom
             f"""SELECT replace(tags ->> 'highway', '_link', '') AS hw, ST_Distance(geom, {POINT}) AS d,
        ST_X(ST_ClosestPoint(geom, {POINT})) AS rx, ST_Y(ST_ClosestPoint(geom, {POINT})) AS ry
 FROM osm_features WHERE kind = 'road' AND replace(tags ->> 'highway', '_link', '') = ANY(CAST(:hw AS text[]))
-  AND ST_DWithin(geom, {POINT}, 400) ORDER BY geom <-> {POINT} LIMIT 1""",
+  AND {ON_SURFACE} AND ST_DWithin(geom, {POINT}, 400) ORDER BY geom <-> {POINT} LIMIT 1""",
             {**p, "hw": list(MAJOR_ROADS)},
         )
         rail = await self._one(
             f"""SELECT min(ST_Distance(geom, {POINT})) AS d FROM osm_features
-WHERE kind = 'railway' AND tags ->> 'railway' IN ('rail', 'light_rail') AND ST_DWithin(geom, {POINT}, 500)""",
+WHERE kind = 'railway' AND tags ->> 'railway' IN ('rail', 'light_rail') AND {ON_SURFACE}
+  AND ST_DWithin(geom, {POINT}, 500)""",
             p,
         )
         bars = await self._one(
