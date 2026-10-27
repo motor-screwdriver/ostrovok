@@ -70,9 +70,15 @@ async def test_search_location_filters_hotels(client, query, expected):
     assert set(ids(body)) == expected
 
 
+async def test_search_district_only_query_explains_by_district(client):
+    """«отель в Грасии» без условий: объяснение называет район, а не «не нашлось условий»."""
+    body = await search(client, "отель в Грасии")
+    assert body["parsed"]["location"] == "d:06" and set(ids(body)) == {H2, H4, H5}
+    assert "Грасия" in body["results"][0]["explanation"]["text"]
+
+
 async def test_search_limit_cuts_results_after_ranking(client):
     body = await search(client, "тихая сторона с видом на закат", limit=1)
-
     assert ids(body) == [H1]
 
 
@@ -109,7 +115,6 @@ async def test_search_create_missing_features_false_only_proposes(client, seeded
 
 async def test_search_whole_query_unmapped_lists_all_hotels_alphabetically(client):
     body = await search(client, "ледяной каток на крыше", create_missing_features=False)
-
     assert not body["results"]
     names = [r["hotel"]["name"] for r in body["needs_verification"]]
     assert names == sorted(names, key=str.casefold) and len(names) == 5

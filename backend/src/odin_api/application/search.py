@@ -14,7 +14,7 @@ from odin_api.application.metrics import SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
 from odin_api.application.scenario_parts import part_codes, scenario_index
-from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, explain_results
+from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, district_title, explain_results
 from odin_api.application.search_views import result_views
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
@@ -42,12 +42,7 @@ class SearchService:
         self.events, self.clock = events, clock or SystemClock()
 
     async def search(
-        self,
-        query: str,
-        limit: int,
-        create_missing: bool,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        self, query: str, limit: int, create_missing: bool, date_from: str | None = None, date_to: str | None = None
     ) -> Json:
         started = time.perf_counter()
         entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
@@ -136,14 +131,19 @@ class SearchService:
             candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
         trip = make_trip(date_from, date_to) or trip_in_text(query, self.clock.now().date())
         ranked, uncertain = partition_rank(candidates, parsed, limit, trip)
+        location_name = district_title(parsed.location, await self.store.districts()) if parsed.location else None
         pending = await self._pending_for(
             decision, refresh=refresh, parsed=parsed, ranked=ranked + uncertain, create=create, query=query
         )
         return {
             "query": query,
             "parsed": parsed.model_dump(mode="json", exclude_none=True),
-            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh),
-            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, refresh=True),
+            "results": await self._results(
+                query, ranked, entries, parsed.unmapped, refresh=refresh, location_name=location_name
+            ),
+            "needs_verification": await self._results(
+                query, uncertain, entries, parsed.unmapped, refresh=True, location_name=location_name
+            ),
             "pending_features": pending,
         }
 
@@ -185,12 +185,7 @@ class SearchService:
         return pending
 
     async def reels(
-        self,
-        query: str,
-        limit: int,
-        create_missing: bool,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        self, query: str, limit: int, create_missing: bool, date_from: str | None = None, date_to: str | None = None
     ) -> Json:
         """Тот же поиск, но каждый результат несёт медиа: видео или до 10 фото для слайдшоу."""
         response = await self.search(query, limit, create_missing, date_from, date_to)
@@ -209,6 +204,7 @@ class SearchService:
         unmapped: list[str] | None = None,
         *,
         refresh: bool = False,
+        location_name: str | None = None,
     ) -> list[Json]:
         if not ranked:
             return []
@@ -227,19 +223,13 @@ class SearchService:
             unmapped=unmapped or [],
             refresh=refresh,
             timeout_s=EXPLAIN_TIMEOUT_S,
+            location_name=location_name,
         )
         codes = part_codes(ranked, entries)
         wanted = sorted(set(codes) | set(attention_codes(entries)))
         views = await self.hotels.feature_views([r.hotel_id for r in ranked], codes=wanted) if wanted else []
-        return result_views(
-            ranked,
-            summaries,
-            entries,
-            states,
-            explanations,
-            parts=scenario_index(views, ranked, entries),
-            attention=attention_warnings(views, ranked, entries),
-        )
+        parts, attention = scenario_index(views, ranked, entries), attention_warnings(views, ranked, entries)
+        return result_views(ranked, summaries, entries, states, explanations, parts=parts, attention=attention)
 
 
 def _observe(parsed: ParsedQuery, elapsed: float) -> None:
