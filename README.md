@@ -55,12 +55,13 @@ Postgres 55433, OTP 8090 (`make demo-full`), API e2e 18000. Полная таб�
 
 ## Ключи
 
-Ни один ключ не обязателен. Без ключа выбранного провайдера (`GROQ_API_KEY` в `.env.example`) система работает в `LLM_MODE=replay` и использует
+Ни один ключ не обязателен. Без ключа выбранного провайдера (`CLOUDRU_API_KEY` в `.env.example`) система работает в `LLM_MODE=replay` и использует
 детерминированные правила: разбор запроса по синонимам каталога, планы сбора из `tool_hints` признака, разбор
 ответа отельера по шаблонам, объяснения по шаблону со ссылками на наблюдения. Кассета `data/demo/llm_cassette`
 пуста: ключа при разработке не было. С ключом `LLM_MODE=record` один раз заполняет её, `LLM_MODE=live` ходит в
-API. Для текстов сайтов без LLM используются ограниченные keyword-правила (`text.extract`). Настройки бесплатного роутера `openrouter/free` — в [документации OpenRouter](docs/content/openrouter.md).
-Groq остаётся альтернативой — [настройка Groq](docs/content/groq.md).
+API. Для текстов сайтов без LLM используются ограниченные keyword-правила (`text.extract`). LLM по умолчанию — gpt-oss-120b в Cloud.ru (`LLM_PROVIDER=cloudru`): серверы в РФ, работает и из России, и с сервера
+в ЕС; ~0,08 ₽ за вызов. Groq, OpenRouter и Gemini из России отвечают 403 и остаются альтернативой для сервера за рубежом:
+[Groq](docs/content/groq.md), [OpenRouter](docs/content/openrouter.md).
 Остальные ключи (TMB,
 OpenAQ, OpenCellID, Mapillary) добавляют источники — см. [KEYS_TODO.md](KEYS_TODO.md).
 
