@@ -1,10 +1,13 @@
-"""Сверка «номера ↔ вычисленный вид»: известные значения фасада наследуют номера, которые на него выходят."""
+"""Сверка «номера ↔ вычисленный вид»: известные значения фасада наследуют номера, которые на него выходят.
+
+Номер ниже этажа, с которого виден вид фасада (details.from_floor), получает false (domain.rooms.room_value)."""
 
 from odin_common.catalog import FeatureSpec
 
 from odin_agents.application.collect_jobs import enqueue_verify
 from odin_agents.application.context import Ctx
 from odin_agents.application.ports import CurrentValue, NewObs, Repo, Unit
+from odin_agents.domain.rooms import room_floor, room_value
 from odin_agents.domain.trust import confidence
 
 SOURCE, METHOD = "rooms_facing", "composite"
@@ -12,6 +15,7 @@ SOURCE, METHOD = "rooms_facing", "composite"
 
 def _room_obs(ctx: Ctx, spec: FeatureSpec, room: Unit, facade: Unit, cur: CurrentValue, qid: str) -> NewObs:  # noqa: PLR0917
     now = ctx.clock.now()
+    value, details = room_value(cur.value, cur.details, room_floor(room.label))
     evidence = {
         "derived_from": {"unit_id": facade.id, "version": cur.version, "observation_ids": cur.observation_ids},
         "rooms_facing_question_id": qid,
@@ -19,8 +23,8 @@ def _room_obs(ctx: Ctx, spec: FeatureSpec, room: Unit, facade: Unit, cur: Curren
     return NewObs(
         unit_id=room.id,
         feature_code=spec.code,
-        value=cur.value,
-        details=cur.details,
+        value=value,
+        details=details,
         source=SOURCE,
         source_version=f"facade-v{cur.version}",
         method=METHOD,

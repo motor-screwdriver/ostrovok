@@ -14,6 +14,13 @@ GENERIC = re.compile(
     r"^(?:мор|закат|рассвет|город|парк|гор[аыу]|улиц|двор|бассейн|сад|sea|sunset|city|park|pool)", re.I
 )
 MAX_NAME = 60
+VALUE_SCHEMA = {
+    "type": "boolean",
+    "details_schema": {
+        "type": "object",
+        "properties": {"share": {"type": "number"}, "from_floor": {"type": "integer"}},
+    },
+}
 TAIL = re.compile(r"\s+(?:из|с|со|от|и|или|чтобы|from|and|with|in)\s.*$", re.I)  # «… из номера», «… и тихо»
 
 
@@ -41,13 +48,7 @@ def spec_from_view(text: str) -> FeatureSpec | None:
             "group": "view_light",
             "level": "facade",
             "ttl_days": 365,
-            "value_schema": {
-                "type": "boolean",
-                "details_schema": {
-                    "type": "object",
-                    "properties": {"share": {"type": "number"}, "from_floor": {"type": "integer"}},
-                },
-            },
+            "value_schema": VALUE_SCHEMA,
             "tool_hints": [
                 {
                     "tool": "view.visibility",

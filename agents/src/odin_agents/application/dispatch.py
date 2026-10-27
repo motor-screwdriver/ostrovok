@@ -10,6 +10,7 @@ from odin_agents.application.hotelier_jobs import handle_answer, handle_ask, han
 from odin_agents.application.new_feature import handle_new_feature
 from odin_agents.application.orchestrator import handle_fan_out, handle_refresh
 from odin_agents.application.ports import DeadLetter, Job
+from odin_agents.application.rooms_form import handle_rooms_form
 from odin_agents.application.simulator import handle_simulate
 
 Handler = Callable[[Ctx, Job], Awaitable[dict[str, Any]]]
@@ -20,6 +21,7 @@ HANDLERS: dict[str, Handler] = {
     "simulate_hotelier": handle_simulate,
     "hotelier_answer": handle_answer,
     "fact_review": handle_fact_review,
+    "rooms_form": handle_rooms_form,
     "new_feature": handle_new_feature,
     "fan_out": handle_fan_out,
     "composite": handle_composite,

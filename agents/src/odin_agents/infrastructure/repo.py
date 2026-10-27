@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from odin_agents.application.ports import CurrentValue, NewObs, Repo, Unit, UnitOfWork
 from odin_agents.domain.fold import Folded, Obs
+from odin_agents.domain.rooms import room_unit
 from odin_agents.infrastructure import repo_refresh as refresh
 
 
@@ -87,7 +88,7 @@ class PgRepo:
     async def add_room_units(self, hotel_id: str, facade_side: str | None, rooms: list[str]) -> int:
         """Дедуп на уровне SQL (уникальный индекс uq_units_room_label): параллельные ответы не создадут дублей."""
         rows = [
-            {"hotel_id": _u(hotel_id), "level": "room", "facade_side": facade_side, "label": f"номер {n}"}
+            {"hotel_id": _u(hotel_id), "level": "room", "facade_side": facade_side, **room_unit(n)}
             for n in dict.fromkeys(rooms)
         ]
         if not rows:
