@@ -10,6 +10,6 @@ tool_hints: []
 ask_hotelier: null
 composite_of: [quiet_side, kids_playground, pediatric_hospital]
 query:
-  synonyms_ru: [с детьми, семейный отдых, тихо с ребёнком, для семьи, с малышом]
+  synonyms_ru: [с детьми, семейный отдых, тихо с ребёнком, для семьи, с малышом, family friendly, with kids, with children, family hotel, for family]
   default_op: eq
   default_value: true

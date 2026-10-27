@@ -5,10 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/config.dart';
+import 'package:odin_app/api/hotelier_token.dart';
 import 'package:odin_app/api/retry.dart';
 import 'package:odin_app/api/serializers.dart';
 
-Dio buildDio(String baseUrl) {
+Dio buildDio(String baseUrl, {String? Function(String path)? tokenFor}) {
   final dio = Dio(
     BaseOptions(
       baseUrl: baseUrl,
@@ -16,11 +17,16 @@ Dio buildDio(String baseUrl) {
       receiveTimeout: const Duration(seconds: 30),
     ),
   );
-  return dio..interceptors.add(RetryInterceptor(dio));
+  dio.interceptors.add(RetryInterceptor(dio));
+  if (tokenFor != null) dio.interceptors.add(HotelierTokenInterceptor(tokenFor));
+  return dio;
 }
 
 final dioProvider = Provider<Dio>(
-  (ref) => buildDio(apiBaseUrl(pageOrigin: kIsWeb ? Uri.base : null)),
+  (ref) => buildDio(
+    apiBaseUrl(pageOrigin: kIsWeb ? Uri.base : null),
+    tokenFor: (path) => ref.read(hotelierTokensProvider).forPath(path),
+  ),
 );
 
 final apiProvider = Provider<OdinApi>(

@@ -25,6 +25,7 @@ from odin_api.domain.models import (
     UnitValue,
 )
 from odin_api.domain.ranking_rules import condition_groups, group_status, hard_allowed, importance, verified
+from odin_api.domain.rooms import room_summary
 from odin_api.domain.same_side import same_side
 from odin_api.domain.trip import Trip, for_trip, season_share
 from odin_api.domain.unit_fit import unit_fit
@@ -188,6 +189,7 @@ def score_candidate(cand: Candidate, query: ParsedQuery, trip: Trip | None = Non
         sum(group_status(g, matches) == "match" for g in groups),
         len(groups) + len(set(query.unmapped)),
         sum(verified(g, matches) for g in groups),
+        room_summary(pairs, cand.rooms, lambda c, v: evaluate(c, for_trip(v, trip))),
     )
 
 

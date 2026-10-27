@@ -1,6 +1,6 @@
 code: city_wifi_nearby
 title_ru: Городской Wi-Fi рядом
-description_ru: Сколько точек бесплатного городского Wi-Fi (Open Data BCN) в радиусе 300 м от отеля.
+description_ru: Сколько точек городской сети Wi-Fi на улицах (Open Data BCN) в радиусе 300 м от отеля. Не Wi-Fi в номерах.
 group: connectivity
 level: hotel
 ttl_days: 180
@@ -19,6 +19,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [бесплатный wifi, городской wifi, вайфай рядом, wi-fi]
+  synonyms_ru: [городской wifi, бесплатный городской wifi, wifi на улице, городские точки wifi]
   default_op: gte
   default_value: 1

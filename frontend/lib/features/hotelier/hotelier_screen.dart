@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
+import 'package:odin_app/api/hotelier_token.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/hotelier/conflicts_tab.dart';
 import 'package:odin_app/features/hotelier/facts_tab.dart';
@@ -9,17 +10,37 @@ import 'package:odin_app/features/hotelier/hotelier_picker.dart';
 import 'package:odin_app/features/hotelier/hotelier_providers.dart';
 import 'package:odin_app/features/hotelier/passport_tab.dart';
 import 'package:odin_app/features/hotelier/question_group.dart';
+import 'package:odin_app/features/hotelier/rooms_form.dart';
 import 'package:odin_app/widgets/states.dart';
 
 /// Кабинет отельера: выбор отеля (демо без логина) -> вопросы, конфликты, данные.
-class HotelierScreen extends ConsumerWidget {
-  const HotelierScreen({super.key, this.hotelId});
+class HotelierScreen extends ConsumerStatefulWidget {
+  const HotelierScreen({super.key, this.hotelId, this.token});
 
   final String? hotelId;
 
+  /// Токен из ссылки отельера: запоминаем и убираем из адреса, чтобы он не светился в строке браузера.
+  final String? token;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final id = hotelId;
+  ConsumerState<HotelierScreen> createState() => _HotelierScreenState();
+}
+
+class _HotelierScreenState extends ConsumerState<HotelierScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final (id, token) = (widget.hotelId, widget.token);
+    if (id == null || token == null || token.isEmpty) return;
+    ref.read(hotelierTokensProvider).remember(id, token);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/hotelier?hotel=$id');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.hotelId;
     if (id != null) return _Cabinet(hotelId: id);
     return ref
         .watch(hotelierHotelsProvider)
@@ -50,7 +71,7 @@ class _Cabinet extends ConsumerStatefulWidget {
 }
 
 class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this);
+  late final TabController _tabs = TabController(length: 5, vsync: this);
 
   @override
   void initState() {
@@ -90,6 +111,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
                   ConflictsTab(hotelId: hotelId),
                   FactsTab(hotelId: hotelId),
                   PassportTab(hotelId: hotelId),
+                  RoomsFormSection(hotelId: hotelId),
                 ],
               ),
             ),
@@ -99,7 +121,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
     );
   }
 
-  /// На узком экране четыре таба не растягиваются, а наезжают друг на друга — даём прокрутку.
+  /// На узком экране пять табов не растягиваются, а наезжают друг на друга — даём прокрутку.
   Widget _tabsBar(
     BuildContext context, {
     required List<HotelierQuestion>? questions,
@@ -113,6 +135,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
       _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
       const Tab(text: 'Данные'),
       _tab('Паспорт', passport?.missedQueries.length),
+      const Tab(text: 'Номера'),
     ],
   );
 

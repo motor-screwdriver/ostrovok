@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RoomsForm.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sides"
+  ],
+  "properties": {
+    "sides": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "facade_side"
+        ],
+        "properties": {
+          "facade_side": {
+            "type": "string",
+            "enum": [
+              "N",
+              "NE",
+              "E",
+              "SE",
+              "S",
+              "SW",
+              "W",
+              "NW"
+            ]
+          },
+          "rooms": {
+            "type": "string",
+            "maxLength": 500,
+            "default": "",
+            "description": "Номера диапазонами: «501–510, 601»; пусто — сторону не трогаем"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {}
+}

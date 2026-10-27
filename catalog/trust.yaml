@@ -16,6 +16,8 @@ source_reliability:
   eea_bathing: 0.9
   generalitat_beaches: 0.9  # ежедневные сводки спасателей по пляжам (флаг, медузы), Generalitat
   ookla: 0.7              # краудсорсинговые замеры Speedtest по тайлам ~600 м: район, а не сам отель
+  port_barcelona: 0.9     # официальная статистика пассажиров Порта Барселоны (круизы по месяцам)
+  open_meteo_cams: 0.75   # модель пыльцы CAMS Europe: ячейка ~11 км, без платана и кипарисовых
   open_data_bcn: 0.9
   bicing_gbfs: 0.9
   dsm_view: 0.85          # видимость по DSM (Copernicus/ICGC + здания)

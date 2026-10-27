@@ -20,6 +20,7 @@ value_schema:
       red_pct: {type: number}
       water_c: {type: [number, "null"], description: средняя температура воды в июле–августе, °C}
       seasons: {type: string}
+      by_month: {type: array, items: {type: [number, "null"]}, description: то же по месяцам с января (null — сводок нет)}
 tool_hints:
 - tool: geo.nearest
   args:
@@ -34,9 +35,10 @@ tool_hints:
     red_pct: result.tags.red_pct
     water_c: result.tags.water_c
     seasons: result.tags.seasons
+    by_month: result.tags.green_pct_by_month
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [спокойное море, зелёный флаг, безопасно купаться, море без волн, спокойная вода, купаться с детьми]
+  synonyms_ru: [спокойное море, зелёный флаг, безопасно купаться, море без волн, спокойная вода, купаться с детьми, calm sea, calm water]
   default_op: gte
   default_value: 62

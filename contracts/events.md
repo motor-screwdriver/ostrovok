@@ -17,7 +17,7 @@ LIMIT 1;
 - `priority`: меньше — раньше. Интерактивные задачи (ответ отельера, новый признак) — 10, сбор — 100,
   актуализация — 200.
 
-Кто ставит задачи: backend (`new_feature`, `hotelier_answer`, `fact_review`), сам воркер (всё остальное).
+Кто ставит задачи: backend (`new_feature`, `hotelier_answer`, `fact_review`, `rooms_form`), сам воркер (всё остальное).
 Backend и воркер пишут в одну таблицу через `odin_common.db.tables.jobs`.
 
 ## Типы задач
@@ -30,6 +30,7 @@ Backend и воркер пишут в одну таблицу через `odin_c
 | `simulate_hotelier` | `{question_id}` | `sim:{question_id}` | симулятор отельера отвечает (персона на скрытой правде из `data/labels`) → `hotelier_answer` |
 | `hotelier_answer` | `{question_id}` | `answer:{question_id}:{sha1(answer_text)}` | агент отельера: разбор ответа по полям → наблюдение `hotelier` → `verify` |
 | `fact_review` | `{hotel_id, feature_code, unit_id?, action, value?, text?, expected_version}` | `review:{hotel_id}:{feature_code}:{unit_id}:{expected_version}` | наблюдение `hotelier` (подтверждение/исправление) → `verify` |
+| `rooms_form` | `{hotel_id, sides: [{facade_side, rooms}]}` (`rooms` — «501–510, 601–612») | `rooms:{hotel_id}:{sha1(sides)}` | форма «номера по сторонам»: на каждую сторону — наблюдение `hotelier` `rooms_facing`, юниты-номера (этаж из номера), наследование значений фасада → `verify` |
 | `new_feature` | `{request_id, text, unit_id?, hotel_ids?}` | `newfeat:{request_id}` | агент нового признака: спецификация → `features` (`created_by=agent`, `status=experimental`) → `fan_out` |
 | `fan_out` | `{feature_code, spec_version, unit_id?, hotel_ids?, limit?}` | `fanout:{feature_code}:v{spec_version}` | оркестратор: `collect` по ограниченной выборке юнитов уровня признака |
 | `composite` | `{unit_id, feature_code}` | `composite:{unit_id}:{feature_code}:{max obs ts of parts}` | составной признак поверх наблюдений частей |

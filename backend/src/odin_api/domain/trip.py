@@ -1,4 +1,4 @@
-"""Даты поездки: месяцы поездки и сезонность признаков (details.months, помесячная температура)."""
+"""Даты поездки: месяцы поездки и сезонность признаков (details.months, помесячные ряды by_month и temp_c)."""
 
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -51,17 +51,33 @@ def season_share(details: dict[str, Any], trip: Trip) -> float | None:
     return sum(m in months for m in mine) / len(mine)
 
 
+def _series(raw: Any) -> list[float | None] | None:
+    """12 значений по месяцам с января; пропуск (None) — нет данных за месяц (у пляжа зимой нет сводок)."""
+    if not isinstance(raw, list) or len(raw) != 12:
+        return None
+    if not all(x is None or (isinstance(x, int | float) and not isinstance(x, bool)) for x in raw):
+        return None
+    return [None if x is None else float(x) for x in raw]
+
+
 def for_trip(value: UnitValue, trip: Trip | None) -> UnitValue:
-    """Помесячная температура (details.temp_c) → значение для месяцев поездки; прочее без изменений."""
+    """Помесячный ряд (details.by_month, у климата — details.temp_c) → значение за месяцы поездки; прочее как есть.
+
+    Нет данных ни за один месяц поездки (купальный сезон, а поездка в январе) — значение неизвестно, а не годовое."""
     if trip and value.feature_code == "events_on_dates":
         return _dated_events(value, trip)
-    temps: Any = value.details.get("temp_c")
-    ok = isinstance(temps, list) and len(temps) == 12 and all(isinstance(t, int | float) for t in temps)
-    if trip is None or not ok or value.status == "unknown":
+    key = "by_month" if _series(value.details.get("by_month")) is not None else "temp_c"
+    series = _series(value.details.get(key))
+    if trip is None or series is None or value.status == "unknown":
         return value
-    mean = round(sum(temps[m - 1] for m in trip.months()) / len(trip.months()), 1)
-    details = {**value.details, "trip_months": list(trip.months()), "trip_temp_c": mean}
-    return replace(value, value=mean, details=details)
+    known = [x for m in trip.months() if (x := series[m - 1]) is not None]
+    months = list(trip.months())
+    if not known:
+        missing = {"knowledge_status": "no_data_for_trip_months", "trip_months": months}
+        return replace(value, value=None, confidence=0.0, status="unknown", details=missing)
+    mean = round(sum(known) / len(known), 1)
+    trip_key = "trip_temp_c" if key == "temp_c" else "trip_value"
+    return replace(value, value=mean, details={**value.details, "trip_months": months, trip_key: mean})
 
 
 def _dated_events(value: UnitValue, trip: Trip) -> UnitValue:

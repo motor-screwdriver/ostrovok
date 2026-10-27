@@ -43,6 +43,12 @@ void main() {
       // TODO
     });
 
+    // Сколько поисков за 30 дней спрашивали этот признак, когда отель был в выдаче; список вопросов — по убыванию
+    // int demand
+    test('to test the property `demand`', () async {
+      // TODO
+    });
+
     // String question
     test('to test the property `question`', () async {
       // TODO

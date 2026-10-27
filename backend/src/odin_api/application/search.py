@@ -3,6 +3,7 @@
 import time
 
 import structlog
+from odin_common.clock import Clock, SystemClock
 from odin_common.feature_policy import search_request_decision
 
 from odin_api.application.attention_warnings import attention_codes, attention_warnings
@@ -22,8 +23,7 @@ from odin_api.domain.qu_rules import parse_rules
 from odin_api.domain.query_safety import unsafe_query
 from odin_api.domain.scoring import partition_rank
 from odin_api.domain.trip import make_trip
-
-log = structlog.get_logger()
+from odin_api.domain.trip_text import trip_in_text
 
 
 class SearchService:
@@ -36,9 +36,10 @@ class SearchService:
         catalog: CatalogService,
         *,
         events: EventsPort | None = None,
+        clock: Clock | None = None,
     ) -> None:
         self.store, self.hotels, self.qu, self.explainer, self.catalog = store, hotels, qu, explainer, catalog
-        self.events = events
+        self.events, self.clock = events, clock or SystemClock()
 
     async def search(
         self,
@@ -133,7 +134,8 @@ class SearchService:
         candidates = []
         if decision == "allowed":
             candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
-        ranked, uncertain = partition_rank(candidates, parsed, limit, make_trip(date_from, date_to))
+        trip = make_trip(date_from, date_to) or trip_in_text(query, self.clock.now().date())
+        ranked, uncertain = partition_rank(candidates, parsed, limit, trip)
         pending = await self._pending_for(
             decision, refresh=refresh, parsed=parsed, ranked=ranked + uncertain, create=create, query=query
         )
@@ -175,13 +177,11 @@ class SearchService:
             pending = await self.catalog.pending(parsed.unmapped, True, hotel_ids=hotel_ids)
         else:
             pending = await self.catalog.pending(parsed.unmapped, False)
-
         # Исследование существующих характеристик не зависит от создания новых FeatureSpec.
         try:
             await self.catalog.research_missing(ranked[:5])
         except Exception:
             structlog.get_logger(__name__).exception("research_missing_enqueue_failed")
-
         return pending
 
     async def reels(

@@ -79,6 +79,10 @@ def _postfix_comparator(tokens: list[Token], i: int) -> tuple[Op, list[int]]:
     return "lte", []
 
 
+def _is_stars(tokens: list[Token], i: int) -> bool:
+    return i < len(tokens) and tokens[i].text.startswith(("звезд", "star"))
+
+
 def find_numbers(tokens: list[Token], consumed: set[int]) -> list[NumberHit]:
     out = []
     for i, t in enumerate(tokens):
@@ -88,6 +92,8 @@ def find_numbers(tokens: list[Token], consumed: set[int]) -> list[NumberHit]:
         op, cmp_pos = _comparator(tokens, i)
         if not cmp_pos:
             op, cmp_pos = _postfix_comparator(tokens, i)
+        if not cmp_pos and _is_stars(tokens, i + 1):
+            op, cmp_pos = "gte", [i]  # «5 звёзд» — не ниже пяти, как в фильтре категории
         if unit is None and not cmp_pos:
             continue  # число без единицы берём только с «до/не выше/…»: «индекс не выше 30»
         name, mult = unit or ("", 1.0)

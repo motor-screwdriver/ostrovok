@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RoomRequest.json",
+  "type": "object",
+  "required": [
+    "available",
+    "side",
+    "azimuth_deg",
+    "min_floor",
+    "wishes",
+    "missing",
+    "texts"
+  ],
+  "properties": {
+    "available": {
+      "type": "boolean",
+      "description": "false — ни одна сторона не подтверждает пожелания"
+    },
+    "side": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        null
+      ]
+    },
+    "azimuth_deg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "min_floor": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Этаж не ниже (0 — первый); null — этаж не важен"
+    },
+    "wishes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "feature_code",
+          "title"
+        ],
+        "properties": {
+          "feature_code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "from_floor": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Запрошенные признаки, которых у этой стороны нет или они не подтверждены"
+    },
+    "texts": {
+      "type": "object",
+      "description": "Просьба на ресепшен: en, es, ru",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {}
+}

@@ -22,6 +22,10 @@ class VersionConflict(AppError):
     code = "version_conflict"
 
 
+class Forbidden(AppError):
+    code = "forbidden"
+
+
 class Unavailable(AppError):
     code = "unavailable"
 

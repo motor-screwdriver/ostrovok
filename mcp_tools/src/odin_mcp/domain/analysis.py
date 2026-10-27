@@ -50,23 +50,29 @@ def sector_shares(s: Surface, f: Facade, floors: tuple[int, ...], start: float, 
     return [float((horizon_deg(p, _eye(s, f, fl)) < OPEN_HORIZON_DEG).mean()) for fl in floors]
 
 
-def landmark_shares(
-    s: Surface, f: Facade, floors: tuple[int, ...], lm: Landmark, lat: float, lon: float, ux: float, uy: float
-) -> list[float]:
-    """Видимая доля ориентира по высоте. Ориентир вне сектора обзора фасада — 0.
+def landmark_ray(f: Facade, lm: Landmark, lat: float, lon: float, ux: float, uy: float) -> tuple[float, float] | None:
+    """(азимут, расстояние от фасада) луча на ориентир; None — дальше MAX_RAY_M или вне сектора обзора фасада.
 
     # ponytail: положение ориентира — по плоской аппроксимации от точки отеля (ошибка < 40 м на 5 км,
     # из-за сближения меридианов UTM ~0.5°); апгрейд — pyproj.
     """
     dx = (lm.lon - lon) * KM_PER_DEG * math.cos(math.radians(lat))
     dy = (lm.lat - lat) * KM_PER_DEG
-    dist = math.hypot(dx, dy)
     bearing = math.degrees(math.atan2(dx, dy)) % 360.0
-    if dist > MAX_RAY_M or not in_sector(bearing, f.azimuth, HALF_VIEW_DEG):
-        return [0.0] * len(floors)
+    if math.hypot(dx, dy) > MAX_RAY_M or not in_sector(bearing, f.azimuth, HALF_VIEW_DEG):
+        return None
     lx, ly = ux + dx, uy + dy
-    d_f = math.hypot(lx - f.x, ly - f.y)
-    az = math.degrees(math.atan2(lx - f.x, ly - f.y)) % 360.0
+    return math.degrees(math.atan2(lx - f.x, ly - f.y)) % 360.0, math.hypot(lx - f.x, ly - f.y)
+
+
+def landmark_shares(
+    s: Surface, f: Facade, floors: tuple[int, ...], lm: Landmark, lat: float, lon: float, ux: float, uy: float
+) -> list[float]:
+    """Видимая доля ориентира по высоте. Ориентир вне сектора обзора фасада — 0."""
+    ray = landmark_ray(f, lm, lat, lon, ux, uy)
+    if ray is None:
+        return [0.0] * len(floors)
+    az, d_f = ray
     p = cast_rays(s, f.x, f.y, [az], d_f)
     return [landmark_fraction(p, _eye(s, f, fl), d_f, lm.top_m, lm.base_m) for fl in floors]
 

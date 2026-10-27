@@ -1,0 +1,13 @@
+name: port_barcelona_passengers
+url: https://opendata.portdebarcelona.cat/api/3/action/package_show?id=estadistiques-de-trfic-de-passatgers
+license: CC BY-SA 4.0
+attribution: Port de Barcelona, Dades obertes («Estadístiques de tràfic de passatgers»)
+key_required: false
+limits: публичный CKAN; пайплайн кэширует CSV по годам
+update_frequency: ежемесячно
+source_version: годы статистики (CRUISE_YEARS в stage_city_extra, сейчас 2024-2025)
+notes: >-
+  Пассажиры по месяцам, типу судна и операции. Тип «Passatge» — круизы (паромы — «Transbordadors»): ~4 млн за 2025 год,
+  как и круизный трафик порта. Этап city_extra суммирует по месяцам, берёт среднее по годам (тыс.) → city_points
+  dataset=cruise_month, одна точка у монумента Колумба (вход лайнерных групп на Рамблу). Читает cruise_crowds. В том же
+  портале — прогноз заходов лайнеров на 7 дней (portbcncreuers.csv) для коротких поездок; пока не подключён.

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from odin_mcp.application.common import envelope, number
 from odin_mcp.application.ports import Deps, Handler
-from odin_mcp.domain.geometry import local_area_km2
+from odin_mcp.domain.geometry import local_area_km2, simplify_polygon
 from odin_mcp.domain.model import Envelope, Feature, ToolFailure, UnitContext
 
 TZ = ZoneInfo("Europe/Madrid")
@@ -103,13 +103,14 @@ async def isochrone(d: Deps, args: dict[str, Any]) -> Envelope:
     if not polys:
         raise ToolFailure("not_found", "GraphHopper вернул пустую изохрону")
     geometry = polys[0]["geometry"]
+    simple = simplify_polygon(geometry)  # упрощённый полигон для карты доказательств
     area = local_area_km2([(p[0], p[1]) for p in geometry["coordinates"][0]])
     return envelope(
         {"area_km2": round(area, 3), "geojson": geometry},
         "graphhopper",
         got.version,
         "geo_compute",
-        {"profile": profile, "minutes": minutes, "stale_cache": got.stale},
+        {"profile": profile, "minutes": minutes, "stale_cache": got.stale, "isochrone_geometry": simple},
     )
 
 

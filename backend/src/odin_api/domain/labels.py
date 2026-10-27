@@ -9,6 +9,8 @@ def unit_label(level: str, label: str, details: dict[str, Any]) -> str | None:
     """Подпись юнита для объяснения. Для уровня отеля подпись не нужна."""
     if level == "hotel":
         return None
+    if level == "room":  # номер на одном этаже: «с 5-го этажа» фасада к нему не относится
+        return label
     floor = details.get("from_floor")
     if isinstance(floor, int) and not isinstance(floor, bool) and floor > 0:
         return f"{label}, с {floor}-го этажа"
@@ -30,7 +32,14 @@ def format_value(value: Scalar, unit: str | None) -> str:
         return "да" if value else "нет"
     if isinstance(value, int | float):
         return f"{format_number(value)} {_UNITS_RU.get(unit, unit)}" if unit else format_number(value)
-    return str(value)
+    return _ENUM_RU.get(value, value)
+
+
+# значения enum каталога по-русски (качество воды, туристическая нагрузка) — тот же словарь, что во frontend/core/format
+_ENUM_RU = {
+    "excellent": "отличное", "good": "хорошее", "sufficient": "удовлетворительное", "poor": "плохое",
+    "low": "низкая", "medium": "средняя", "high": "высокая", "very_high": "очень высокая",
+}  # fmt: skip
 
 
 _MONTHS_RU = (

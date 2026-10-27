@@ -84,11 +84,20 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PendingFeatureStatusEnum.serializer)
       ..add(Reel.serializer)
       ..add(ReelsResponse.serializer)
+      ..add(RoomRequest.serializer)
+      ..add(RoomRequestSideEnum.serializer)
+      ..add(RoomRequestWishesInner.serializer)
+      ..add(RoomSides.serializer)
+      ..add(RoomSidesSidesInner.serializer)
+      ..add(RoomsForm.serializer)
+      ..add(RoomsFormSidesInner.serializer)
+      ..add(RoomsFormSidesInnerFacadeSideEnum.serializer)
       ..add(ScenarioPart.serializer)
       ..add(ScenarioPartStatusEnum.serializer)
       ..add(SearchRequest.serializer)
       ..add(SearchResponse.serializer)
       ..add(SearchResult.serializer)
+      ..add(SearchResultRooms.serializer)
       ..add(SystemStatus.serializer)
       ..add(SystemStatusComponentsInner.serializer)
       ..add(SystemStatusComponentsInnerKindEnum.serializer)
@@ -183,6 +192,25 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(RoomRequestWishesInner)]),
+          () => ListBuilder<RoomRequestWishesInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltMap, const [const FullType(String), const FullType(String)]),
+          () => MapBuilder<String, String>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(RoomSidesSidesInner)]),
+          () => ListBuilder<RoomSidesSidesInner>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(RoomsFormSidesInner)]),
+          () => ListBuilder<RoomsFormSidesInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(SearchResult)]),
           () => ListBuilder<SearchResult>())

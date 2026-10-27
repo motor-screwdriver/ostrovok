@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/icons.dart';
+import 'package:odin_app/features/hotelier/demand_badge.dart';
 import 'package:odin_app/features/hotelier/question_card.dart';
 
 /// Вопросы одного признака по разным юнитам (фасадам): один раскрываемый блок вместо N одинаковых карточек.
@@ -14,6 +15,8 @@ class QuestionGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = questions.first;
     final open = questions.where((q) => q.status == HotelierQuestionStatusEnum.open).length;
+    // Порядок внутри группы — серверный (по спросу); в заголовке — наибольший спрос по юнитам.
+    final demand = questions.fold<int>(0, (m, q) => (q.demand ?? 0) > m ? q.demand! : m);
     return DecoratedBox(
       decoration: const BoxDecoration(color: Palette.surface, borderRadius: Radii.m),
       child: ExpansionTile(
@@ -22,6 +25,12 @@ class QuestionGroup extends StatelessWidget {
           first.featureTitle ?? first.featureCode,
           style: Theme.of(context).textTheme.titleSmall,
         ),
+        subtitle: demand > 0
+            ? Align(
+                alignment: Alignment.centerLeft,
+                child: DemandBadge(demand: demand),
+              )
+            : null,
         trailing: Tooltip(
           message: open == 0 ? 'Все отвечены' : 'Без ответа: $open из ${questions.length}',
           child: Badge(

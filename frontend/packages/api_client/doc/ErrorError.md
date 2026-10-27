@@ -8,7 +8,7 @@ import 'package:odin_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**code** | **String** | not_found | invalid_input | version_conflict | unavailable | internal | 
+**code** | **String** | not_found | invalid_input | forbidden | version_conflict | unavailable | internal | 
 **message** | **String** | Понятный человеку текст без технических деталей | 
 **requestId** | **String** |  | [optional] 
 **details** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  | [optional] 

@@ -3,6 +3,7 @@ import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/providers.dart';
 import 'package:odin_app/features/hotel/hotel_providers.dart';
 import 'package:odin_app/features/search/search_refresh.dart';
+import 'package:odin_app/features/search/trip_dates.dart';
 
 /// Примеры запросов для чипов (раздел 9.1 ТЗ).
 const exampleQueries = [
@@ -42,15 +43,17 @@ final searchProvider = StreamProvider.autoDispose<SearchResponse?>((ref) async* 
     yield null;
     return;
   }
+  final trip = ref.watch(tripDatesProvider);
   final r = await ref
       .watch(apiProvider)
       .getSearchApi()
       .search(
-        searchRequest: SearchRequest(
-          (b) => b
+        searchRequest: SearchRequest((b) {
+          b
             ..query = query
-            ..limit = 15,
-        ),
+            ..limit = 15;
+          applyTrip(b, trip);
+        }),
       );
   // Карточки первых отелей подтягиваются фоном: тап по результату открывает отель без ожидания сети.
   for (final x in r.data?.results.take(_prefetch) ?? const <SearchResult>[]) {

@@ -187,3 +187,10 @@ async def test_excluded_hotel_hidden_from_lists_but_open_by_link(client, seeded)
 
     assert str(H1) not in listed and all(r["hotel"]["id"] != str(H1) for r in found)
     assert (await client.get(f"/api/v1/hotels/{H1}")).status_code == 200
+
+
+async def test_room_request_names_the_side_and_texts(client):
+    body = (await client.get(f"/api/v1/hotels/{H1}/room-request?codes=quiet_side,pets_allowed")).json()
+
+    assert (body["available"], body["side"], body["missing"]) == (True, "W", ["pets_allowed"])  # уровень отеля
+    assert "on the quiet side of the building" in body["texts"]["en"] and set(body["texts"]) == {"en", "es", "ru"}

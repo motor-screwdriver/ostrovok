@@ -23,6 +23,8 @@ class _$SearchResult extends SearchResult {
   final BuiltList<AttentionWarning>? attention;
   @override
   final Explanation explanation;
+  @override
+  final SearchResultRooms? rooms;
 
   factory _$SearchResult([void Function(SearchResultBuilder)? updates]) =>
       (SearchResultBuilder()..update(updates))._build();
@@ -35,7 +37,8 @@ class _$SearchResult extends SearchResult {
       this.independentlyVerifiedCount,
       required this.matches,
       this.attention,
-      required this.explanation})
+      required this.explanation,
+      this.rooms})
       : super._();
   @override
   SearchResult rebuild(void Function(SearchResultBuilder) updates) =>
@@ -55,7 +58,8 @@ class _$SearchResult extends SearchResult {
         independentlyVerifiedCount == other.independentlyVerifiedCount &&
         matches == other.matches &&
         attention == other.attention &&
-        explanation == other.explanation;
+        explanation == other.explanation &&
+        rooms == other.rooms;
   }
 
   @override
@@ -69,6 +73,7 @@ class _$SearchResult extends SearchResult {
     _$hash = $jc(_$hash, matches.hashCode);
     _$hash = $jc(_$hash, attention.hashCode);
     _$hash = $jc(_$hash, explanation.hashCode);
+    _$hash = $jc(_$hash, rooms.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -83,7 +88,8 @@ class _$SearchResult extends SearchResult {
           ..add('independentlyVerifiedCount', independentlyVerifiedCount)
           ..add('matches', matches)
           ..add('attention', attention)
-          ..add('explanation', explanation))
+          ..add('explanation', explanation)
+          ..add('rooms', rooms))
         .toString();
   }
 }
@@ -131,6 +137,11 @@ class SearchResultBuilder
   set explanation(ExplanationBuilder? explanation) =>
       _$this._explanation = explanation;
 
+  SearchResultRoomsBuilder? _rooms;
+  SearchResultRoomsBuilder get rooms =>
+      _$this._rooms ??= SearchResultRoomsBuilder();
+  set rooms(SearchResultRoomsBuilder? rooms) => _$this._rooms = rooms;
+
   SearchResultBuilder() {
     SearchResult._defaults(this);
   }
@@ -146,6 +157,7 @@ class SearchResultBuilder
       _matches = $v.matches.toBuilder();
       _attention = $v.attention?.toBuilder();
       _explanation = $v.explanation.toBuilder();
+      _rooms = $v.rooms?.toBuilder();
       _$v = null;
     }
     return this;
@@ -178,6 +190,7 @@ class SearchResultBuilder
             matches: matches.build(),
             attention: _attention?.build(),
             explanation: explanation.build(),
+            rooms: _rooms?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -191,6 +204,8 @@ class SearchResultBuilder
         _attention?.build();
         _$failedField = 'explanation';
         explanation.build();
+        _$failedField = 'rooms';
+        _rooms?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'SearchResult', _$failedField, e.toString());

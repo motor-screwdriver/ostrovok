@@ -6,8 +6,10 @@ from typing import Any
 
 from odin_mcp.application.common import envelope, number
 from odin_mcp.application.ports import Deps, Handler
+from odin_mcp.application.view_blockers import blockers_evidence
+from odin_mcp.application.view_landmark import resolve
 from odin_mcp.domain import analysis
-from odin_mcp.domain.landmarks import LANDMARKS
+from odin_mcp.domain.landmarks import Landmark
 from odin_mcp.domain.model import Envelope, Facade, ToolFailure, UnitContext
 from odin_mcp.domain.sun import sun_azimuths
 from odin_mcp.domain.viewshed import Surface
@@ -24,15 +26,14 @@ def _first(shares: list[float], floors: tuple[int, ...], min_share: float) -> in
     return next((fl for fl, sh in zip(floors, shares, strict=True) if sh >= min_share), None)
 
 
-def _shares_fn(d: Deps, u: UnitContext, s: Surface, args: dict[str, Any]) -> Callable[[Facade], list[float]]:
+def _shares_fn(
+    u: UnitContext, s: Surface, args: dict[str, Any], lm: Landmark | None
+) -> Callable[[Facade], list[float]]:
     target = args["target"]
     if target == "sea":
         max_m = number(args, "max_distance_m", analysis.SEA_MAX_M)
         return lambda f: analysis.sea_shares(s, f, u.floors, max_m)
-    if target == "landmark":
-        lm = LANDMARKS.get(str(args.get("landmark")))
-        if lm is None:
-            raise ToolFailure("invalid_input", f"landmark: один из {sorted(LANDMARKS)}")
+    if lm is not None:
         return lambda f: analysis.landmark_shares(s, f, u.floors, lm, u.lat, u.lon, u.x, u.y)
     sector = args.get("sector")
     if not sector:
@@ -49,12 +50,14 @@ async def visibility(d: Deps, args: dict[str, Any]) -> Envelope:
     u = await d.store.unit(args["unit_id"])
     min_share = number(args, "min_share", 0.05)
     s = await _surface(d, u)
-    fn = _shares_fn(d, u, s, args)
+    landmark = await resolve(d, u, s, args.get("landmark")) if args["target"] == "landmark" else None
+    fn = _shares_fn(u, s, args, landmark.landmark if landmark else None)
     rows: list[tuple[Facade, list[float], int | None]] = []
     for f in u.facades:
         sh = await asyncio.to_thread(fn, f)
         rows.append((f, sh, _first(sh, u.floors, min_share)))
     facade, shares, from_floor = _best(rows)
+    max_m = number(args, "max_distance_m", analysis.SEA_MAX_M)
     result = {
         "visible": from_floor is not None,
         "share": round(max(shares, default=0.0), 3),
@@ -67,11 +70,15 @@ async def visibility(d: Deps, args: dict[str, Any]) -> Envelope:
         "sector_deg": analysis.HALF_VIEW_DEG,
         "max_ray_m": analysis.MAX_RAY_M,
         "min_share": min_share,
-        "max_distance_m": number(args, "max_distance_m", analysis.SEA_MAX_M) if args["target"] == "sea" else None,
+        "max_distance_m": max_m if args["target"] == "sea" else None,
         "facade_azimuth": facade.azimuth,
         "facades_checked": len(u.facades),
+        "blockers": await blockers_evidence(
+            s, u, facade, from_floor, args, landmark.landmark if landmark else None, max_m
+        ),
         "synthetic_facades": u.synthetic_facades,
         "floors_assumed": u.extra.get("floors_assumed", False),
+        **(landmark.evidence if landmark else {}),
     }
     return envelope(result, "dsm_raster", d.rasters.version(), "geo_compute", evidence)
 

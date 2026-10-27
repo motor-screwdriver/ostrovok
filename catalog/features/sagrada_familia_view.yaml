@@ -24,6 +24,6 @@ ask_hotelier:
   value_field: visible
 composite_of: []
 query:
-  synonyms_ru: [вид на саграда фамилия, саграда фамилия, видно саграда фамилия]
+  synonyms_ru: [вид на саграда фамилия, саграда фамилия, видно саграда фамилия, вид на саграду, видеть саграду, видна саграда, саграду фамилию]
   default_op: eq
   default_value: true

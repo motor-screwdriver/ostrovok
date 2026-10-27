@@ -15,6 +15,7 @@ import 'package:odin_app/features/hotel/feature_summary.dart';
 import 'package:odin_app/features/hotel/hotel_header.dart';
 import 'package:odin_app/features/hotel/hotel_passport.dart';
 import 'package:odin_app/features/hotel/hotel_providers.dart';
+import 'package:odin_app/features/hotel/room_request_panel.dart';
 import 'package:odin_app/features/hotel/scenario_panel.dart';
 import 'package:odin_app/features/hotel/sources_panel.dart';
 import 'package:odin_app/features/hotel/summary_strip.dart';
@@ -67,6 +68,7 @@ class _Body extends StatelessWidget {
       ScenarioPanel(features: features, catalog: catalog),
       HotelPassport(features: detail.features.toList(), catalog: catalog),
       FacadeCompass(units: detail.units.toList(), features: features),
+      RoomRequestPanel(hotelId: detail.hotel.id),
       if (!evidence.isEmpty) EvidenceMap(geometry: evidence),
     ];
     final right = _right(features, attention);

@@ -123,6 +123,10 @@ def _created_reason(spec: FeatureSpec, by: str) -> str:
     head = f"Создан признак «{spec.title_ru}» (источник описания: {by})."
     if not spec.tool_hints:
         return head + " Автоматического источника данных нет: значения придут только из ответов отельеров."
+    if by == "view":
+        return (
+            head + " Видимость считается лучами по модели рельефа и зданий, координаты и высота ориентира — Wikidata."
+        )
     if spec.ask_hotelier is not None:
         return head + " Часть значений берётся из тегов OSM, остальные придут из ответов отельеров."
     return head

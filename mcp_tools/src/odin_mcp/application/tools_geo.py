@@ -15,7 +15,10 @@ from odin_mcp.domain.street import STREET_CLASSES, decide_access, to_street
 TZ = ZoneInfo("Europe/Madrid")
 SOURCES = {"osm": "osm", "overture": "overture_places", "city": "bcn_opendata"}
 # Слои city_points не из Open Data BCN: своё имя источника, чтобы доверие (catalog/trust.yaml) и атрибуция были верны
-CITY_SOURCES = {"ookla_mobile": "ookla", "ookla_fixed": "ookla", "beach_status": "generalitat_beaches"}
+CITY_SOURCES = {
+    "ookla_mobile": "ookla", "ookla_fixed": "ookla", "beach_status": "generalitat_beaches",
+    "cruise_month": "port_barcelona", "pollen_month": "open_meteo_cams",
+}  # fmt: skip
 CANDIDATES = 40  # сколько ближайших объектов проверяем в nearest_open
 
 

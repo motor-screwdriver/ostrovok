@@ -58,3 +58,53 @@ def cell_center(lat: float, lon: float, step: float) -> tuple[float, float]:
         round((math.floor(lat / step) + 0.5) * step, 4),
         round((math.floor(lon / step) + 0.5) * step, 4),
     )
+
+
+def _dp(pts: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """Дуглас–Пекер для открытой ломаной (рекурсия по самой далёкой точке)."""
+    (x1, y1), (x2, y2) = pts[0], pts[-1]
+    norm = math.hypot(x2 - x1, y2 - y1)
+    dists = [
+        abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / norm if norm else math.hypot(x - x1, y - y1)
+        for x, y in pts[1:-1]
+    ]
+    if not dists or max(dists) <= tol:
+        return [pts[0], pts[-1]]
+    i = dists.index(max(dists)) + 1
+    return _dp(pts[: i + 1], tol)[:-1] + _dp(pts[i:], tol)
+
+
+def simplify_ring(ring: list[tuple[float, float]], max_pts: int) -> list[tuple[float, float]]:
+    """Замкнутое кольцо lon/lat → не больше max_pts вершин (с замыкающей), координаты до 5 знаков (~1 м)."""
+    open_ring = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else list(ring)
+    tol = 1e-5
+    out = open_ring
+    while len(out) + 1 > max_pts and len(out) > 3:
+        out = _dp([*open_ring, open_ring[0]], tol)[:-1]
+        tol *= 1.6
+    out = [(round(x, 5), round(y, 5)) for x, y in out]
+    return [*out, out[0]] if out else []
+
+
+def simplify_polygon(geometry: dict[str, object], max_pts: int = 150) -> dict[str, object] | None:
+    """GeoJSON Polygon/MultiPolygon → то же, упрощённое до ≤ max_pts вершин суммарно. Иной тип/пусто → None.
+
+    # ponytail: бюджет делится поровну между кольцами, дыры не отбрасываются; апгрейд — ST_SimplifyPreserveTopology.
+    """
+    kind, coords = geometry.get("type"), geometry.get("coordinates")
+    if kind == "Polygon" and isinstance(coords, list):
+        polys = [coords]
+    elif kind == "MultiPolygon" and isinstance(coords, list):
+        polys = list(coords)
+    else:
+        return None
+    n_rings = sum(len(p) for p in polys)
+    if not n_rings:
+        return None
+    budget = max(4, max_pts // n_rings)
+    rings = [
+        [[[x, y] for x, y in simplify_ring([(c[0], c[1]) for c in r], budget)] for r in p if len(r) >= 4] for p in polys
+    ]
+    if kind == "Polygon":
+        return {"type": "Polygon", "coordinates": rings[0]}
+    return {"type": "MultiPolygon", "coordinates": rings}

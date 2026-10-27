@@ -26,6 +26,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [пять звёзд, 4 звезды, звёзд, звездность, категория отеля]
+  synonyms_ru: [звёзд, звезды, звездность, категория отеля, stars]
   default_op: gte
   default_value: 4

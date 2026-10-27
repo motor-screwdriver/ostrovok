@@ -1,0 +1,13 @@
+name: open_meteo_pollen
+url: https://air-quality-api.open-meteo.com/v1/air-quality
+license: CC BY 4.0 (Open-Meteo); пыльца — Copernicus Atmosphere Monitoring Service (CAMS Europe)
+attribution: Open-Meteo.com; CAMS European air quality forecast
+key_required: false
+limits: без ключа, ~10 000 запросов в сутки; этап делает один запрос за 2023–2025 и кэширует ответ
+update_frequency: ежегодно (история)
+source_version: годы (POLLEN_YEARS в stage_city_extra, сейчас 2023-2025)
+notes: >-
+  Почасовая пыльца по модели CAMS Europe (ячейка ~11 км): злаки, олива, берёза, ольха, полынь, амброзия. Этап city_extra
+  берёт суммы дневных максимумов видов, среднее за месяц и по годам → city_points dataset=pollen_month (props by_month,
+  mean, peak_month). Читает pollen_level. Платана, кипарисовых и постенницы — главных аллергенов Барселоны — в модели нет;
+  точный календарь даёт Xarxa Aerobiològica de Catalunya (UAB), но открытой выгрузки у неё нет.

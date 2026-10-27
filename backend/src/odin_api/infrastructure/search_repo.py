@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from odin_api.domain.districts import with_aliases
 from odin_api.domain.models import Candidate, District, UnitValue
+from odin_api.domain.rooms import split_rooms
 from odin_api.infrastructure.common import listed, uuids
 from odin_api.infrastructure.knowledge import snapshot, supporting
 from odin_api.infrastructure.research import research_states
@@ -75,7 +76,7 @@ class SearchRepo:
                 obs = await supporting(conn, rows)
             for r in rows:
                 by_hotel[str(r.hotel_id)].append(_unit_value(r, snapshot(r, obs, self.clock.now())))
-        return [Candidate(str(r.id), r.name, tuple(by_hotel[str(r.id)])) for r in hotel_rows]
+        return [Candidate(str(r.id), r.name, *map(tuple, split_rooms(by_hotel[str(r.id)]))) for r in hotel_rows]
 
     async def observation_sources(self, ids: list[str]) -> dict[str, str]:
         if not ids:

@@ -27,6 +27,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [рядом парк, парк рядом, рядом с парком, недалеко от парка, погулять в парке, выгулять собаку]
+  synonyms_ru: [рядом парк, парк рядом, рядом с парком, недалеко от парка, погулять в парке, выгулять собаку, near park, park nearby, near a park]
   default_op: lte
   default_value: 400

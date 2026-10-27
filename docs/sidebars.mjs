@@ -10,6 +10,7 @@ const sidebars = {
     'agents',
     'features',
     'product',
+    'trip-and-room',
     'sources',
     'trust',
     'quality',

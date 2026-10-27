@@ -48,5 +48,10 @@ void main() {
       // TODO
     });
 
+    // SearchResultRooms rooms
+    test('to test the property `rooms`', () async {
+      // TODO
+    });
+
   });
 }

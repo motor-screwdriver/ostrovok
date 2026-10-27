@@ -10,6 +10,7 @@ String userMessage(Object error) {
         : 'Нет связи с сервером. Проверьте подключение и попробуйте ещё раз.';
   }
   return switch (status) {
+    403 => _forbidden(error),
     404 => 'Не нашли такую запись. Возможно, её уже удалили.',
     409 => 'Данные уже изменились. Обновите экран и попробуйте снова.',
     422 => _serverText(error) ?? 'Проверьте введённые данные.',
@@ -17,6 +18,16 @@ String userMessage(Object error) {
     503 => _quotaMessage(error) ?? 'Сервис временно недоступен. Попробуйте через минуту.',
     _ => _generic,
   };
+}
+
+/// 403 `forbidden` у ручек кабинета: на сервере включён секрет, а ссылки отельера с токеном нет.
+String _forbidden(DioException e) {
+  final data = e.response?.data;
+  final code = data is Map && data['error'] is Map ? (data['error'] as Map)['code'] : null;
+  return code == 'forbidden'
+      ? 'Откройте кабинет по ссылке отельера. Ссылку с доступом присылает команда сервиса; '
+            'без неё вопросы и данные отеля не загрузятся.'
+      : _generic;
 }
 
 const _generic = 'Что-то пошло не так. Попробуйте ещё раз.';

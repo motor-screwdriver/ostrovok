@@ -18,6 +18,7 @@ from odin_agents.application.phrase_feature import spec_from_phrase
 from odin_agents.application.plan import validate_plan
 from odin_agents.application.ports import DeadLetter
 from odin_agents.application.prompts import FEATURE_GENERATOR
+from odin_agents.application.view_feature import spec_from_view
 
 log = structlog.get_logger()
 
@@ -92,9 +93,17 @@ async def author_spec(ctx: Ctx, text: str) -> tuple[FeatureSpec | None, str]:
     return _fallback(ctx, text)
 
 
-def _fallback(ctx: Ctx, text: str) -> tuple[FeatureSpec | None, str]:
+def _template(ctx: Ctx, text: str) -> tuple[FeatureSpec | None, str]:
+    """Лексикон → «вид на <ориентир>» (Wikidata) → признак, который знает только отельер."""
     entry = match_lexicon(text, ctx.lexicon)
-    spec, by = (spec_from_entry(entry), "lexicon") if entry else (spec_from_phrase(text), "hotelier")
+    if entry:
+        return spec_from_entry(entry), "lexicon"
+    view = spec_from_view(text)
+    return (view, "view") if view else (spec_from_phrase(text), "hotelier")
+
+
+def _fallback(ctx: Ctx, text: str) -> tuple[FeatureSpec | None, str]:
+    spec, by = _template(ctx, text)
     requested = text.lower()
     expected = "enum" if re.search(r"\bтип\b", requested) else "string" if "описани" in requested else None
     numeric = bool(re.search(r"\b(?:сколько|минут\w*)\b", requested))

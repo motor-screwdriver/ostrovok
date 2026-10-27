@@ -108,6 +108,14 @@ async def test_isochrone_area_from_polygon(server):
     )  # квадрат 0.01°×0.01° and r["geojson"]["type"] == "Polygon"
 
 
+async def test_isochrone_evidence_carries_simplified_geometry(server):
+    ev = (await run(server.deps, "route.isochrone", unit_id=UNIT_HOTEL, minutes=15))["evidence"]
+
+    geo = ev["isochrone_geometry"]
+    assert geo["type"] == "Polygon" and len(geo["coordinates"][0]) == 5
+    assert geo["coordinates"][0][0] == geo["coordinates"][0][-1]
+
+
 async def test_transit_trip_night_service_and_transfers(server):
     r = (
         await run(

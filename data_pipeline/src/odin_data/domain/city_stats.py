@@ -47,8 +47,45 @@ def beach_summary(reports: Iterable[BeachReport]) -> dict[str, dict[str, Any]]:
             **{f"{flag}_pct": _pct(flags.count(flag), len(flags)) for flag in ("green", "yellow", "red")},
             "jellyfish_pct": _pct(sum(r.jellyfish for r in rs), len(rs)),
             "water_c": round(sum(water) / len(water), 1) if water else None, "seasons": f"{years[0]}-{years[-1]}",
+            **_beach_months(rs),
         }  # fmt: skip
     return out
+
+
+def _beach_months(rs: list[BeachReport]) -> dict[str, list[float | None]]:
+    """Те же доли по месяцам (12 значений с января, None — сводок за месяц нет): для дат поездки."""
+    green: list[float | None] = [None] * 12
+    jelly: list[float | None] = [None] * 12
+    for m in range(1, 13):
+        month = [r for r in rs if r.month == m]
+        flags = [r.flag for r in month if r.flag]
+        if flags:
+            green[m - 1] = _pct(flags.count("green"), len(flags))
+            jelly[m - 1] = _pct(sum(r.jellyfish for r in month), len(month))
+    return {"green_pct_by_month": green, "jellyfish_pct_by_month": jelly}
+
+
+def month_means(points: Iterable[tuple[int, int, float]]) -> list[float | None]:
+    """(год, месяц, значение за этот месяц года) → среднее по годам для каждого месяца; нет данных — None."""
+    by_month: dict[int, list[float]] = defaultdict(list)
+    for _, month, value in points:
+        by_month[month].append(value)
+    return [round(sum(v) / len(v), 1) if (v := by_month.get(m)) else None for m in range(1, 13)]
+
+
+def daily_pollen_months(times: list[str], series: Mapping[str, list[float | None]]) -> list[float | None]:
+    """Почасовая пыльца CAMS по видам → среднее за месяц суммы дневных максимумов видов (зёрен/м³)."""
+    daily: dict[str, dict[str, float]] = defaultdict(dict)
+    for i, t in enumerate(times):
+        for kind, values in series.items():
+            v = values[i] if i < len(values) else None
+            if v is not None:
+                bucket = daily[t[:10]]
+                bucket[kind] = max(bucket.get(kind, 0.0), float(v))
+    per_month: dict[tuple[int, int], list[float]] = defaultdict(list)
+    for day, kinds in daily.items():
+        per_month[(int(day[:4]), int(day[5:7]))].append(sum(kinds.values()))
+    return month_means((y, m, sum(v) / len(v)) for (y, m), v in per_month.items())
 
 
 def visitor_tariff(kind: str, tariff: Mapping[str, str] | None) -> dict[str, Any] | None:

@@ -18,6 +18,7 @@ _LTE = frozenset(["до", "максимум", "по"])
 _LT = frozenset(["ниже", "меньше", "менее"])
 _NOT_GTE = frozenset(["ниже", "меньше", "менее", "раньше"])  # «не ниже 3» = ≥ 3
 _NOT_LTE = frozenset(["выше", "больше", "более", "позже"])  # «не выше 3» = ≤ 3
+_CMP = _GTE | _GT | _LTE | _LT
 _NOUN_SIDES = {"запад": "W", "восток": "E", "север": "N", "юг": "S"}
 _ADJ_SIDES = (("западн", "W"), ("восточн", "E"), ("северн", "N"), ("южн", "S"))
 _DIAGONAL = {("юго", "W"): "SW", ("юго", "E"): "SE", ("северо", "W"): "NW", ("северо", "E"): "NE"}
@@ -58,11 +59,23 @@ def _floor_refs(tokens: list[Token], taken: set[int]) -> list[tuple[int, int]]:
             j = i - 2 if i >= 1 and tokens[i - 1].text in _ORD_SUFFIX else i - 1
             if _num(tokens, j) is not None and j not in taken:
                 out.append((j, i))
+            elif (k := _after_floor(tokens, i)) is not None and k not in taken:
+                out.append((k, k))  # «этаж не ниже 7», «этаж выше 5»
         elif t.text in ("го", "й") and i >= 1 and tokens[i - 1].kind == "num":
             nxt = tokens[i + 1].text if i + 1 < len(tokens) else ""
             if not nxt.startswith("этаж") and _bounds(tokens, i - 1, 0)[2] > 0 and (i - 1) not in taken:
                 out.append((i - 1, i))  # «выше 5-го» без слова «этаж»
     return out
+
+
+def _after_floor(tokens: list[Token], i: int) -> int | None:
+    """Позиция числа в обороте «этаж [не] ниже/выше/от N»; без сравнения число не берём («этаж 2 корпуса»)."""
+    k = i + 1
+    if k < len(tokens) and tokens[k].text == "не":
+        k += 1
+    if k + 1 < len(tokens) and tokens[k].text in _CMP and tokens[k + 1].kind == "num" and tokens[k + 1].text.isdigit():
+        return k + 1
+    return None
 
 
 def _floors(tokens: list[Token], taken: set[int]) -> tuple[int | None, int | None, set[int]]:
@@ -74,8 +87,30 @@ def _floors(tokens: list[Token], taken: set[int]) -> tuple[int | None, int | Non
         a, b, extra = _bounds(tokens, j, n)
         lo = a if lo is None or (a is not None and a > lo) else lo
         hi = b if hi is None or (b is not None and b < hi) else hi
-        used.update(range(max(j - extra, 0), end + 1))
+        start = max(j - extra, 0)
+        if start >= 1 and tokens[start - 1].text.startswith("этаж"):
+            start -= 1
+        used.update(range(start, end + 1))
+    high = _high_floor(tokens, taken | used)
+    if high is not None:  # «на высоком этаже» без числа — с HIGH_FLOOR
+        lo = max(lo or 0, HIGH_FLOOR)
+        used.update(high)
     return lo, hi, used
+
+
+HIGH_FLOOR = 5  # ponytail: «высокий этаж» для Барселоны (Эшампле — 6–8 этажей) = с 5-го; апгрейд — от этажности здания
+
+
+def _high_floor(tokens: list[Token], taken: set[int]) -> list[int] | None:
+    for i in range(len(tokens) - 1):
+        if {i, i + 1} & taken:
+            continue
+        a, b = tokens[i].text, tokens[i + 1].text
+        if (a.startswith("высок") or a in ("верхн", "верхнем", "верхний", "high", "higher")) and b.startswith(
+            ("этаж", "floor")
+        ):
+            return [i, i + 1]
+    return None
 
 
 def _side_of(tokens: list[Token], i: int) -> tuple[str, int] | None:

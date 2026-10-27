@@ -14,6 +14,7 @@ ask_hotelier:
   value_field: mbps
 composite_of: []
 query:
-  synonyms_ru: [быстрый интернет, быстрый вайфай, быстрый wi-fi, хороший интернет, скорость интернета, fast wifi]
+  synonyms_ru: [быстрый интернет, быстрый вайфай, быстрый wi-fi, хороший интернет, скорость интернета, fast wifi,
+    wifi быстрый, вайфай быстрый, интернет быстрый, быстрый wifi, высокая скорость интернета]
   default_op: gte
   default_value: 50

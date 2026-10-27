@@ -3,13 +3,20 @@
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from odin_api.application.errors import NotFound
 from odin_api.interface.container import Container
-from odin_api.interface.schemas import FactReview, HotelAskRequest, HotelierAnswer, NewFeatureRequest, SearchRequest
+from odin_api.interface.schemas import (
+    FactReview,
+    HotelAskRequest,
+    HotelierAnswer,
+    NewFeatureRequest,
+    RoomsForm,
+    SearchRequest,
+)
 
 
 def container(request: Request) -> Container:
@@ -18,6 +25,7 @@ def container(request: Request) -> Container:
 
 
 C = Annotated[Container, Depends(container)]
+Token = Annotated[str | None, Header(alias="X-Hotelier-Token")]
 Hotel = Annotated[UUID, ...]
 router = APIRouter()
 
@@ -103,6 +111,11 @@ async def observations(
     return await c.hotels.observations(str(hotel_id), feature_code, limit, offset)
 
 
+@router.get("/api/v1/hotels/{hotel_id}/room-request", tags=["hotels"], operation_id="getRoomRequest")
+async def room_request(hotel_id: UUID, c: C, codes: str | None = None) -> dict[str, Any]:
+    return await c.hotels.room_request(str(hotel_id), codes)
+
+
 @router.get("/api/v1/compare", tags=["hotels"], operation_id="compareHotels")
 async def compare(ids: str, c: C) -> dict[str, Any]:
     return await c.hotels.compare(ids)
@@ -139,37 +152,51 @@ async def hotelier_hotels(c: C) -> list[dict[str, Any]]:
 
 @router.get("/api/v1/hotelier/{hotel_id}/questions", tags=["hotelier"], operation_id="listQuestions")
 async def questions(
-    hotel_id: UUID, c: C, status: Literal["open", "parsing", "answered", "closed"] | None = None
+    hotel_id: UUID, c: C, token: Token = None, status: Literal["open", "parsing", "answered", "closed"] | None = None
 ) -> list[dict[str, Any]]:
-    return await c.hotelier.questions(str(hotel_id), status)
+    return await c.hotelier.questions(str(hotel_id), status, token)
 
 
 @router.get("/api/v1/hotelier/questions/{question_id}", tags=["hotelier"], operation_id="getQuestion")
-async def get_question(question_id: UUID, c: C) -> dict[str, Any]:
-    return await c.hotelier.question(str(question_id))
+async def get_question(question_id: UUID, c: C, token: Token = None) -> dict[str, Any]:
+    return await c.hotelier.question(str(question_id), token)
 
 
 @router.post(
     "/api/v1/hotelier/questions/{question_id}/answer", tags=["hotelier"], operation_id="answerQuestion",
     status_code=202,
 )  # fmt: skip
-async def answer(question_id: UUID, body: HotelierAnswer, c: C) -> dict[str, Any]:
-    return await c.hotelier.answer(str(question_id), body.text)
+async def answer(question_id: UUID, body: HotelierAnswer, c: C, token: Token = None) -> dict[str, Any]:
+    return await c.hotelier.answer(str(question_id), body.text, token)
 
 
 @router.get("/api/v1/hotelier/{hotel_id}/facts", tags=["hotelier"], operation_id="listFacts")
-async def facts(hotel_id: UUID, c: C) -> list[dict[str, Any]]:
-    return await c.hotelier.facts(str(hotel_id))
+async def facts(hotel_id: UUID, c: C, token: Token = None) -> list[dict[str, Any]]:
+    return await c.hotelier.facts(str(hotel_id), token)
 
 
 @router.get("/api/v1/hotelier/{hotel_id}/passport", tags=["hotelier"], operation_id="getPassport")
-async def passport(hotel_id: UUID, c: C) -> dict[str, Any]:
-    return await c.hotelier.passport(str(hotel_id))
+async def passport(hotel_id: UUID, c: C, token: Token = None) -> dict[str, Any]:
+    return await c.hotelier.passport(str(hotel_id), token)
+
+
+@router.get("/api/v1/hotelier/{hotel_id}/rooms", tags=["hotelier"], operation_id="getRooms")
+async def rooms(hotel_id: UUID, c: C, token: Token = None) -> dict[str, Any]:
+    if c.rooms is None:
+        raise NotFound("Форма номеров недоступна")
+    return await c.rooms.get(str(hotel_id), token)
+
+
+@router.post("/api/v1/hotelier/{hotel_id}/rooms", tags=["hotelier"], operation_id="submitRooms", status_code=202)
+async def submit_rooms(hotel_id: UUID, body: RoomsForm, c: C, token: Token = None) -> dict[str, Any]:
+    if c.rooms is None:
+        raise NotFound("Форма номеров недоступна")
+    return await c.rooms.submit(str(hotel_id), [s.model_dump() for s in body.sides], token)
 
 
 @router.post(
     "/api/v1/hotelier/{hotel_id}/facts/{feature_code}", tags=["hotelier"], operation_id="reviewFact", status_code=202
 )
-async def review(hotel_id: UUID, feature_code: str, body: FactReview, c: C) -> dict[str, Any]:
+async def review(hotel_id: UUID, feature_code: str, body: FactReview, c: C, token: Token = None) -> dict[str, Any]:
     payload = body.model_dump(mode="json")
-    return await c.hotelier.review(str(hotel_id), feature_code, payload)
+    return await c.hotelier.review(str(hotel_id), feature_code, payload, token)

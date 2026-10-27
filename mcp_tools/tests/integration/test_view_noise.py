@@ -22,6 +22,24 @@ async def test_sea_view_east_facade_opens_exactly_above_the_wall(server):
     assert r["facade_side"] == "E" and len(r["by_floor"]) == 14
 
 
+async def test_sea_view_east_blockers_are_the_wall_below_threshold_floor(server):
+    ev = (await run(server.deps, "view.visibility", unit_id=UNIT_E, target="sea"))["evidence"]
+
+    # этаж 9 (ниже порога 10) упирается в стену 30 м в ~100 м; центральный луч идёт строго на восток
+    assert 1 <= len(ev["blockers"]) <= 5
+    centre = min(ev["blockers"], key=lambda b: abs(b["azimuth_deg"] - ev["facade_azimuth"]))
+    assert centre["height_m"] == 30.0 and centre["distance_m"] == pytest.approx(101, abs=3)
+    assert centre["lat"] == pytest.approx(41.385, abs=0.01) and centre["lon"] > 2.1
+
+
+async def test_blockers_empty_when_nothing_blocks_or_no_sea_view(server):
+    west = (await run(server.deps, "view.visibility", unit_id=UNIT_W, target="sea"))["evidence"]
+    sector = await run(server.deps, "view.visibility", unit_id=UNIT_E, target="azimuth_sector", sector=[60, 120])
+
+    assert west["blockers"]  # моря нет — верхний этаж упирается в стену на западе
+    assert all(b["height_m"] >= 3 for b in sector["evidence"]["blockers"])
+
+
 async def test_sea_view_west_facade_sees_no_sea(server):
     r = (await run(server.deps, "view.visibility", unit_id=UNIT_W, target="sea"))["result"]
 
@@ -156,3 +174,11 @@ async def test_facade_noise_far_from_any_facade_is_not_found(server):
         await run(server.deps, "noise.facade_noise", unit_id=FAR_UNIT)
 
     assert err.value.code == "not_found"
+
+
+async def test_landmark_by_name_is_resolved_in_wikidata(server):
+    env = await run(server.deps, "view.visibility", unit_id=UNIT_HOTEL, target="landmark", landmark="Torre Test")
+
+    r = env["result"]
+    assert r["visible"] and r["facade_side"] == "E" and r["from_floor"] > 0  # нижние этажи закрывает стена
+    assert env["evidence"]["landmark_qid"] == "Q999" and env["evidence"]["landmark_top_m"] == 100.0

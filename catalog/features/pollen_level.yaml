@@ -1,0 +1,35 @@
+code: pollen_level
+title_ru: Пыльца в воздухе
+description_ru: >-
+  Сколько пыльцы в воздухе Барселоны, зёрен/м³: среднее за месяц суммы дневных максимумов злаков, оливы, берёзы, ольхи,
+  полыни и амброзии по модели CAMS Europe (Open-Meteo, 2023–2025). С датами поездки — месяц поездки, пик в мае.
+  Платана и кипарисовых в модели нет: аллергикам на них стоит учитывать весну отдельно. Признак района.
+group: environment
+level: area
+ttl_days: 365
+value_schema:
+  type: number
+  unit: зёрен/м³
+  tolerance: 1
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      by_month: {type: array, items: {type: [number, "null"]}, description: то же по месяцам с января}
+      peak_month: {type: integer}
+      years: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:pollen_month
+    radius_m: 20000
+  value_path: result.tags.mean
+  details_paths: {by_month: result.tags.by_month, peak_month: result.tags.peak_month, years: result.tags.years}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [аллергия на пыльцу, аллергик, без пыльцы, мало пыльцы, поллиноз, сенная лихорадка, пыльца, pollen allergy, hay fever, pollen]
+  default_op: lte
+  default_value: 10

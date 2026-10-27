@@ -24,6 +24,13 @@ void main() {
       // TODO
     });
 
+    // Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)
+    //
+    //Future<RoomRequest> getRoomRequest(String hotelId, { String codes }) async
+    test('test getRoomRequest', () async {
+      // TODO
+    });
+
     //Future<BuiltList<HotelSummary>> listHotels({ int limit, int offset }) async
     test('test listHotels', () async {
       // TODO

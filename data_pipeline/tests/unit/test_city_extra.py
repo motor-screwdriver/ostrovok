@@ -1,8 +1,8 @@
 import shapely
 
-from odin_data.domain.city_stats import BeachReport, beach_summary, severity, visitor_tariff
+from odin_data.domain.city_stats import BeachReport, beach_summary, daily_pollen_months, severity, visitor_tariff
 from odin_data.domain.websites import chain_root, pick_website, root_page, shared_domains
-from odin_data.infrastructure import city_extra
+from odin_data.infrastructure import city_extra, city_seasonal
 
 PERSONES = """Numero_expedient,Nom_carrer,Descripcio_tipus_persona,Descripcio_victimitzacio,Longitud_WGS84,Latitud_WGS84
 2025S1,Aragó,Conductor,Ferit lleu,2.16,41.39
@@ -121,3 +121,37 @@ def test_premises_keep_active_24h_and_nightlife_only() -> None:
 
     assert set(found) == {"1", "2"}  # обычный ресторан, закрытое помещение и точка без координат — мимо
     assert '"open24h": "yes"' in found["1"] and '"nightlife": "yes"' in found["2"]
+
+
+def test_beach_months_split_by_calendar_month() -> None:
+    reports = [_report(7, "green"), _report(7, "yellow", jelly=True), _report(8, "red")]
+
+    s = beach_summary(reports)["p1"]
+
+    assert s["green_pct_by_month"][6] == 50.0 and s["green_pct_by_month"][7] == 0.0
+    assert s["jellyfish_pct_by_month"][6] == 50.0 and s["green_pct_by_month"][0] is None  # январь — сводок нет
+
+
+def test_cruise_months_average_years_in_thousands_and_skip_ferries() -> None:
+    head = (
+        '"MAN Any Servei ID","MAN Mes Servei ID","MAN Mes Any Servei ID",'
+        + '"ESC Tipus vaixell DESC","MAN PAR Passatgers"\n'
+    )
+    y24 = head + '"2024","202407","7","Passatge","300000"\n"2024","202407","7","Transbordadors","90000"\n'
+    y25 = head + '"2025","202507","7","Passatge","200000"\n"2025","202501","1","Passatge","50000"\n'
+
+    by_month, years = city_seasonal.cruise_months([y24, y25])
+
+    assert by_month[6] == 250.0 and by_month[0] == 50.0 and by_month[2] is None and years == [2024, 2025]
+    (row,) = list(city_seasonal.cruise_rows([y24, y25]))
+    assert row[0] == "cruise_month" and '"mean_k": 150.0' in row[3]
+
+
+def test_pollen_month_mean_of_daily_max_sum() -> None:
+    times = ["2024-04-01T00:00", "2024-04-01T12:00", "2024-04-02T00:00", "2025-04-01T00:00"]
+    series = {"grass_pollen": [1.0, 5.0, 2.0, 9.0], "olive_pollen": [0.0, 3.0, None, 1.0]}
+
+    months = daily_pollen_months(times, series)
+
+    # 2024-04: дни 8 (5+3) и 2 → 5; 2025-04: 10 → среднее по годам 7.5
+    assert months[3] == 7.5 and months[0] is None

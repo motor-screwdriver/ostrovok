@@ -38,6 +38,8 @@ SOURCE_PHRASES = {
     "osm_noise_proxy": "оценке по OpenStreetMap (дороги, ж/д, бары рядом)",
     "ookla": "замерам Speedtest by Ookla",
     "generalitat_beaches": "сводкам спасателей Generalitat",
+    "port_barcelona": "статистике Порта Барселоны",
+    "open_meteo_cams": "модели пыльцы CAMS (Open-Meteo)",
 }
 
 

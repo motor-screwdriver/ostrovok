@@ -65,10 +65,17 @@ import 'package:odin_api/src/model/parsed_query.dart';
 import 'package:odin_api/src/model/pending_feature.dart';
 import 'package:odin_api/src/model/reel.dart';
 import 'package:odin_api/src/model/reels_response.dart';
+import 'package:odin_api/src/model/room_request.dart';
+import 'package:odin_api/src/model/room_request_wishes_inner.dart';
+import 'package:odin_api/src/model/room_sides.dart';
+import 'package:odin_api/src/model/room_sides_sides_inner.dart';
+import 'package:odin_api/src/model/rooms_form.dart';
+import 'package:odin_api/src/model/rooms_form_sides_inner.dart';
 import 'package:odin_api/src/model/scenario_part.dart';
 import 'package:odin_api/src/model/search_request.dart';
 import 'package:odin_api/src/model/search_response.dart';
 import 'package:odin_api/src/model/search_result.dart';
+import 'package:odin_api/src/model/search_result_rooms.dart';
 import 'package:odin_api/src/model/system_status.dart';
 import 'package:odin_api/src/model/system_status_components_inner.dart';
 import 'package:odin_api/src/model/unit.dart';
@@ -128,10 +135,17 @@ part 'serializers.g.dart';
   PendingFeature,
   Reel,
   ReelsResponse,
+  RoomRequest,
+  RoomRequestWishesInner,
+  RoomSides,
+  RoomSidesSidesInner,
+  RoomsForm,
+  RoomsFormSidesInner,
   ScenarioPart,
   SearchRequest,
   SearchResponse,
   SearchResult,
+  SearchResultRooms,
   SystemStatus,
   SystemStatusComponentsInner,
   Unit,

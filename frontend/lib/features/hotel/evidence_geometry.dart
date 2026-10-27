@@ -1,14 +1,15 @@
-/// Геометрия доказательств для карты: секторы обзора, азимуты солнца, шум фасадов, маршрут.
-/// Всё выводится из наблюдений карточки отеля — данных хватает, отдельная ручка бэкенда не нужна.
+/// Геометрия доказательств: секторы, лучи солнца, шум фасадов, маршрут, заслоны вида, изохрона. Всё из наблюдений.
 library;
 
 import 'dart:math' as math;
 
-import 'package:built_value/json_object.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/core/details.dart';
+import 'package:odin_app/features/hotel/evidence_marks.dart';
 import 'package:odin_app/features/hotel/feature_summary.dart';
+
+export 'package:odin_app/features/hotel/evidence_marks.dart';
 
 /// Длина луча, если доказательство не принесло свою (max_ray_m у инструмента видимости).
 const fallbackRayM = 500.0;
@@ -19,23 +20,6 @@ const sectorCapM = 1200.0;
 /// Длина луча солнца: направление важнее расстояния, горизонт всё равно за кадром.
 const sunRayM = 420.0;
 
-/// Наблюдение, из которого выведен слой карты: «почему мы это показываем».
-class EvidenceRef {
-  const EvidenceRef({
-    required this.tool,
-    required this.source,
-    required this.confidence,
-    required this.observedAt,
-    this.params = const {},
-  });
-
-  final String? tool;
-  final String source;
-  final num confidence;
-  final DateTime observedAt;
-  final Map<String, Object?> params;
-}
-
 class EvidenceGeometry {
   const EvidenceGeometry({
     required this.center,
@@ -45,6 +29,10 @@ class EvidenceGeometry {
     this.route = const [],
     this.routeTitle,
     this.routeRef,
+    this.blockers = const [],
+    this.isochrone = const [],
+    this.isochroneTitle,
+    this.isochroneRef,
   });
 
   final LatLng center;
@@ -57,8 +45,20 @@ class EvidenceGeometry {
   final String? routeTitle;
   final EvidenceRef? routeRef;
 
+  /// Здания, закрывающие вид; зона «15 минут пешком» (внешние кольца) и её заголовок.
+  final List<Blocker> blockers;
+  final List<List<LatLng>> isochrone;
+  final String? isochroneTitle;
+  final EvidenceRef? isochroneRef;
+
   /// Ни одного слоя: панель карты не показываем.
-  bool get isEmpty => sectors.isEmpty && rays.isEmpty && facades.isEmpty && route.isEmpty;
+  bool get isEmpty =>
+      sectors.isEmpty &&
+      rays.isEmpty &&
+      facades.isEmpty &&
+      route.isEmpty &&
+      blockers.isEmpty &&
+      isochrone.isEmpty;
 }
 
 /// Фасад: куда смотрит (азимут нормали) и шумно ли на нём ночью.
@@ -112,13 +112,10 @@ EvidenceGeometry evidenceGeometry(HotelDetail detail) {
   final facades = <String, FacadeMark>{};
   final sectors = <ViewSector>[];
   final rays = <SunRay>[];
-  var route = const <LatLng>[];
-  String? routeTitle;
-  EvidenceRef? routeRef;
   for (final v in detail.features) {
     final unit = units[v.unitId];
     final evidence = _evidenceOf(v);
-    final azimuth = _num(evidence['facade_azimuth']) ?? unit?.azimuthDeg?.toDouble();
+    final azimuth = asNum(evidence['facade_azimuth']) ?? unit?.azimuthDeg?.toDouble();
     if (unit?.level == UnitLevelEnum.facade && azimuth != null) {
       facades[v.unitId] = _mergeFacade(facades[v.unitId], v, azimuth);
     }
@@ -127,13 +124,9 @@ EvidenceGeometry evidenceGeometry(HotelDetail detail) {
       sectors.add(_sector(v, evidence, azimuth));
     }
     rays.addAll(_sunRays(center, evidence, v.value!.value == true, _refOf(v, 'azimuths')));
-    final (points, ref) = _routeOf(evidence, _refOf(v, 'route_geometry'));
-    if (points.length > route.length) {
-      route = points;
-      routeTitle = v.title;
-      routeRef = ref;
-    }
   }
+  final zone = _isochroneOf(detail);
+  final (route, routeTitle, routeRef) = _longestRoute(detail);
   return EvidenceGeometry(
     center: center,
     facades: facades.values.toList(),
@@ -142,6 +135,10 @@ EvidenceGeometry evidenceGeometry(HotelDetail detail) {
     route: route,
     routeTitle: routeTitle,
     routeRef: routeRef,
+    blockers: _blockersOf(detail),
+    isochrone: zone.$1,
+    isochroneTitle: zone.$2,
+    isochroneRef: zone.$3,
   );
 }
 
@@ -158,11 +155,11 @@ ViewSector _sector(FeatureValueView v, Map<String, Object?> evidence, double azi
   azimuth: azimuth,
   // у инструмента видимости sector_deg — полуугол (HALF_VIEW_DEG), клин вдвое шире
   halfDeg: _sectorDeg(evidence)!,
-  rayM: math.min(_num(evidence['max_ray_m']) ?? fallbackRayM, sectorCapM),
+  rayM: math.min(asNum(evidence['max_ray_m']) ?? fallbackRayM, sectorCapM),
   ref: _refOf(v, 'sector_deg'),
 );
 
-double? _sectorDeg(Map<String, Object?> evidence) => _num(evidence['sector_deg']);
+double? _sectorDeg(Map<String, Object?> evidence) => asNum(evidence['sector_deg']);
 
 List<SunRay> _sunRays(
   LatLng center,
@@ -172,9 +169,9 @@ List<SunRay> _sunRays(
 ) {
   if (!visible) return const [];
   return [
-    for (final e in _map(evidence['azimuths']).entries)
+    for (final e in asMap(evidence['azimuths']).entries)
       if (int.tryParse(e.key) case final month?)
-        if (_num(e.value) case final azimuth?)
+        if (asNum(e.value) case final azimuth?)
           SunRay(
             month: month,
             azimuth: azimuth,
@@ -186,7 +183,7 @@ List<SunRay> _sunRays(
 
 /// Маршрут хранится у признака целиком в доказательстве: GeoJSON LineString [[lon, lat], …].
 (List<LatLng>, EvidenceRef?) _routeOf(Map<String, Object?> evidence, EvidenceRef? ref) {
-  final coords = _map(evidence['route_geometry'])['coordinates'];
+  final coords = asMap(evidence['route_geometry'])['coordinates'];
   if (coords is! List || coords.length < 2) return (const [], null);
   return (
     [
@@ -200,9 +197,10 @@ List<SunRay> _sunRays(
 /// Наблюдение, чьё доказательство содержит ключ (кто принёс слой).
 EvidenceRef? _refOf(FeatureValueView v, String key) {
   for (final o in v.observations) {
-    final params = _map(o.evidence.value);
+    final params = asMap(o.evidence.value);
     if (!params.containsKey(key)) continue;
-    params.remove('route_geometry'); // координаты не показываем — остальное да
+    // координаты не показываем — остальное да
+    const ['route_geometry', 'isochrone_geometry', 'blockers'].forEach(params.remove);
     return EvidenceRef(
       tool: params['tool']?.toString(),
       source: o.source_,
@@ -214,29 +212,39 @@ EvidenceRef? _refOf(FeatureValueView v, String key) {
   return null;
 }
 
+/// Самый подробный маршрут среди признаков: точки, заголовок, наблюдение.
+(List<LatLng>, String?, EvidenceRef?) _longestRoute(HotelDetail detail) {
+  var best = (const <LatLng>[], null as String?, null as EvidenceRef?);
+  for (final v in detail.features) {
+    if (isUnknown(v) || v.value?.value == null) continue;
+    final (points, ref) = _routeOf(_evidenceOf(v), _refOf(v, 'route_geometry'));
+    if (points.length > best.$1.length) best = (points, v.title, ref);
+  }
+  return best;
+}
+
+List<Blocker> _blockersOf(HotelDetail detail) => [
+  for (final v in detail.features)
+    if (!isUnknown(v)) ...parseBlockers(_evidenceOf(v), _refOf(v, 'blockers')),
+];
+
+/// Самая подробная зона «пешком» среди признаков: кольца, заголовок, наблюдение.
+(List<List<LatLng>>, String?, EvidenceRef?) _isochroneOf(HotelDetail detail) {
+  var best = (const <List<LatLng>>[], null as String?, null as EvidenceRef?);
+  for (final v in detail.features) {
+    final zone = parseIsochrone(_evidenceOf(v)['isochrone_geometry']);
+    if (_vertices(zone) > _vertices(best.$1)) {
+      best = (zone, v.title, _refOf(v, 'isochrone_geometry'));
+    }
+  }
+  return best;
+}
+
+int _vertices(List<List<LatLng>> rings) => rings.fold(0, (n, r) => n + r.length);
+
 /// Все доказательства наблюдений признака, слитые в один словарь (плоские ключи + вложенный params).
 Map<String, Object?> _evidenceOf(FeatureValueView v) => {
   for (final o in v.observations)
-    ...(o.method == ObservationMethodEnum.composite ? const {} : _map(o.evidence.value)),
-  for (final o in v.observations) ..._map(_map(o.evidence.value)['params']),
+    ...(o.method == ObservationMethodEnum.composite ? const {} : asMap(o.evidence.value)),
+  for (final o in v.observations) ...asMap(asMap(o.evidence.value)['params']),
 };
-
-Map<String, Object?> _map(Object? raw) => {
-  if (raw is Map)
-    for (final e in raw.entries) e.key.toString(): e.value,
-};
-
-double? _num(Object? v) => v is num ? v.toDouble() : (v is JsonObject ? _num(v.value) : null);
-
-/// Точка на расстоянии метров по азимуту от севера, по часовой стрелке.
-LatLng destination(LatLng start, double azimuthDeg, double meters) {
-  final rad = azimuthDeg * math.pi / 180;
-  final dLat = math.cos(rad) * meters / 111320;
-  final dLon = math.sin(rad) * meters / (111320 * math.cos(start.latitude * math.pi / 180));
-  return LatLng(start.latitude + dLat, start.longitude + dLon);
-}
-
-const _rose = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
-
-/// Короткий румб по азимуту: плашка на карте сама говорит, куда смотрит сектор или фасад.
-String rose(double azimuth) => _rose[((azimuth % 360 + 360) % 360 + 22.5) ~/ 45 % 8];

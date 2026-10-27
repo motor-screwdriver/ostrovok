@@ -87,7 +87,9 @@
           },
           "status": "known",
           "confidence": 0.9,
-          "unit_label": "юго-восточный фасад"
+          "unit_label": "юго-восточный фасад",
+          "rooms_total": 12,
+          "rooms_positive": "301–306"
         },
         {
           "hotel_id": "b1ae5ef0-cd9b-523c-9777-583d378eed95",

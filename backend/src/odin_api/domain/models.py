@@ -119,6 +119,7 @@ class Candidate:
     hotel_id: str
     name: str
     values: tuple[UnitValue, ...] = ()
+    rooms: tuple[UnitValue, ...] = ()  # значения юнитов-номеров: только для сводки «подходят номера …»
 
 
 @dataclass(frozen=True)
@@ -130,3 +131,4 @@ class Ranked:
     matched_count: int = 0
     total_conditions: int = 0
     independently_verified_count: int = 0
+    rooms: dict[str, Any] | None = None  # {rooms: «501–510», count, total} — domain.rooms.room_summary

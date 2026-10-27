@@ -16,6 +16,7 @@ value_schema:
     properties:
       beach: {type: [string, "null"]}
       seasons: {type: string}
+      by_month: {type: array, items: {type: [number, "null"]}, description: то же по месяцам с января (null — сводок нет)}
 tool_hints:
 - tool: geo.nearest
   args:
@@ -24,10 +25,10 @@ tool_hints:
       layer: city:beach_status
     radius_m: 6000
   value_path: result.tags.jellyfish_pct
-  details_paths: {beach: result.name, seasons: result.tags.seasons}
+  details_paths: {beach: result.name, seasons: result.tags.seasons, by_month: result.tags.jellyfish_pct_by_month}
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [без медуз, мало медуз, медузы, нет медуз]
+  synonyms_ru: [без медуз, мало медуз, медузы, нет медуз, no jellyfish, without jellyfish, jellyfish]
   default_op: lte
   default_value: 2.5

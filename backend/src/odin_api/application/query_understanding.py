@@ -18,6 +18,7 @@ from odin_api.domain.qu_post import postprocess
 from odin_api.domain.qu_rules import parse_rules
 from odin_api.domain.qu_text import tokenize
 from odin_api.domain.qu_unit import attach_unit_filter
+from odin_api.domain.trip_text import without_trip_words
 
 log = structlog.get_logger()
 CACHE_TTL_S = 24 * 3600
@@ -36,13 +37,13 @@ class QueryUnderstanding:
         key = _cache_key(text, catalog, districts)
         cached = await self._cache_get(key, degraded)
         if cached is not None:
-            return cached, degraded
+            return _no_trip_words(cached), degraded
         parsed = await self._ask_llm(text, catalog, districts, degraded)
         if parsed is None:
             require_fallback("Query Understanding не вернул пригодный разбор")
-            return parse_rules(text, catalog, districts), degraded
+            return _no_trip_words(parse_rules(text, catalog, districts)), degraded
         await self._cache_set(key, parsed, degraded)
-        return parsed, degraded
+        return _no_trip_words(parsed), degraded
 
     async def _ask_llm(
         self, text: str, catalog: list[CatalogEntry], districts: list[District], degraded: list[str]
@@ -93,6 +94,11 @@ class QueryUnderstanding:
         except CacheUnavailable:
             if "redis" not in degraded:
                 degraded.append("redis")
+
+
+def _no_trip_words(parsed: ParsedQuery) -> ParsedQuery:
+    """Месяцы и сезоны из нераспознанного — даты поездки (search: trip_in_text), не заявка на новый признак."""
+    return parsed.model_copy(update={"unmapped": without_trip_words(parsed.unmapped)})
 
 
 def _cache_key(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:

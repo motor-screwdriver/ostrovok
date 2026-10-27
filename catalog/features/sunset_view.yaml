@@ -25,6 +25,6 @@ ask_hotelier:
   fields: {visible: boolean, from_floor: integer, rooms: string}
   value_field: visible
 query:
-  synonyms_ru: [вид на закат, закат из окна, закаты, видно закат, смотреть закат, sunset]
+  synonyms_ru: [вид на закат, закат из окна, закаты, видно закат, смотреть закат, sunset, закат над морем, закат на море]
   default_op: eq
   default_value: true

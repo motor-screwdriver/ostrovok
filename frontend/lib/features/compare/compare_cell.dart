@@ -37,8 +37,13 @@ class CompareCell extends StatelessWidget {
     final positive = c.unitsPositive ?? 0;
     final none =
         total != null && positive == 0; // «0 из 4 сторон»: фасад и его детали ничего не добавляют
+    final rooms = c.roomsPositive;
     final parts = [
       if (total != null) '$positive из $total сторон',
+      if (c.roomsTotal != null && (rooms == null || rooms.isEmpty))
+        'ни один из ${c.roomsTotal} номеров'
+      else if (c.roomsTotal != null)
+        'номера $rooms',
       if (!none && c.unitLabel != null && c.unitLabel!.isNotEmpty) c.unitLabel!,
       if (!none) ...detailParts(plain(c.details)),
     ];
