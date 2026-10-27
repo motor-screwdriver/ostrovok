@@ -39,7 +39,13 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         ),
         GoRoute(
           path: '/hotelier',
-          pageBuilder: (c, s) => _page(s, HotelierScreen(hotelId: s.uri.queryParameters['hotel'])),
+          pageBuilder: (c, s) => _page(
+            s,
+            HotelierScreen(
+              hotelId: s.uri.queryParameters['hotel'],
+              token: s.uri.queryParameters['token'],
+            ),
+          ),
         ),
         GoRoute(
           path: '/hotelier/:id',

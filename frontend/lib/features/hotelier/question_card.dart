@@ -7,6 +7,7 @@ import 'package:odin_app/api/errors.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/icons.dart';
 import 'package:odin_app/features/hotelier/answer_form.dart';
+import 'package:odin_app/features/hotelier/demand_badge.dart';
 import 'package:odin_app/features/hotelier/hotelier_providers.dart';
 import 'package:odin_app/features/hotelier/parsed_view.dart';
 import 'package:odin_app/widgets/panel.dart';
@@ -101,6 +102,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
                   style: style,
                 ),
         ),
+        if ((q.demand ?? 0) > 0) ...[DemandBadge(demand: q.demand), const SizedBox(width: 8)],
         if (reason != null)
           Tooltip(
             message: reason.$2,

@@ -1,0 +1,16 @@
+{
+  "available": true,
+  "side": "W",
+  "azimuth_deg": 270,
+  "min_floor": 5,
+  "wishes": [
+    {"feature_code": "sunset_view", "title": "Вид на закат", "from_floor": 5},
+    {"feature_code": "quiet_side", "title": "Тихая сторона"}
+  ],
+  "missing": ["sea_view"],
+  "texts": {
+    "en": "Could you please give us a room facing west, on the 5th floor or higher?",
+    "es": "Por favor, una habitación orientada al oeste, a partir de la planta 5.",
+    "ru": "Пожалуйста, номер с окнами на запад, не ниже 5-го этажа."
+  }
+}
