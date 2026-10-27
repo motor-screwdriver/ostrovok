@@ -39,6 +39,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [спокойное море, зелёный флаг, безопасно купаться, море без волн, спокойная вода, купаться с детьми]
+  synonyms_ru: [спокойное море, зелёный флаг, безопасно купаться, море без волн, спокойная вода, купаться с детьми, calm sea, calm water]
   default_op: gte
   default_value: 62

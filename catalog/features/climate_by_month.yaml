@@ -30,6 +30,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [тёплый климат, мягкий климат, климат, тёплая погода, тепло круглый год]
+  synonyms_ru: [тёплый климат, мягкий климат, климат, тёплая погода, тепло круглый год, тепло, тёплая погода в поездку]
   default_op: gte
   default_value: 17

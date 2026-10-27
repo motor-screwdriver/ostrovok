@@ -18,6 +18,7 @@ value_schema:
       by_month: {type: array, items: {type: [number, "null"]}, description: тыс. пассажиров по месяцам с января}
       years: {type: string}
       distance_m: {type: number, description: расстояние до входа на Рамблу у порта}
+      far_from_port: {type: boolean, description: дальше 1,5 км — круизных толп нет, значение 0}
 tool_hints:
 - tool: geo.nearest
   args:
@@ -26,11 +27,11 @@ tool_hints:
       layer: city:cruise_month
     radius_m: 1500
   value_path: result.tags.mean_k
-  if_none: {value: 0, details: {beyond_radius: true}}  # дальше 1,5 км от порта круизных толп нет
+  if_none: {value: 0, details: {far_from_port: true}}  # дальше 1,5 км от порта круизных толп нет (не beyond_radius: там 0 — это «хорошо», а не «дальше радиуса»)
   details_paths: {by_month: result.tags.by_month, years: result.tags.years, distance_m: result.distance_m}
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [круизные лайнеры, туристы с лайнеров, без круизных толп, мало круизных туристов, толпы с лайнеров]
+  synonyms_ru: [круизные лайнеры, туристы с лайнеров, без круизных толп, мало круизных туристов, толпы с лайнеров, no cruise crowds, cruise crowds, cruise ships]
   default_op: lte
   default_value: 200

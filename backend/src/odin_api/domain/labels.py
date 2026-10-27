@@ -32,7 +32,14 @@ def format_value(value: Scalar, unit: str | None) -> str:
         return "да" if value else "нет"
     if isinstance(value, int | float):
         return f"{format_number(value)} {_UNITS_RU.get(unit, unit)}" if unit else format_number(value)
-    return str(value)
+    return _ENUM_RU.get(value, value)
+
+
+# значения enum каталога по-русски (качество воды, туристическая нагрузка) — тот же словарь, что во frontend/core/format
+_ENUM_RU = {
+    "excellent": "отличное", "good": "хорошее", "sufficient": "удовлетворительное", "poor": "плохое",
+    "low": "низкая", "medium": "средняя", "high": "высокая", "very_high": "очень высокая",
+}  # fmt: skip
 
 
 _MONTHS_RU = (

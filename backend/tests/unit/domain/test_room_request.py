@@ -47,7 +47,7 @@ def test_hotelier_attested_and_agent_landmark_feature() -> None:
     attested = fv("sea_view", "e", status="unknown", details={"verification_status": "hotelier_attested"})
     torre = fv("view_torre_glories_ab12cd", "e", floor=11, title="Вид на Torre Glòries")
 
-    r = room_request(UNITS, [attested, torre], [])
+    r = room_request(UNITS, [attested, torre], ["sea_view", "view_torre_glories_ab12cd"])
 
     assert r["side"] == "E" and r["min_floor"] == 11 and r["missing"] == []
     assert "with a sea view, with a view of Torre Glòries, on the 11th floor or higher" in r["texts"]["en"]
@@ -59,3 +59,13 @@ def test_missing_wish_is_reported_and_tie_prefers_lower_floor() -> None:
     r = room_request(UNITS, features, ["sea_view", "quiet_side"])
 
     assert (r["side"], r["min_floor"], r["missing"]) == ("E", 3, ["quiet_side"])
+
+
+def test_without_codes_agent_landmark_does_not_raise_the_floor() -> None:
+    torre = fv("view_torre_glories_ab12cd", "e", floor=11, title="Вид на Torre Glòries")
+
+    default = room_request(UNITS, [fv("sea_view", "e", floor=2), torre], [])
+    asked = room_request(UNITS, [fv("sea_view", "e", floor=2), torre], ["view_torre_glories_ab12cd"])
+
+    assert (default["min_floor"], [w["feature_code"] for w in default["wishes"]]) == (2, ["sea_view"])
+    assert asked["min_floor"] == 11

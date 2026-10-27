@@ -30,6 +30,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [аллергия на пыльцу, аллергик, без пыльцы, мало пыльцы, поллиноз, сенная лихорадка, пыльца]
+  synonyms_ru: [аллергия на пыльцу, аллергик, без пыльцы, мало пыльцы, поллиноз, сенная лихорадка, пыльца, pollen allergy, hay fever, pollen]
   default_op: lte
-  default_value: 5
+  default_value: 10

@@ -71,7 +71,7 @@ def test_unit_label_mentions_floor_only_for_facades(level, details, expected):
 @pytest.mark.parametrize(
     ("value", "unit", "expected"),
     [(None, None, "нет данных"), (True, None, "да"), (False, None, "нет"), (8, "min", "8 мин"), (8.0, None, "8"),
-     (8.25, "дБ", "8,2 дБ"), ("excellent", None, "excellent")],
+     (8.25, "дБ", "8,2 дБ"), ("excellent", None, "отличное"), ("Platja", None, "Platja")],
 )  # fmt: skip
 def test_format_value_by_type(value, unit, expected):
     assert format_value(value, unit) == expected

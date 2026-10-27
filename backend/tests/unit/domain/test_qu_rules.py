@@ -47,6 +47,8 @@ RULE_CASES = [
     ("у барселонеты тихо", [("quiet_side", "eq", True, None)], [], "b:01", []),
     ("рядом зарядка для электромобиля", [], [], None, ["рядом зарядка для электромобиля"]),
     ("тихий и чтобы был ледяной каток", [("quiet_side", "eq", True, None)], [], None, ["был ледяной каток"]),
+    ("тихий номер, шум не нужен, поедем", [("quiet_side", "eq", True, None)], [], None, ["шум не нужен"]),
+    ("тихий номер, не нужны, поездка", [("quiet_side", "eq", True, None)], [], None, []),  # без признака — не заявка
     ("", [], [], None, []),
     ("   ", [], [], None, []),
     ("асдф", [], [], None, ["асдф"]),
@@ -93,3 +95,9 @@ def test_parse_rules_any_text_never_crashes_and_uses_catalog_codes(catalog, dist
 
     assert {c.feature_code for c in [*parsed.must, *parsed.nice]} <= codes
     assert all(u.strip() for u in parsed.unmapped)
+
+
+def test_english_leftover_stays_latin_without_service_words(catalog, districts):
+    parsed = parse_rules("tikhiy hotel with rooftop jacuzzi", catalog, districts)  # транслит: «тихий»
+
+    assert [c.feature_code for c in parsed.must] == ["quiet_side"] and parsed.unmapped == ["rooftop jacuzzi"]

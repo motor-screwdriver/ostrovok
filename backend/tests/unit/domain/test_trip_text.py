@@ -38,3 +38,21 @@ def test_trip_words_leave_unmapped() -> None:
     assert without_trip_words(["отель в готическом квартале в январе"]) == ["отель в готическом квартале"]
     assert without_trip_words(["рядом магазин"]) == ["рядом магазин"]  # «в магазин» — не месяц
     assert without_trip_words(["улица 1 мая"]) == ["улица 1 мая"]  # месяц без предлога — не даты
+
+
+def test_trip_words_leave_unmapped_but_features_stay() -> None:
+    from odin_api.domain.trip_text import without_trip_words
+
+    assert without_trip_words(["поездка", "в декабре", "поедем летом"]) == []
+    assert without_trip_words(["рядом ветеринар", "отпуск с собакой"]) == ["рядом ветеринар", "с собакой"]
+
+
+def test_english_months_and_seasons() -> None:
+    from odin_api.domain.trip_text import without_trip_words
+
+    may = trip_in_text("no cruise crowds in May", TODAY)
+    summer = trip_in_text("calm sea in summer", TODAY)
+
+    assert may is not None and may.months() == (5,) and summer is not None and summer.months() == (6, 7, 8)
+    assert trip_in_text("we may stay near the beach", TODAY) is None  # «may» без «in» — не месяц
+    assert without_trip_words(["in may", "trip in the summer"]) == []

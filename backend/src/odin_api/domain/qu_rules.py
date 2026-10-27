@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from odin_api.domain.models import CatalogEntry, Condition, District, ParsedQuery
 from odin_api.domain.qu_colloquial import colloquial_hits
 from odin_api.domain.qu_conditions import assemble, base_condition
+from odin_api.domain.qu_latin import latin_unmapped
 from odin_api.domain.qu_numbers import apply_numbers
 from odin_api.domain.qu_or import group_hit_conditions
 from odin_api.domain.qu_rest import leftover_fragments
@@ -191,7 +192,8 @@ def parse_rules(text: str, catalog: list[CatalogEntry], districts: list[District
         _parse(translit(text), catalog, districts),
         _parse(_translit_unmatched(text, catalog, districts), catalog, districts),
     ]
-    return max(variants, key=_quality)
+    best = max(variants, key=_quality)
+    return best if best is parsed else latin_unmapped(best, text)
 
 
 def _translit_unmatched(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:

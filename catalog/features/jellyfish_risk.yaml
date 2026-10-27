@@ -29,6 +29,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [без медуз, мало медуз, медузы, нет медуз]
+  synonyms_ru: [без медуз, мало медуз, медузы, нет медуз, no jellyfish, without jellyfish, jellyfish]
   default_op: lte
   default_value: 2.5

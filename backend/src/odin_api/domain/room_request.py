@@ -51,13 +51,14 @@ def _wish(f: dict[str, Any]) -> Wish | None:
 
 
 def side_fits(units: list[dict[str, Any]], features: list[dict[str, Any]], codes: list[str]) -> list[SideFit]:
-    """Стороны с выполненными пожеланиями (из codes; пусто — все известные), лучшие первыми."""
+    """Стороны с выполненными пожеланиями (из codes; пусто — все известные из каталога, без агентских «вид на …»:
+    они редкие и тянут этаж вверх), лучшие первыми."""
     facades = {u["id"]: u for u in units if u.get("level") == "facade" and u.get("facade_side")}
     by_side: dict[str, list[Wish]] = {}
     for f in features:
         unit = facades.get(f.get("unit_id"))
         wish = _wish(f) if unit else None
-        if unit and wish and (not codes or wish.code in codes):
+        if unit and wish and (wish.code in codes if codes else not wish.code.startswith("view_")):
             by_side.setdefault(unit["facade_side"], []).append(wish)
     azimuth = {u["facade_side"]: u.get("azimuth_deg") for u in facades.values()}
     fits = [SideFit(side, azimuth.get(side), tuple(ws)) for side, ws in by_side.items()]
