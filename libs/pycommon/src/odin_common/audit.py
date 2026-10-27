@@ -25,7 +25,8 @@ class AuditLog:
     def record(self, **row: Any) -> None:
         caller = structlog.contextvars.get_contextvars()
         row = {k: caller.get(k) for k in CALLER_FIELDS if k in self.table.c} | row  # явные поля важнее контекста
-        row = {k: v[:TEXT_CHARS] if isinstance(v, str) else v for k, v in row.items()}
+        # Postgres text не принимает NUL — такие байты приходят в телах от сканеров и schemathesis
+        row = {k: v[:TEXT_CHARS].replace("\x00", "") if isinstance(v, str) else v for k, v in row.items()}
         task = asyncio.create_task(self._insert(row))
         self.pending.add(task)
         task.add_done_callback(self.pending.discard)

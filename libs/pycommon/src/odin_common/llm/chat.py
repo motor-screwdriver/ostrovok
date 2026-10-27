@@ -2,16 +2,14 @@
 
 import asyncio
 import math
-import time
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import structlog
 
-from odin_common.audit import AuditLog
 from odin_common.clock import Clock, SystemClock
-from odin_common.db.service_tables import llm_audit
 from odin_common.llm.diagnostics import safe_error
 from odin_common.llm.runtime import OpenRouterOptions, Runtime, request_key, retry_seconds
 from odin_common.llm.shared_quota import SharedQuota
@@ -89,48 +87,16 @@ class ChatCompletionsLLM:
             if self.options.shared_database_url
             else None
         )
-        self.audit = AuditLog(self.options.shared_database_url, llm_audit) if self.options.shared_database_url else None
 
     async def complete_json(self, req: LLMRequest) -> LLMResult:
-        model, started = self.models[req.tier], time.perf_counter()
-        result, status, error = None, "error", None
-        try:
-            result, status = await self._complete(req, model)
-            return result
-        except BaseException as exc:  # отмену по таймауту поиска тоже видно в аудите
-            status, error = _outcome(exc), safe_error(str(exc) or type(exc).__name__, 300)
-            raise
-        finally:
-            fresh = result if status == "ok" else None
-            self._audit(req, model, status=status, error=error, fresh=fresh, started=started)
-
-    def _audit(  # noqa: PLR0913 — одна строка аудита: исход вызова целиком
-        self, req: LLMRequest, model: str, *, status: str, error: str | None, fresh: LLMResult | None, started: float
-    ) -> None:
-        if not self.audit:
-            return
-        used = (fresh.input_tokens, fresh.output_tokens) if fresh else (0, 0)
-        self.audit.record(
-            purpose=req.purpose,
-            provider=self.provider,
-            model=model,
-            status=status,
-            error=error,
-            input_tokens=used[0],
-            output_tokens=used[1],
-            rub=self.options.cost_rub(*used),
-            latency_ms=round((time.perf_counter() - started) * 1000, 1),
-            prompt=req.user,
-        )
-
-    async def _complete(self, req: LLMRequest, model: str) -> tuple[LLMResult, str]:
         # ponytail: один запрос в полёте на процесс; для большого потока — shared Redis quota/cache.
         async with self.lock:
+            model = self.models[req.tier]
             key = request_key(req, model)
             if cached := self.runtime.get(key):
                 validate_data(cached.data, req.schema)
                 LLM_CALLS.labels(req.purpose, self.provider, "cache_hit").inc()
-                return cached, "cache_hit"
+                return replace(cached, meta=cached.meta | {"cache_hit": True})  # аудит: бесплатный ответ
             try:
                 with LLM_LATENCY.labels(req.purpose).time():
                     result = await self._fetch(req, model)
@@ -141,7 +107,7 @@ class ChatCompletionsLLM:
             LLM_CALLS.labels(req.purpose, self.provider, "ok").inc()
             LLM_TOKENS.labels(req.purpose, "input").inc(result.input_tokens)
             LLM_TOKENS.labels(req.purpose, "output").inc(result.output_tokens)
-            return result, "ok"
+            return result
 
     async def _fetch(self, req: LLMRequest, model: str) -> LLMResult:
         for attempt in range(self.options.max_attempts):
@@ -204,13 +170,6 @@ class ChatCompletionsLLM:
         if attempt + 1 >= self.options.max_attempts or delay > self.options.max_retry_wait_s:
             raise LLMDeferred(f"{self.provider}: HTTP {response.status_code}, повтор отложен")
         await self.sleep(delay)
-
-
-def _outcome(exc: BaseException) -> str:
-    for kind, name in ((asyncio.CancelledError, "cancelled"), (LLMRefused, "refused"), (LLMDeferred, "deferred")):
-        if isinstance(exc, kind):
-            return name
-    return "unavailable" if isinstance(exc, LLMUnavailable) else "error"
 
 
 def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> None:

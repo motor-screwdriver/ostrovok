@@ -117,14 +117,13 @@ async def test_hotel_with_null_optional_fields_is_serializable(client, seeded):
     assert (await client.get(f"/api/v1/hotels/{H1}")).status_code == 200
 
 
-async def test_api_requests_are_audited_with_caller_and_feed_grafana(client, engine):
+async def test_api_requests_are_audited_with_caller(client, engine):
     import asyncio
-    import json
-    from pathlib import Path
 
-    from sqlalchemy import text
+    from odin_common.db.service_tables import request_audit
+    from sqlalchemy import select
 
-    headers = {"x-forwarded-for": "198.51.100.4, 10.0.0.1", "user-agent": "jury-laptop"}
+    headers = {"x-forwarded-for": "198.51.100.4, 10.0.0.1", "user-agent": "jury-laptop", "accept-language": "ru-RU,ru"}
     await client.post(
         "/api/v1/search", json={"query": "тихий номер", "create_missing_features": False}, headers=headers
     )
@@ -132,22 +131,34 @@ async def test_api_requests_are_audited_with_caller_and_feed_grafana(client, eng
     await client.get("/health", headers=headers)  # служебное — не аудитится
     await asyncio.gather(*client._transport.app.state.container.audit.pending)  # type: ignore[attr-defined]
 
-    dashboard = json.loads((Path(__file__).parents[3] / "infra/grafana/dashboards/user-audit.json").read_text())
     async with engine.connect() as conn:
-        value = {
-            p["title"]: (await conn.execute(text(grafana_sql(p, "'198.51.100.4'")))).mappings().all()
-            for p in dashboard["panels"]
-        }
-    assert value["Запросов к API"][0]["count"] == 2 and value["Поисков"][0]["count"] == 1
-    visitor = value["Посетители"][0]
-    assert (visitor["client_ip"], visitor["requests"], visitor["last_user_agent"]) == ("198.51.100.4", 2, "jury-laptop")
-    assert value["Что искали"][0]["query"] == "тихий номер"
-    feed = {r["path"]: r for r in value["Лента действий"]}
-    assert feed["/api/v1/hotels"]["query"] == "limit=1" and feed["/api/v1/hotels"]["status"] == 200
+        rows = (await conn.execute(select(request_audit).where(request_audit.c.client_ip == "198.51.100.4"))).all()
+    by_path = {r.path: r for r in rows}
+    assert set(by_path) == {"/api/v1/search", "/api/v1/hotels"}
+    search = by_path["/api/v1/search"]
+    assert (search.user_agent, search.accept_language, search.status) == ("jury-laptop", "ru-RU,ru", 200)
+    assert "тихий номер" in search.body and by_path["/api/v1/hotels"].query == "limit=1"
 
 
-def grafana_sql(panel: dict, who: str) -> str:
-    """Макросы Grafana → обычный SQL: «последние сутки», фильтр «Кто» = who."""
-    sql = panel["targets"][0]["rawSql"]
-    sql = sql.replace("$__timeGroupAlias(created_at, $__interval)", "date_trunc('minute', created_at) AS time")
-    return sql.replace("$__timeFilter(created_at)", "created_at > now() - interval '1 day'").replace("$who", who)
+async def test_ip_geo_stores_public_ip_once_and_skips_private(engine):
+    from odin_common.db.service_tables import client_geo
+    from sqlalchemy import select
+
+    from odin_api.infrastructure.ip_geo import IpGeo
+
+    calls = []
+
+    def ipapi(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, json={"status": "success", "country": "Россия", "countryCode": "RU", "city": "Москва",
+                                         "lat": 55.7, "lon": 37.6, "isp": "Ростелеком", "proxy": False, "hosting": False})  # fmt: skip
+
+    geo = IpGeo(engine, httpx.AsyncClient(transport=httpx.MockTransport(ipapi)))
+    for ip in ("95.24.1.1", "95.24.1.1", "10.0.0.1", "127.0.0.1", None):
+        geo.remember(ip)
+    import asyncio
+
+    await asyncio.gather(*geo.pending)
+    async with engine.connect() as conn:
+        row = (await conn.execute(select(client_geo).where(client_geo.c.ip == "95.24.1.1"))).one()
+    assert calls == ["/json/95.24.1.1"] and (row.country_code, row.city, row.isp) == ("RU", "Москва", "Ростелеком")

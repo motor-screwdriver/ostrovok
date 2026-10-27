@@ -31,6 +31,7 @@ from odin_api.infrastructure.db_metrics import refresh_db_metrics
 from odin_api.infrastructure.health import Probes
 from odin_api.infrastructure.hotel_repo import HotelRepo
 from odin_api.infrastructure.hotelier_repo import HotelierRepo
+from odin_api.infrastructure.ip_geo import IpGeo
 from odin_api.infrastructure.mcp import HttpMcpProbe
 from odin_api.infrastructure.search_repo import SearchRepo
 from odin_api.infrastructure.site_photos import SitePhotoProxy
@@ -71,12 +72,13 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     qu = _query(s, built, cache)  # type: ignore[arg-type]
     explainer = _explainer(s, built)  # type: ignore[arg-type]
     search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog)
-    mcp, photos = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine)
+    mcp, photos, geo = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine), IpGeo(engine)
 
     async def close() -> None:
         await cache.close()
         await mcp.client.aclose()
         await photos.client.aclose()
+        await geo.client.aclose()
         await engine.dispose()
 
     return Container(
@@ -93,6 +95,7 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
         media=MediaService(photos),
         audit=AuditLog(s.database_url, request_audit),
+        geo=geo,
     )
 
 

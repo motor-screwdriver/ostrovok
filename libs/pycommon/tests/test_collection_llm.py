@@ -31,7 +31,7 @@ def test_collection_uses_gemini_without_changing_search_settings(monkeypatch):
     options = selected.llm_options
     assert isinstance(options, GeminiOptions) and options.shared_database_url == common.database_url
     assert (options.requests_per_minute, options.input_tokens_per_minute, options.requests_per_day) == (10, 200000, 450)
-    assert isinstance(build_collection_llm(common), GeminiLLM)
+    assert isinstance(build_collection_llm(common).inner, GeminiLLM)
 
 
 def test_missing_gemini_key_does_not_silently_switch_to_groq(monkeypatch):
@@ -39,13 +39,13 @@ def test_missing_gemini_key_does_not_silently_switch_to_groq(monkeypatch):
     common = CommonSettings(
         llm_mode="live", gemini_api_key=None, groq_api_key="available-groq", cassette_dir=Path("/none")
     )
-    assert isinstance(build_collection_llm(common), ReplayLLM)
+    assert isinstance(build_collection_llm(common).inner, ReplayLLM)
 
 
 def test_reserve_groq_is_chosen_explicitly(monkeypatch):
     monkeypatch.setenv("COLLECTION_LLM_PROVIDER", "groq")
     common = CommonSettings(llm_mode="live", groq_api_key="fixture-key", gemini_api_key="fixture-gemini")
-    assert isinstance(build_collection_llm(common), GroqLLM)
+    assert isinstance(build_collection_llm(common).inner, GroqLLM)
 
 
 def test_input_tpm_does_not_charge_max_output_tokens():

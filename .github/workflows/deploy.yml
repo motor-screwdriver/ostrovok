@@ -17,6 +17,7 @@ jobs:
       S_PASS: ${{ secrets.DEPLOY_PASSWORD }}
       S_PATH: ${{ secrets.DEPLOY_PATH }}
       S_BRANCH: ${{ inputs.branch }}
+      LLM_KEY: ${{ secrets.CLOUDRU_API_KEY }}
     steps:
       - name: Secrets test
         run: |
@@ -31,11 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y sshpass
-          sshpass -p "$S_PASS" ssh \
-            -o StrictHostKeyChecking=accept-new \
-            -o UserKnownHostsFile=/dev/null \
-            "$S_USER@$S_HOST" \
-            bash -s -- "$S_PATH" "$S_BRANCH" <<'REMOTE'
+          remote="${RUNNER_TEMP:-/tmp}/remote.sh"
+          cat > "$remote" <<'REMOTE'
           set -euo pipefail
           path="$1"; branch="$2"
           case "$path" in
@@ -48,4 +46,10 @@ jobs:
           git lfs pull
           make prod
           REMOTE
-  
+          # ключ LLM — первой строкой скрипта через stdin: не попадает ни в аргументы процессов, ни на диск сервера
+          { [ -z "$LLM_KEY" ] || printf 'export CLOUDRU_API_KEY=%q\n' "$LLM_KEY"; cat "$remote"; } |
+            sshpass -p "$S_PASS" ssh \
+              -o StrictHostKeyChecking=accept-new \
+              -o UserKnownHostsFile=/dev/null \
+              "$S_USER@$S_HOST" \
+              bash -s -- "$S_PATH" "$S_BRANCH"

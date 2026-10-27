@@ -57,6 +57,6 @@ def test_collection_uses_cloudru_when_chosen_and_replays_without_key(monkeypatch
     monkeypatch.setenv("COLLECTION_LLM_PROVIDER", "cloudru")
     monkeypatch.delenv("COLLECTION_LLM_MODEL_SMART", raising=False)
     monkeypatch.delenv("COLLECTION_LLM_MODEL_FAST", raising=False)
-    assert isinstance(build_collection_llm(CommonSettings(llm_mode="live", cloudru_api_key="k")), CloudRuLLM)
+    assert isinstance(build_collection_llm(CommonSettings(llm_mode="live", cloudru_api_key="k")).inner, CloudRuLLM)
     keyless = CommonSettings(llm_mode="live", cloudru_api_key=None, cassette_dir=Path("/none"))
-    assert isinstance(build_collection_llm(keyless), ReplayLLM)
+    assert isinstance(build_collection_llm(keyless).inner, ReplayLLM)

@@ -30,12 +30,23 @@ services:
       timeout: 5s
       retries: 10
 
-  # LLM на проде выключен (replay: кассеты + правила), даже если ключ лежит в .env сервера. Включить в последний
-  # момент: PROD_LLM_MODE=live и ключ провайдера в .env сервера, затем make prod.
+  # LLM на проде — Cloud.ru gpt-oss-120b; настройки явно, чтобы старый .env сервера (модели Gemini) их не перебил.
+  # Ключ приходит из секрета GitHub CLOUDRU_API_KEY через deploy.yml (окружение make prod, на диск не пишется),
+  # иначе — из .env сервера. Выключить: PROD_LLM_MODE=replay (кассеты + правила).
   api:
     environment: &prod-llm
-      LLM_MODE: ${PROD_LLM_MODE:-replay}
-      COLLECTION_LLM_MODE: ${PROD_LLM_MODE:-replay}
+      LLM_MODE: ${PROD_LLM_MODE:-live}
+      COLLECTION_LLM_MODE: ${PROD_LLM_MODE:-live}
+      LLM_PROVIDER: cloudru
+      COLLECTION_LLM_PROVIDER: cloudru
+      CLOUDRU_API_KEY: ${CLOUDRU_API_KEY:-}
+      LLM_MODEL_SMART: openai/gpt-oss-120b
+      LLM_MODEL_FAST: openai/gpt-oss-120b
+      COLLECTION_LLM_MODEL_SMART: openai/gpt-oss-120b
+      COLLECTION_LLM_MODEL_FAST: openai/gpt-oss-120b
+      LLM_REQUESTS_PER_MINUTE: "60"
+      LLM_REQUESTS_PER_DAY: "3000"
+      SEARCH_LLM_TIMEOUT_SECONDS: "4"
   worker:
     environment: *prod-llm
   mcp-tools:
@@ -46,7 +57,7 @@ services:
     environment:
       GF_SERVER_ROOT_URL: https://${DOMAIN:-hotelness.ru}/grafana/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/user-audit.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/llm-usage.json
 
 volumes:
   caddy_data:

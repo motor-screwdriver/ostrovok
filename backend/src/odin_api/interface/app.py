@@ -100,7 +100,10 @@ async def _request_context(request: Request, call_next: Any) -> Response:
 
 
 def _audit(request: Request, caller: dict[str, Any], body: str, status: int, elapsed: float) -> None:
-    if audit := request.app.state.container.audit:
+    container = request.app.state.container
+    if container.geo:
+        container.geo.remember(caller["client_ip"])
+    if audit := container.audit:
         audit.record(
             **caller | {"route": getattr(request.scope.get("route"), "path", "unmatched")},
             request_id=request.state.request_id,
@@ -108,6 +111,8 @@ def _audit(request: Request, caller: dict[str, Any], body: str, status: int, ela
             path=request.url.path,
             query=request.url.query or None,
             body=body or None,
+            accept_language=request.headers.get("accept-language"),
+            referer=request.headers.get("referer"),
             status=status,
             latency_ms=round(elapsed * 1000, 1),
         )

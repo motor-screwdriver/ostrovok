@@ -85,7 +85,7 @@ search_log = Table(
     _ts("created_at"),
 )
 
-# Аудит каждого вызова LLM (api, worker, mcp-tools): кто (IP, UA, маршрут), что (purpose, текст), сколько (токены, ₽).
+# Аудит каждого вызова LLM, включая replay (api, worker, mcp-tools): кто, что спросил и получил, почём.
 llm_audit = Table(
     "llm_audit",
     metadata,
@@ -106,6 +106,7 @@ llm_audit = Table(
     Column("rub", Float, nullable=False, server_default="0"),
     Column("latency_ms", Float, nullable=False),
     Column("prompt", Text),
+    Column("response", Text),  # JSON ответа модели (или кассеты), первые 2000 символов
     Index("ix_llm_audit_created", "created_at"),
 )
 
@@ -123,9 +124,33 @@ request_audit = Table(
     Column("path", Text, nullable=False),
     Column("query", Text),
     Column("body", Text),
+    Column("accept_language", Text),
+    Column("referer", Text),
     Column("status", Integer, nullable=False),
     Column("latency_ms", Float, nullable=False),
     Index("ix_request_audit_created", "created_at"),
+)
+
+# Геолокация IP посетителей (ip-api.com, один запрос на новый IP): страна, город, провайдер, тип сети.
+client_geo = Table(
+    "client_geo",
+    metadata,
+    Column("ip", Text, primary_key=True),
+    Column("country", Text),
+    Column("country_code", Text),
+    Column("region", Text),
+    Column("city", Text),
+    Column("lat", Float),
+    Column("lon", Float),
+    Column("timezone", Text),
+    Column("isp", Text),
+    Column("org", Text),
+    Column("asn", Text),
+    Column("mobile", Boolean),
+    Column("proxy", Boolean),  # VPN / прокси / Tor
+    Column("hosting", Boolean),  # дата-центр: скрипт или сервер, а не человек
+    Column("raw", JSONB),
+    _ts("fetched_at"),
 )
 
 labels = Table(
