@@ -10,12 +10,19 @@ from odin_common.llm import LLMUnavailable
 from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from odin_api.application.errors import AppError, InvalidInput, NotFound, Unavailable, VersionConflict
+from odin_api.application.errors import AppError, Forbidden, InvalidInput, NotFound, Unavailable, VersionConflict
 from odin_api.interface.routes import router
 
 log = structlog.get_logger()
-STATUS = {NotFound: 404, InvalidInput: 422, VersionConflict: 409, Unavailable: 503}
-CODES = {404: "not_found", 405: "invalid_input", 422: "invalid_input", 409: "version_conflict", 503: "unavailable"}
+STATUS = {NotFound: 404, InvalidInput: 422, VersionConflict: 409, Unavailable: 503, Forbidden: 403}
+CODES = {
+    403: "forbidden",
+    404: "not_found",
+    405: "invalid_input",
+    422: "invalid_input",
+    409: "version_conflict",
+    503: "unavailable",
+}
 
 
 def error_response(

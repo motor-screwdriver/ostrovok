@@ -17,7 +17,7 @@
       "properties": {
         "code": {
           "type": "string",
-          "description": "not_found | invalid_input | version_conflict | unavailable | internal"
+          "description": "not_found | invalid_input | forbidden | version_conflict | unavailable | internal"
         },
         "message": {
           "type": "string",

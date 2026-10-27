@@ -177,6 +177,25 @@ paths:
                 items: {$ref: '#/components/schemas/Observation'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /api/v1/hotels/{hotel_id}/room-request:
+    get:
+      tags: [hotels]
+      operationId: getRoomRequest
+      summary: 'Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)'
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - name: codes
+          in: query
+          description: 'Коды признаков через запятую (sea_view, sunset_view, quiet_side, вид на ориентир…); пусто — все известные'
+          schema: {type: string, pattern: '^$|^[a-z][a-z0-9_]{2,47}(,[a-z][a-z0-9_]{2,47}){0,9}$'}
+      responses:
+        '200':
+          description: Лучшая сторона, минимальный этаж, факты и тексты просьбы
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/compare:
     get:
       tags: [hotels]
@@ -269,6 +288,7 @@ paths:
       operationId: listQuestions
       parameters:
         - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/HotelierToken'
         - {name: status, in: query, schema: {type: string, enum: [open, parsing, answered, closed]}}
       responses:
         '200':
@@ -278,6 +298,7 @@ paths:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/HotelierQuestion'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/hotelier/questions/{question_id}:
@@ -286,12 +307,14 @@ paths:
       operationId: getQuestion
       parameters:
         - $ref: '#/components/parameters/QuestionId'
+        - $ref: '#/components/parameters/HotelierToken'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: {$ref: '#/components/schemas/HotelierQuestion'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/hotelier/questions/{question_id}/answer:
@@ -300,6 +323,7 @@ paths:
       operationId: answerQuestion
       parameters:
         - $ref: '#/components/parameters/QuestionId'
+        - $ref: '#/components/parameters/HotelierToken'
       requestBody:
         required: true
         content:
@@ -311,6 +335,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/HotelierQuestion'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
@@ -321,6 +346,7 @@ paths:
       summary: Что система знает об отеле
       parameters:
         - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/HotelierToken'
       responses:
         '200':
           description: OK
@@ -329,6 +355,7 @@ paths:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/FeatureValueView'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/hotelier/{hotel_id}/passport:
@@ -338,12 +365,14 @@ paths:
       summary: Паспорт отельера — готовность данных и упущенные запросы гостей
       parameters:
         - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/HotelierToken'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: {$ref: '#/components/schemas/HotelierPassport'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
   /api/v1/hotelier/{hotel_id}/facts/{feature_code}:
@@ -353,6 +382,7 @@ paths:
       summary: Отельер подтверждает или исправляет значение (становится наблюдением hotelier)
       parameters:
         - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/HotelierToken'
         - {name: feature_code, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_]{2,47}$'}}
       requestBody:
         required: true
@@ -365,6 +395,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Accepted'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
@@ -376,6 +407,12 @@ components:
       {name: question_id, in: path, required: true, schema: {type: string, format: uuid}}
     FeatureCode:
       {name: code, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_]{2,47}$'}}
+    HotelierToken:
+      name: X-Hotelier-Token
+      in: header
+      required: false
+      description: 'Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET'
+      schema: {type: string, maxLength: 64}
   responses:
     NotFound:
       description: Не найдено
@@ -384,6 +421,11 @@ components:
           schema: {$ref: '#/components/schemas/Error'}
     Invalid:
       description: Некорректный ввод
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Нет доступа к кабинету этого отеля (нужна ссылка отельера с токеном)
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
@@ -408,7 +450,7 @@ components:
           additionalProperties: false
           required: [code, message]
           properties:
-            code: {type: string, description: 'not_found | invalid_input | version_conflict | unavailable | internal'}
+            code: {type: string, description: 'not_found | invalid_input | forbidden | version_conflict | unavailable | internal'}
             message: {type: string, description: Понятный человеку текст без технических деталей}
             request_id: {type: string}
             details: {type: object, additionalProperties: true}
@@ -795,6 +837,31 @@ components:
         license: {type: string, nullable: true}
         author: {type: string, nullable: true}
         title: {type: string, nullable: true}
+    RoomRequest:
+      type: object
+      required: [available, side, azimuth_deg, min_floor, wishes, missing, texts]
+      properties:
+        available: {type: boolean, description: 'false — ни одна сторона не подтверждает пожелания'}
+        side: {type: string, nullable: true, enum: [N, NE, E, SE, S, SW, W, NW, null]}
+        azimuth_deg: {type: number, nullable: true}
+        min_floor: {type: integer, nullable: true, description: 'Этаж не ниже (0 — первый); null — этаж не важен'}
+        wishes:
+          type: array
+          items:
+            type: object
+            required: [feature_code, title]
+            properties:
+              feature_code: {type: string}
+              title: {type: string}
+              from_floor: {type: integer, nullable: true}
+        missing:
+          type: array
+          items: {type: string}
+          description: Запрошенные признаки, которых у этой стороны нет или они не подтверждены
+        texts:
+          type: object
+          description: 'Просьба на ресепшен: en, es, ru'
+          additionalProperties: {type: string}
     HotelDetail:
       type: object
       required: [hotel, units, features, media, sources]
@@ -987,6 +1054,10 @@ components:
         unit_id: {type: string, format: uuid, nullable: true}
         unit_label: {type: string, nullable: true, description: 'Подпись юнита: «северо-западный фасад», «весь отель»'}
         reason: {type: string, enum: [missing, low_confidence, conflict, manual, stale]}
+        demand:
+          type: integer
+          minimum: 0
+          description: 'Сколько поисков за 30 дней спрашивали этот признак, когда отель был в выдаче; список вопросов — по убыванию'
         question: {type: string}
         context: {type: object, additionalProperties: true}
         status: {type: string, enum: [open, parsing, answered, closed]}

@@ -6,6 +6,7 @@ from uuid import UUID
 from odin_api.application.errors import InvalidInput, NotFound
 from odin_api.application.ports import HotelStore, Json
 from odin_api.domain.compare import CellIn, compare_rows
+from odin_api.domain.room_request import room_request
 
 CODE = re.compile(r"^[a-z][a-z0-9_]{2,47}$")
 MAX_OFFSET = 10**9
@@ -34,6 +35,14 @@ class HotelService:
         if found is None:
             raise NotFound("Отель не найден", {"hotel_id": hotel_id})
         return found
+
+    async def room_request(self, hotel_id: str, codes: str | None) -> Json:
+        """Какой номер просить на ресепшене: сторона и этаж под пожелания (codes через запятую; пусто — все)."""
+        wanted = [c for c in dict.fromkeys((codes or "").replace(" ", "").split(",")) if c]
+        if len(wanted) > 10 or not all(CODE.match(c) for c in wanted):
+            raise InvalidInput("codes: до 10 кодов признаков через запятую")
+        found = await self.detail(hotel_id)
+        return room_request(found["units"], found["features"], wanted)
 
     async def locations(self) -> list[Json]:
         return await self.store.locations()
