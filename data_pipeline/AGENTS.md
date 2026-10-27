@@ -14,8 +14,10 @@ tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — с
 `registry` (звёзды/категории в hotel_source_links), `flags` (пометки дубликатов и не-отелей), `describe` (hotels.description),
 `buildings`+`units` (привязка, этажность, фасады; id юнитов стабильны), `media` (hotel_media), `city`, `labels`, `eval`,
 `city_extra` (city_points: `accident` — ДТП с пешеходами ГУ 2023–2025, `street_parking` — синяя/зелёная зона BSM с ценой,
-`car_free_street` — улицы без машин, `beach_status` — флаги/медузы Generalitat по пляжам, `ookla_mobile`/`ookla_fixed` —
-скорость интернета), `websites` (главная сайта сети → страница отеля из OSM/Overture), `media_extra` (фото с сайта отеля,
+`car_free_street` — улицы без машин, `beach_status` — флаги/медузы Generalitat по пляжам (и по месяцам),
+`ookla_mobile`/`ookla_fixed` — скорость интернета, `cruise_month` — круизные пассажиры Порта Барселоны по месяцам,
+`pollen_month` — пыльца CAMS по месяцам; оба несут `props.by_month` для дат поездки), `websites` (главная сайта сети →
+страница отеля из OSM/Overture), `media_extra` (фото с сайта отеля,
 Openverse, Flickr при `FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api).
 
 ## Воспроизведение демо-среза

@@ -1,6 +1,7 @@
 """Composition root: собирает адаптеры и use case'ы."""
 
 import os
+import sys
 from pathlib import Path
 
 import uvicorn
@@ -16,6 +17,7 @@ from odin_api.application.catalog import CatalogService
 from odin_api.application.explanation import Explainer, FactExplainer
 from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
+from odin_api.application.hotelier_access import HotelierAccess
 from odin_api.application.hotels import HotelService
 from odin_api.application.hybrid_query import HybridQueryUnderstanding
 from odin_api.application.media import MediaService
@@ -74,7 +76,7 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     catalog = CatalogService(catalog_repo)
     qu = _query(s, built, cache)  # type: ignore[arg-type]
     explainer = _explainer(s, built)  # type: ignore[arg-type]
-    search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog)
+    search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog, clock=clock)
     mcp, photos = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine)
 
     async def close() -> None:
@@ -88,13 +90,17 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         hotels=HotelService(hotel_repo),
         ask=HotelAskService(hotel_repo, built, HotelierRepo(engine)),  # type: ignore[arg-type]
         catalog=catalog,
-        hotelier=HotelierService(HotelierRepo(engine), hotel_repo, catalog_repo, clock),
+        hotelier=HotelierService(HotelierRepo(engine), hotel_repo, catalog_repo, clock, hotelier_access()),
         status=StatusService(Probes(engine, cache), mcp, effective_mode, clock, _cassette_records(s.cassette_dir)),
         openapi_path=find_contract(),
         on_close=[close],
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
         media=MediaService(photos),
     )
+
+
+def hotelier_access() -> HotelierAccess:
+    return HotelierAccess(os.environ.get("HOTELIER_TOKEN_SECRET") or None)
 
 
 def _query(s: CommonSettings, llm: LLMPort, cache: Cache) -> QueryUnderstanding:
@@ -127,4 +133,8 @@ def create_app() -> FastAPI:
 
 
 def main() -> None:
+    """`python -m odin_api` — сервер; `python -m odin_api hotelier-link <hotel_id>` — ссылка входа отельера."""
+    if sys.argv[1:2] == ["hotelier-link"] and len(sys.argv) == 3:
+        print(hotelier_access().link(os.environ.get("PUBLIC_URL", "http://localhost:8080"), sys.argv[2]))
+        return
     uvicorn.run("odin_api.bootstrap:create_app", factory=True, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))

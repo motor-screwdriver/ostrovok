@@ -1,0 +1,45 @@
+"""Даты поездки из текста запроса: «в августе», «летом» → ближайший такой месяц или сезон целиком.
+
+Работает, только когда даты не переданы явно: явные date_from/date_to всегда главнее.
+"""
+
+import calendar
+import re
+from datetime import date
+
+from odin_api.domain.trip import Trip
+
+_MONTHS = (
+    (r"январ\w*", 1), (r"феврал\w*", 2), (r"март\w*", 3), (r"апрел\w*", 4), (r"ма[йяе]", 5), (r"июн\w*", 6),
+    (r"июл\w*", 7), (r"август\w*", 8), (r"сентябр\w*", 9), (r"октябр\w*", 10), (r"ноябр\w*", 11), (r"декабр\w*", 12),
+)  # fmt: skip
+_SEASONS = {"зимой": (12, 2), "весной": (3, 5), "летом": (6, 8), "осенью": (9, 11)}
+_ANY = "(" + "|".join(p for p, _ in _MONTHS) + ")"
+_MONTH = re.compile(r"(?<!\w)" + _ANY + r"(?!\w)", re.I)
+_WITH_PREP = re.compile(r"(?<!\w)(?:в|во|на|с|до|по)\s+" + _ANY + r"(?!\w)", re.I)
+_SEASON = re.compile(r"(?<!\w)(" + "|".join(_SEASONS) + r")(?!\w)", re.I)
+
+
+def _month_of(word: str) -> int:
+    return next(m for p, m in _MONTHS if re.fullmatch(p, word, re.I))
+
+
+def _span(text: str) -> tuple[int, int] | None:
+    """Первый и последний названный месяц («в июле или августе» → 7–8), иначе сезон.
+
+    Месяц считается, только если хоть один назван с предлогом: «мая» в «1 мая» без «в» — не поездка."""
+    if _WITH_PREP.search(text):
+        months = [_month_of(w) for w in _MONTH.findall(text)]
+        return months[0], months[-1]
+    season = _SEASON.search(text)
+    return _SEASONS[season.group(1).lower()] if season else None
+
+
+def trip_in_text(text: str, today: date) -> Trip | None:
+    span = _span(text)
+    if span is None:
+        return None
+    first, last = span
+    start = date(today.year if first >= today.month else today.year + 1, first, 1)
+    end_year = start.year + (1 if last < first else 0)
+    return Trip(start, date(end_year, last, calendar.monthrange(end_year, last)[1]))
