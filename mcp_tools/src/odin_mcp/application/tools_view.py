@@ -6,6 +6,7 @@ from typing import Any
 
 from odin_mcp.application.common import envelope, number
 from odin_mcp.application.ports import Deps, Handler
+from odin_mcp.application.view_blockers import blockers_evidence
 from odin_mcp.application.view_landmark import resolve
 from odin_mcp.domain import analysis
 from odin_mcp.domain.landmarks import Landmark
@@ -56,6 +57,7 @@ async def visibility(d: Deps, args: dict[str, Any]) -> Envelope:
         sh = await asyncio.to_thread(fn, f)
         rows.append((f, sh, _first(sh, u.floors, min_share)))
     facade, shares, from_floor = _best(rows)
+    max_m = number(args, "max_distance_m", analysis.SEA_MAX_M)
     result = {
         "visible": from_floor is not None,
         "share": round(max(shares, default=0.0), 3),
@@ -68,9 +70,12 @@ async def visibility(d: Deps, args: dict[str, Any]) -> Envelope:
         "sector_deg": analysis.HALF_VIEW_DEG,
         "max_ray_m": analysis.MAX_RAY_M,
         "min_share": min_share,
-        "max_distance_m": number(args, "max_distance_m", analysis.SEA_MAX_M) if args["target"] == "sea" else None,
+        "max_distance_m": max_m if args["target"] == "sea" else None,
         "facade_azimuth": facade.azimuth,
         "facades_checked": len(u.facades),
+        "blockers": await blockers_evidence(
+            s, u, facade, from_floor, args, landmark.landmark if landmark else None, max_m
+        ),
         "synthetic_facades": u.synthetic_facades,
         "floors_assumed": u.extra.get("floors_assumed", False),
         **(landmark.evidence if landmark else {}),
