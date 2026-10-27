@@ -27,6 +27,27 @@ def supports_strict(node: Any) -> bool:
     return all(supports_strict(value) for value in node.values())
 
 
+def gpt_oss_payload(body: dict[str, Any], req: LLMRequest, *, strict: bool = True) -> dict[str, Any]:
+    """GPT-OSS у Groq и Cloud.ru: короткое рассуждение, без tool calls, JSON-режим там, где strict не годится."""
+    if req.purpose in {"query_understanding", "hotelier_parse", "enrich_step"}:
+        body["reasoning_effort"] = "low"
+    if req.purpose == "enrich_step":
+        body["tool_choice"] = "none"
+        body["temperature"] = 0
+        body["response_format"]["json_schema"]["name"] = "enrich_step"
+        body["messages"][0]["content"] += (
+            "\nНе вызывай инструменты через API провайдера. "
+            "Верни только JSON-объект с описанием следующего действия. "
+            "Python самостоятельно проверит и выполнит MCP-вызов."
+        )
+    if not (strict and supports_strict(req.schema)):
+        body["response_format"] = {"type": "json_object"}
+        body["messages"][0]["content"] += "\nВерни JSON по этой схеме (проверяется локально):\n" + json.dumps(
+            req.schema, ensure_ascii=False, separators=(",", ":")
+        )
+    return body
+
+
 class GroqLLM(ChatCompletionsLLM):
     provider = "groq"
     endpoint = "https://api.groq.com/openai/v1/chat/completions"
@@ -39,25 +60,7 @@ class GroqLLM(ChatCompletionsLLM):
     def payload(self, req: LLMRequest, model: str) -> dict[str, Any]:
         options = self.options if isinstance(self.options, GroqOptions) else GroqOptions()
         capped = replace(req, max_tokens=min(req.max_tokens, options.max_output_tokens))
-        body = super().payload(capped, model)
-        if req.purpose in {"query_understanding", "hotelier_parse", "enrich_step"}:
-            body["reasoning_effort"] = "low"
-
-        if req.purpose == "enrich_step":
-            body["tool_choice"] = "none"
-            body["temperature"] = 0
-            body["response_format"]["json_schema"]["name"] = "enrich_step"
-            body["messages"][0]["content"] += (
-                "\nНе вызывай инструменты через API провайдера. "
-                "Верни только JSON-объект с описанием следующего действия. "
-                "Python самостоятельно проверит и выполнит MCP-вызов."
-            )
-        if not supports_strict(req.schema):
-            body["response_format"] = {"type": "json_object"}
-            body["messages"][0]["content"] += "\nВерни JSON по этой схеме (проверяется локально):\n" + json.dumps(
-                req.schema, ensure_ascii=False, separators=(",", ":")
-            )
-        return body
+        return gpt_oss_payload(super().payload(capped, model), req)
 
     def reserve(self, req: LLMRequest, model: str) -> None:
         if not hasattr(self, "token_quota"):

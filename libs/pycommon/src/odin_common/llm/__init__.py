@@ -1,3 +1,4 @@
+from odin_common.llm.cloudru import CloudRuLLM
 from odin_common.llm.gateway import (
     LLMPort,
     LLMRequest,
@@ -11,6 +12,7 @@ from odin_common.llm.groq import GroqLLM
 from odin_common.llm.openrouter import OpenRouterLLM
 
 __all__ = [
+    "CloudRuLLM",
     "GeminiLLM",
     "GroqLLM",
     "LLMPort",

@@ -3,6 +3,7 @@
 import os
 from dataclasses import replace
 
+from odin_common.llm.cloudru import CLOUDRU_MODEL
 from odin_common.llm.gateway import build_llm
 from odin_common.llm.gemini_options import GEMINI_MODEL
 from odin_common.llm.groq_quota import GROQ_MODEL
@@ -13,7 +14,9 @@ from odin_common.settings import CommonSettings
 
 def collection_settings(common: CommonSettings) -> CommonSettings:
     provider = os.getenv("COLLECTION_LLM_PROVIDER", "gemini")
-    default = {"gemini": GEMINI_MODEL, "groq": GROQ_MODEL, "openrouter": FREE_MODEL}.get(provider, "")
+    default = {"gemini": GEMINI_MODEL, "groq": GROQ_MODEL, "openrouter": FREE_MODEL, "cloudru": CLOUDRU_MODEL}.get(
+        provider, ""
+    )
     return replace(
         common,
         llm_provider=provider,
