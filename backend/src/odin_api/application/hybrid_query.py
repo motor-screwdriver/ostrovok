@@ -9,7 +9,7 @@ from odin_common.llm.validation import validate_data
 from odin_api.application.errors import CacheUnavailable
 from odin_api.application.ports import Cache
 from odin_api.application.qu_prompt import build_schema, build_system
-from odin_api.application.query_understanding import QueryUnderstanding, _cache_key
+from odin_api.application.query_understanding import QueryUnderstanding, _cache_key, _no_trip_words
 from odin_api.domain.models import CatalogEntry, District, ParsedQuery
 from odin_api.domain.qu_post import postprocess
 from odin_api.domain.qu_rules import parse_rules
@@ -27,7 +27,7 @@ class HybridQueryUnderstanding(QueryUnderstanding):
     async def parse(
         self, text: str, catalog: list[CatalogEntry], districts: list[District]
     ) -> tuple[ParsedQuery, list[str]]:
-        local = parse_rules(text, catalog, districts)
+        local = _no_trip_words(parse_rules(text, catalog, districts))  # «в декабре» — даты, не признак
         # Частично разобранный запрос уже пригоден для поиска. Не отдаём точные числа на пересмотр модели.
         if not local.unmapped or not self.use_llm:
             return local, []
@@ -35,12 +35,12 @@ class HybridQueryUnderstanding(QueryUnderstanding):
         key = "hybrid2:" + _cache_key(text, catalog, districts)
         cached = await self._cache_get(key, degraded)
         if cached is not None:
-            return cached, degraded
+            return _no_trip_words(cached), degraded
         parsed = await self._clarify("; ".join(local.unmapped), catalog, districts, degraded)
         chosen = _merge(local, parsed, text, catalog) if parsed else local
         # Промах/429 также кэшируем ненадолго, чтобы повторы не сжигали квоту.
         await self._save(key, chosen, degraded, 3600 if parsed else 60)
-        return chosen, degraded
+        return _no_trip_words(chosen), degraded
 
     async def _clarify(
         self, text: str, catalog: list[CatalogEntry], districts: list[District], degraded: list[str]

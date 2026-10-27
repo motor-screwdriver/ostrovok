@@ -136,3 +136,13 @@ async def test_partial_llm_reply_keeps_unresolved_user_conditions(full_catalog):
     )
     assert any("подушками" in text for text in parsed.unmapped)
     assert any(c.feature_code == "parking" for c in parsed.must)
+
+
+async def test_trip_month_is_not_an_unknown_phrase_and_skips_llm(full_catalog):
+    llm = FakeLLM()
+    qu = HybridQueryUnderstanding(llm, MemoryCache(), "live", use_llm=True)
+
+    parsed, degraded = await qu.parse("в 10 минутах пешком от метро в декабре", full_catalog, [])
+
+    assert [c.feature_code for c in parsed.must] == ["walk_to_metro"] and parsed.unmapped == []
+    assert degraded == [] and llm.requests == []  # даты поездки не уточняем у модели
