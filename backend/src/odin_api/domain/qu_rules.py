@@ -193,7 +193,7 @@ def parse_rules(text: str, catalog: list[CatalogEntry], districts: list[District
         _parse(_translit_unmatched(text, catalog, districts), catalog, districts),
     ]
     best = max(variants, key=_quality)
-    return best if best is parsed else latin_unmapped(best, text)
+    return latin_unmapped(best, text)
 
 
 def _translit_unmatched(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:

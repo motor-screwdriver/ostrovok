@@ -81,3 +81,25 @@ def test_free_hotel_wifi_is_not_the_city_hotspot_feature(full):
     parsed = parse_rules("бесплатный вайфай", full, [])
 
     assert not parsed.must
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("где поменьше туристов", "tourist_crowd"),
+        ("hotel not near nightclubs", "quiet_side"),
+        ("family hotel with playground", "kids_playground"),
+        ("кроме шумных улиц", "quiet_side"),
+    ],
+)
+def test_english_and_colloquial_synonyms(full, text, code):
+    parsed = parse_rules(text, full, [])
+
+    assert code in [c.feature_code for c in parsed.must]
+    assert parsed.unmapped == []
+
+
+def test_english_filler_is_dropped_from_unmapped_even_without_translit(full):
+    parsed = parse_rules("hotel with sunset view from high floor", full, [])
+
+    assert parsed.unmapped == []

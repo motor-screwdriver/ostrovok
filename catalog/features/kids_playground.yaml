@@ -27,6 +27,6 @@ tool_hints:
 ask_hotelier: null
 composite_of: []
 query:
-  synonyms_ru: [детская площадка, площадка для детей, с детьми площадка рядом, игровая площадка]
+  synonyms_ru: [детская площадка, площадка для детей, с детьми площадка рядом, игровая площадка, playground, kids playground, playground nearby]
   default_op: lte
   default_value: 300
