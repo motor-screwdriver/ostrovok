@@ -1,4 +1,4 @@
-/// Слои карты доказательств: тайлы города, секторы обзора, лучи солнца, фасады, маршрут.
+/// Слои карты доказательств: тайлы города, секторы обзора, лучи солнца, фасады, маршрут, заслоны вида, изохрона.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -9,11 +9,12 @@ import 'package:odin_app/api/config.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
+import 'package:odin_app/features/hotel/evidence_map_proofs.dart';
 import 'package:odin_app/features/hotel/evidence_sheet.dart';
 import 'package:odin_app/widgets/map_parts.dart';
 
 /// Какой слой карты переключается легендой.
-enum LayerKind { sectors, rays, facades, route }
+enum LayerKind { sectors, rays, facades, route, blockers, isochrone }
 
 const _sectorColors = [Palette.blue, Colors.deepPurple, Colors.teal, Colors.pink];
 
@@ -47,14 +48,18 @@ class EvidenceLayers extends StatelessWidget {
         userAgentPackageName: 'ru.odin.odin_app',
         maxNativeZoom: 18,
       ),
+      if (!hidden.contains(LayerKind.isochrone))
+        PolygonLayer(polygons: isochronePolygons(geometry)),
       if (!hidden.contains(LayerKind.sectors)) PolygonLayer(polygons: _sectors()),
       PolylineLayer(polylines: _lines()),
+      if (!hidden.contains(LayerKind.blockers)) PolylineLayer(polylines: blockerLines(geometry)),
       MarkerLayer(
         markers: [
           ..._sectorLabels(),
           ..._rayLabels(),
           ..._facadeMarkers(),
           ..._routeEnd(),
+          if (!hidden.contains(LayerKind.blockers)) ...blockerMarkers(geometry, onSheet),
           _hotelMarker(),
         ],
       ),
@@ -65,6 +70,10 @@ class EvidenceLayers extends StatelessWidget {
   CameraFit? _fit() {
     final pts = [
       if (!hidden.contains(LayerKind.route)) ...geometry.route,
+      if (!hidden.contains(LayerKind.blockers))
+        for (final b in geometry.blockers) b.point,
+      if (!hidden.contains(LayerKind.isochrone))
+        for (final r in geometry.isochrone) ...r,
       if (!hidden.contains(LayerKind.sectors))
         for (final s in geometry.sectors) destination(geometry.center, s.azimuth, s.rayM),
       if (!hidden.contains(LayerKind.rays)) ...[

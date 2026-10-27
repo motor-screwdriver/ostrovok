@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
 import 'package:odin_app/features/hotel/evidence_map_layers.dart';
+import 'package:odin_app/features/hotel/evidence_map_proofs.dart';
 import 'package:odin_app/features/hotel/evidence_scheme.dart';
 import 'package:odin_app/features/hotel/evidence_sheet.dart';
 import 'package:odin_app/widgets/hotel_map.dart';
@@ -85,6 +86,15 @@ class _EvidenceMapState extends ConsumerState<EvidenceMap> {
         '${g.route.length} точек',
         Palette.green,
       ),
+    if (g.blockers.isNotEmpty)
+      _LegendItem(LayerKind.blockers, 'что закрывает вид', '${g.blockers.length}', blockerColor),
+    if (g.isochrone.isNotEmpty)
+      _LegendItem(
+        LayerKind.isochrone,
+        g.isochroneTitle ?? 'зона пешком',
+        '${g.isochrone.length} обл.',
+        Palette.green,
+      ),
   ];
 }
 
@@ -97,7 +107,7 @@ class _Hint extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8),
     child: Text(
       'Всё — направления от отеля: клинья — что видно из окон, оранжевые лучи — где садится '
-      'или встаёт солнце, стрелки — куда смотрят фасады и их шум ночью.',
+      'или встаёт солнце, стрелки — куда смотрят фасады и их шум ночью, красные здания — что закрывает вид, зелёная область — куда можно дойти пешком.',
       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.ink2),
     ),
   );

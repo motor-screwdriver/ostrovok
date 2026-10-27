@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
+import 'package:odin_app/features/hotel/evidence_map_proofs.dart';
 import 'package:odin_app/features/hotel/evidence_sheet.dart';
 
 import '../support/fixtures.dart';
@@ -81,6 +82,9 @@ void _raysRouteAndDestination() {
 }
 
 void main() {
+  _blockersAndIsochrone();
+  _isochroneParsing();
+  _noProofLayers();
   _facadesAndSectors();
   _rose();
   _raysRouteAndDestination();
@@ -110,5 +114,74 @@ void _rose() {
     expect(rose(225), 'ЮЗ');
     expect(rose(350), 'С');
     expect(rose(-10), 'С'); // отрицательные азимуты не ломают подпись
+  });
+}
+
+/// Заслоны вида и изохрона: разбор терпим к мусору, оси lon/lat не перепутаны.
+void _blockersAndIsochrone() {
+  test('test_parse_blockers_reads_fields_and_skips_broken', () {
+    final list = parseBlockers({
+      'blockers': [
+        {'azimuth_deg': 90.5, 'distance_m': 101.2, 'height_m': 30, 'lat': 41.385, 'lon': 2.17},
+        {'azimuth_deg': 60, 'height_m': 12}, // без координат — пропуск
+        'мусор',
+      ],
+    }, null);
+
+    expect(list, hasLength(1));
+    expect(list.single.point, const LatLng(41.385, 2.17));
+    expect((list.single.azimuth, list.single.distanceM, list.single.heightM), (90.5, 101.2, 30));
+    expect(blockerCaption(list.single), '30 м на расстоянии 101 м');
+    expect(parseBlockers(const {}, null), isEmpty);
+    expect(parseBlockers({'blockers': 'нет'}, null), isEmpty);
+  });
+}
+
+void _isochroneParsing() {
+  test('test_parse_isochrone_polygon_and_multipolygon', () {
+    const ring = [
+      [2.17, 41.38],
+      [2.18, 41.38],
+      [2.18, 41.39],
+      [2.17, 41.38],
+    ];
+
+    final one = parseIsochrone({
+      'type': 'Polygon',
+      'coordinates': [ring],
+    });
+    final many = parseIsochrone({
+      'type': 'MultiPolygon',
+      'coordinates': [
+        [ring],
+        [ring],
+      ],
+    });
+
+    expect(one, hasLength(1));
+    expect(one.single.first, const LatLng(41.38, 2.17)); // [lon, lat] → LatLng(lat, lon)
+    expect(many, hasLength(2));
+    expect(parseIsochrone({'type': 'Point', 'coordinates': <Object>[]}), isEmpty);
+    expect(parseIsochrone(null), isEmpty);
+    expect(
+      parseIsochrone({
+        'type': 'Polygon',
+        'coordinates': [
+          [
+            [1, 2],
+          ],
+        ],
+      }),
+      isEmpty,
+    ); // меньше трёх вершин — не полигон
+  });
+}
+
+void _noProofLayers() {
+  test('test_geometry_without_new_evidence_has_no_proof_layers', () {
+    final g = evidenceGeometry(_detail());
+
+    expect(g.blockers, isEmpty);
+    expect(g.isochrone, isEmpty);
   });
 }

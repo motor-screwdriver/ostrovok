@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/hotel/evidence_geometry.dart';
 import 'package:odin_app/features/hotel/evidence_map_layers.dart';
+import 'package:odin_app/features/hotel/evidence_map_proofs.dart';
 
 class EvidenceScheme extends StatelessWidget {
   const EvidenceScheme({required this.geometry, this.hidden = const {}, super.key});
@@ -37,11 +38,40 @@ class _SchemePainter extends CustomPainter {
     final c = Offset(size.width / 2, size.height / 2);
     final scale = math.min(size.width, size.height) / 1200; // схема покрывает ~1,2 км
     Offset at(LatLng p) => c + _offset(p, geometry.center) * scale;
+    _isochrone(canvas, at);
     _sectors(canvas, at, c);
     canvas.drawCircle(c, 5, Paint()..color = Palette.blue); // сам отель
     _rays(canvas, at, c);
     _facades(canvas, at, c);
     _route(canvas, at);
+    _blockers(canvas, at, c);
+  }
+
+  void _isochrone(Canvas canvas, Offset Function(LatLng p) at) {
+    if (hidden.contains(LayerKind.isochrone)) return;
+    for (final ring in geometry.isochrone) {
+      final path = Path()..addPolygon([for (final p in ring) at(p)], true);
+      canvas
+        ..drawPath(path, Paint()..color = Palette.green.withValues(alpha: 0.12))
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = Palette.green,
+        );
+    }
+  }
+
+  void _blockers(Canvas canvas, Offset Function(LatLng p) at, Offset c) {
+    if (hidden.contains(LayerKind.blockers)) return;
+    final paint = Paint()
+      ..strokeWidth = 1.5
+      ..color = blockerColor;
+    for (final b in geometry.blockers) {
+      canvas
+        ..drawLine(c, at(b.point), paint)
+        ..drawCircle(at(b.point), 4, paint);
+    }
   }
 
   void _sectors(Canvas canvas, Offset Function(LatLng p) at, Offset c) {
