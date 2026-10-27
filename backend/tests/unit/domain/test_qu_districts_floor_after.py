@@ -103,3 +103,16 @@ def test_english_filler_is_dropped_from_unmapped_even_without_translit(full):
     parsed = parse_rules("hotel with sunset view from high floor", full, [])
 
     assert parsed.unmapped == []
+
+
+def test_question_and_away_words_are_not_feature_requests(full):
+    """«как далеко до центра», «не далеко от метро» — вопрос/уточнение, а не заявка на признак
+    и не желание жить далеко: направление остаётся «близко» по умолчанию."""
+    parsed = parse_rules("как далеко до центра", full, [])
+    assert parsed.unmapped == [] and [(c.feature_code, c.op) for c in parsed.must] == [("walk_to_center", "lte")]
+
+    parsed = parse_rules("отель не далеко от метро", full, [])
+    assert parsed.unmapped == [] and [(c.feature_code, c.op) for c in parsed.must] == [("walk_to_metro", "lte")]
+
+    parsed = parse_rules("насколько далеко до пляжа", full, [])
+    assert parsed.unmapped == [] and [(c.feature_code, c.op) for c in parsed.must] == [("walk_to_beach", "lte")]

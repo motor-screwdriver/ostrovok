@@ -9,10 +9,11 @@ from collections.abc import Iterable
 from math import log
 
 from odin_api.domain.models import CatalogEntry
+from odin_api.domain.qu_negation import negated_context
 from odin_api.domain.qu_text import Hit, Token, tokenize
 
 _BOILER = frozenset(
-    [
+    (
         "есть",
         "ли",
         "в",
@@ -32,17 +33,17 @@ _BOILER = frozenset(
         "указывает",
         "не",
         "без",
+        # Связки задают отношение между объектами, но не называют сам объект.
+        # Они не должны в одиночку тянуть к ближайшему признаку каталога.
         "выше",
         "ниже",
         "больше",
         "меньше",
-        # Связки задают отношение между объектами, но не называют сам объект.
-        # Они не должны в одиночку тянуть к ближайшему признаку каталога.
         "рядом",
         "недалеко",
         "поблизости",
         "близко",
-    ]
+    )
 )
 _BREAK = frozenset(["и", "или", "либо", "но", "а", "and", "or"])
 
@@ -140,7 +141,7 @@ def _semantic_hit(
     rare_match = any(sum(tokens[i].stem in vector for vector in docs.values()) <= 2 for i in matched)
     if not _semantic_confident(known, rare_match, coverage, score, len(matched)):
         return None
-    return None if known else Hit(entry, matched, False, clause)
+    return None if known else Hit(entry, matched, negated_context(tokens, min(matched)), clause)
 
 
 def _semantic_confident(known: bool, rare_match: bool, coverage: float, score: float, matched: int) -> bool:

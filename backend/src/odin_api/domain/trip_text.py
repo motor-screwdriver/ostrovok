@@ -22,7 +22,7 @@ _SEASONS = {
 }  # fmt: skip
 _ANY = "(" + "|".join(p for p, _ in _MONTHS) + ")"
 _MONTH = re.compile(r"(?<!\w)" + _ANY + r"(?!\w)", re.I)
-_WITH_PREP = re.compile(r"(?<!\w)(?:в|во|на|с|до|по|in)\s+" + _ANY + r"(?!\w)", re.I)
+_WITH_PREP = re.compile(r"(?<!\w)(?:в|во|на|с|до|по|in|for)\s+" + _ANY + r"(?!\w)", re.I)
 _SEASON = re.compile(r"(?<!\w)(" + "|".join(_SEASONS) + r")(?!\w)", re.I)
 
 
@@ -49,10 +49,13 @@ _LEFT_ALONE = frozenset({"in", "the", "a", "an", "of", "on", "and", "or", "и", 
 def without_trip_words(unmapped: list[str]) -> list[str]:
     """«в декабре», «летом» в нераспознанном — это даты поездки, а не признак: убираем, пустое выбрасываем.
 
-    Иначе объяснение пишет «Пока не проверено: в декабре», а каталог получает заявку на признак «в декабре»."""
+    Иначе объяснение пишет «Пока не проверено: в декабре», а каталог получает заявку на признак «в декабре».
+    Голый месяц тоже вырезаем («august low» после «for august»): предлог съели стоп-слова, а датам поездки
+    месяц уже принадлежит. Но не трогаем «улица 1 мая» — с цифрой месяц часть названия, а не даты."""
     out = []
     for phrase in unmapped:
-        rest = _TRIP_WORDS.sub(" ", phrase) if _WITH_PREP.search(phrase) else phrase
+        bare_ok = _WITH_PREP.search(phrase) or not re.search(r"\d", phrase)
+        rest = _TRIP_WORDS.sub(" ", phrase) if bare_ok else phrase
         rest = " ".join(_TRIP_VERBS.sub(" ", _SEASON.sub(" ", rest)).split()).strip(" ,.;")
         rest = re.sub(r"(?:^(?:и|или|а)\s+|\s+(?:и|или|а)$)", "", rest, flags=re.I).strip(" ,.;")
         if (
