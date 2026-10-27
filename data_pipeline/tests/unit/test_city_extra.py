@@ -106,7 +106,8 @@ def test_chain_root_without_hotel_page_stays_and_is_detected() -> None:
 
 def test_premises_keep_active_24h_and_nightlife_only() -> None:
     head = (
-        "ID_Global,Nom_Principal_Activitat,Nom_Activitat,Nom_Local,SN_Oci_Nocturn,SN_Obert24h,X_UTM_ETRS89,Y_UTM_ETRS89\n"
+        "ID_Global,Nom_Principal_Activitat,Nom_Activitat,Nom_Local,"
+        + "SN_Oci_Nocturn,SN_Obert24h,X_UTM_ETRS89,Y_UTM_ETRS89\n"
     )
     rows = [
         "1,Actiu,Supermercats,Super 24,No,Si,431000.0,4582000.0",
