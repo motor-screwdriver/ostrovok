@@ -29,3 +29,12 @@ def test_no_month_or_bare_month_word_is_no_trip() -> None:
     assert trip_in_text("тихий номер с видом на закат", TODAY) is None
     assert trip_in_text("отель на улице 1 мая", TODAY) is None
     assert trip_in_text("в магазин рядом", TODAY) is None
+
+
+def test_trip_words_leave_unmapped() -> None:
+    from odin_api.domain.trip_text import without_trip_words
+
+    assert without_trip_words(["в декабре", "летом", "в июле или августе"]) == []
+    assert without_trip_words(["отель в готическом квартале в январе"]) == ["отель в готическом квартале"]
+    assert without_trip_words(["рядом магазин"]) == ["рядом магазин"]  # «в магазин» — не месяц
+    assert without_trip_words(["улица 1 мая"]) == ["улица 1 мая"]  # месяц без предлога — не даты

@@ -35,6 +35,23 @@ def _span(text: str) -> tuple[int, int] | None:
     return _SEASONS[season.group(1).lower()] if season else None
 
 
+_TRIP_WORDS = re.compile(r"(?<!\w)(?:(?:в|во|на|с|до|по|или|и)\s+)?" + _ANY + r"(?!\w)", re.I)
+
+
+def without_trip_words(unmapped: list[str]) -> list[str]:
+    """«в декабре», «летом» в нераспознанном — это даты поездки, а не признак: убираем, пустое выбрасываем.
+
+    Иначе объяснение пишет «Пока не проверено: в декабре», а каталог получает заявку на признак «в декабре»."""
+    out = []
+    for phrase in unmapped:
+        rest = _TRIP_WORDS.sub(" ", phrase) if _WITH_PREP.search(phrase) else phrase
+        rest = " ".join(_SEASON.sub(" ", rest).split()).strip(" ,.;")
+        rest = re.sub(r"(?:^(?:и|или|а)\s+|\s+(?:и|или|а)$)", "", rest, flags=re.I).strip(" ,.;")
+        if re.search(r"\w{3,}", rest):
+            out.append(rest)
+    return out
+
+
 def trip_in_text(text: str, today: date) -> Trip | None:
     span = _span(text)
     if span is None:
