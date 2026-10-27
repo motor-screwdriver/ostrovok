@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
+import structlog
 from odin_common.clock import FixedClock
 from odin_common.llm import CloudRuLLM, GroqLLM, LLMRequest, LLMUnavailable
 from odin_common.llm.cloudru import CLOUDRU_MODEL, CloudRuOptions
@@ -119,34 +121,44 @@ async def test_gemini_429_cooldown_is_seen_by_another_worker(engine, clock):
     assert len(calls) == 1
 
 
-async def test_cloudru_spend_ledger_feeds_grafana_budget_panels(engine):
+async def test_llm_audit_records_caller_and_feeds_grafana_panels(engine):
     def http(request):
+        if b"fail" in request.content:
+            return httpx.Response(400, json={"error": {"message": "bad"}})
         usage = {"prompt_tokens": 1000, "completion_tokens": 100}
-        return httpx.Response(
-            200, json={"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}], "usage": usage}
-        )
+        choice = {"finish_reason": "stop", "message": {"content": "{}"}}
+        return httpx.Response(200, json={"choices": [choice], "usage": usage})
 
     url = engine.url.render_as_string(hide_password=False)
-    options = CloudRuOptions(shared_database_url=url, cache_size=0, budget_rub=10, requests_per_day=50)
-    clients = [
-        CloudRuLLM(
-            "same-key",
-            {"fast": CLOUDRU_MODEL},
-            options=options,
-            clock=FixedClock(datetime.now(UTC)),
-            transport=httpx.MockTransport(http),
-        )
-        for _ in range(2)
-    ]
-    req = LLMRequest("test", "fast", "", "", {"type": "object"}, max_tokens=10)
-    await asyncio.gather(*(c.complete_json(replace(req, user=str(i))) for i, c in enumerate(clients)))
+    options = CloudRuOptions(shared_database_url=url, requests_per_day=50)
+    llm = CloudRuLLM(
+        "key", {"fast": CLOUDRU_MODEL}, options=options, clock=FixedClock(datetime.now(UTC)),
+        transport=httpx.MockTransport(http),
+    )  # fmt: skip
+    req = LLMRequest("query_understanding", "fast", "", "тихий номер", {"type": "object"}, max_tokens=10)
+    with structlog.contextvars.bound_contextvars(service="api", client_ip="203.0.113.7", route="/api/v1/search"):
+        await llm.complete_json(req)
+        await llm.complete_json(req)  # кэш: бесплатно, но видно в аудите
+        with pytest.raises(LLMUnavailable):
+            await llm.complete_json(replace(req, user="fail"))
+    await asyncio.gather(*llm.audit.pending)
 
-    dashboard = json.loads((Path(__file__).parents[3] / "infra/grafana/dashboards/llm-budget.json").read_text())
+    dashboard = json.loads((Path(__file__).parents[3] / "infra/grafana/dashboards/llm-usage.json").read_text())
     async with engine.connect() as conn:
-        value = {p["title"]: (await conn.execute(text(p["targets"][0]["rawSql"]))).all() for p in dashboard["panels"]}
+        value = {p["title"]: (await conn.execute(text(grafana_sql(p)))).mappings().all() for p in dashboard["panels"]}
     per_call = (1000 * 15.86 + 100 * 61) / 1_000_000
-    assert float(value["Потрачено, ₽"][0][0]) == round(2 * per_call, 2)
-    assert float(value["Осталось на балансе, ₽"][0][0]) == round(10 - 2 * per_call, 2)
-    assert value["Хватит ещё на вызовов"][0][0] == (10 - 2 * per_call) // per_call
-    assert value["Осталось вызовов за 24 ч"][0][0] == 48
-    assert value["Расход по провайдерам"][0][:2] == ("cloudru", 2)
+    assert float(value["Потрачено всего, ₽"][0]["round"]) == round(per_call, 2)
+    assert value["Платных вызовов"][0]["count"] == 1 and value["Ошибки и отказы"][0]["count"] == 1
+    assert value["Осталось вызовов в суточном лимите"][0]["left_24h"] == 48
+    who = value["Кто тратит: клиенты"][0]
+    assert (who["who"], who["calls"], who["paid"], who["routes"]) == ("203.0.113.7", 3, 1, "/api/v1/search")
+    statuses = [r["status"] for r in value["Последние вызовы"]]
+    assert sorted(statuses) == ["cache_hit", "ok", "unavailable"]
+    assert {r["prompt"] for r in value["Последние вызовы"]} == {"тихий номер", "fail"}
+
+
+def grafana_sql(panel: dict) -> str:
+    """Макросы Grafana → обычный SQL: «последние сутки, все клиенты»."""
+    sql = panel["targets"][0]["rawSql"]
+    sql = sql.replace("$__timeGroupAlias(created_at, $__interval)", "date_trunc('minute', created_at) AS time")
+    return sql.replace("$__timeFilter(created_at)", "created_at > now() - interval '1 day'").replace("$who", "'__all'")

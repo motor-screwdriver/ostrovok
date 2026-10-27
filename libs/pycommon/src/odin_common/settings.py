@@ -80,7 +80,6 @@ class CommonSettings:
             timeout_s=float(_env("LLM_TIMEOUT_SECONDS", "45")),
             max_attempts=int(_env("LLM_MAX_ATTEMPTS", "2")),
             max_retry_wait_s=float(_env("LLM_MAX_RETRY_WAIT_SECONDS", "2")),
-            budget_rub=float(_env("LLM_BUDGET_RUB", "0")),
         )
 
         if self.llm_provider == "groq":

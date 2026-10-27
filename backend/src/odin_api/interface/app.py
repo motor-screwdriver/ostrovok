@@ -70,14 +70,21 @@ def _contract(c: Container) -> dict[str, Any]:
 async def _request_context(request: Request, call_next: Any) -> Response:
     request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
     request.state.request_id = request_id[:64]
-    structlog.contextvars.bind_contextvars(request_id=request.state.request_id)
+    # Кто вызвал: Caddy перезаписывает X-Forwarded-For адресом клиента — первый элемент и есть внешний IP
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    caller = {
+        "client_ip": forwarded or (request.client.host if request.client else None),
+        "user_agent": request.headers.get("user-agent", "")[:300],
+        "route": request.url.path[:200],
+    }
+    structlog.contextvars.bind_contextvars(request_id=request.state.request_id, **caller)
     started = time.perf_counter()
     try:
         response: Response = await call_next(request)
     except Exception as exc:
         response = await errors.unexpected(request, exc)
     finally:
-        structlog.contextvars.unbind_contextvars("request_id")
+        structlog.contextvars.unbind_contextvars("request_id", *caller)
     elapsed = time.perf_counter() - started
     route = getattr(request.scope.get("route"), "path", "unmatched")
     HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()

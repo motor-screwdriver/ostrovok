@@ -7,5 +7,17 @@
 
 {$DOMAIN} {
   encode zstd gzip  # .gz от nginx (gzip_static) проходит как есть, остальное — zstd для поддерживающих клиентов
-  reverse_proxy web:80
+  # Grafana с аудитом LLM (IP, тексты запросов) — только по паролю. Пароль у команды; сменить: caddy hash-password,
+  # результат в GRAFANA_PASSWORD_HASH в .env сервера.
+  handle /grafana* {
+    basic_auth {
+      {$GRAFANA_USER:odin} {$GRAFANA_PASSWORD_HASH:$2a$14$qnpA17W8ER0pCJVHNMPz1uxABIKqo1pHQcQsAf2GarsckBELtfA12}
+    }
+    reverse_proxy grafana:3000 {
+      header_up -Authorization  # иначе Grafana примет basic auth Caddy за свой логин и ответит 401
+    }
+  }
+  handle {
+    reverse_proxy web:80
+  }
 }

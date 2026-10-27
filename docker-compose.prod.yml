@@ -4,7 +4,7 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile core up -d --build
 #
-# Тяжёлые необязательные сервисы (docs, prometheus, grafana, otp) в прод не поднимаем —
+# Тяжёлые необязательные сервисы (docs, otp) в прод не поднимаем; prometheus и grafana — для аудита LLM —
 # `make prod` перечисляет нужные сервисы явно. REGION/ключи/DOMAIN — из .env.
 services:
   caddy:
@@ -28,6 +28,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Grafana на проде — за Caddy (/grafana, basic auth), наружу порт не открыт; дашборды те же, что локально
+  grafana:
+    environment:
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-hotelness.ru}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/llm-usage.json
 
 volumes:
   caddy_data:

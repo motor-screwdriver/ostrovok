@@ -85,6 +85,30 @@ search_log = Table(
     _ts("created_at"),
 )
 
+# Аудит каждого вызова LLM (api, worker, mcp-tools): кто (IP, UA, маршрут), что (purpose, текст), сколько (токены, ₽).
+llm_audit = Table(
+    "llm_audit",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    _ts("created_at"),
+    Column("service", Text),
+    Column("client_ip", Text),
+    Column("user_agent", Text),
+    Column("route", Text),
+    Column("request_id", Text),
+    Column("purpose", Text, nullable=False),
+    Column("provider", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("status", Text, nullable=False),  # ok, cache_hit, unavailable, deferred, refused, cancelled
+    Column("error", Text),
+    Column("input_tokens", Integer, nullable=False, server_default="0"),
+    Column("output_tokens", Integer, nullable=False, server_default="0"),
+    Column("rub", Float, nullable=False, server_default="0"),
+    Column("latency_ms", Float, nullable=False),
+    Column("prompt", Text),
+    Index("ix_llm_audit_created", "created_at"),
+)
+
 labels = Table(
     "labels",
     metadata,
