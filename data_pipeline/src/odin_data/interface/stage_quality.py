@@ -1,4 +1,5 @@
-"""Этапы качества списка отелей в БД: registry (звёзды/категория), flags (дубликаты, не-отели), describe.
+"""Этапы качества списка отелей в БД: registry (звёзды/категория), flags (дубликаты, не-отели), describe,
+websites (страница отеля вместо главной сайта сети).
 
 Никого не удаляют: отели, которые не стоит показывать, помечаются ключом `exclude` в raw их записей
 hotel_source_links ({reason, detail, of}); backend фильтрует по `NOT (raw ? 'exclude')`.
@@ -15,6 +16,7 @@ from odin_data.bootstrap import Settings
 from odin_data.domain.descriptions import describe
 from odin_data.domain.hotel_quality import Entry, find_flags
 from odin_data.domain.matching import address_key
+from odin_data.domain.websites import chain_root, pick_website, shared_domains
 from odin_data.infrastructure import db
 from odin_data.infrastructure.hotel_sources import load_registry
 from odin_data.infrastructure.http import SourceUnavailable
@@ -104,3 +106,27 @@ def descriptions(s: Settings) -> None:
                 filled += 1
         conn.commit()
     log.info("descriptions_set", hotels=len(rows), filled=filled)
+
+
+def _site_candidates(raw: dict[str, Any]) -> list[str | None]:
+    tags = raw.get("tags") or {}
+    return [raw.get("website"), tags.get("website"), tags.get("contact:website")]
+
+
+def websites(s: Settings) -> None:
+    """Главная сайта сети в hotels.website → страница отеля из OSM/Overture (идемпотентно; нет страницы — как было)."""
+    with db.connect(s.database_url) as conn:
+        hotels = conn.execute("SELECT id, name, website FROM hotels").fetchall()
+        alts: dict[Any, list[str | None]] = defaultdict(list)
+        for hid, raw in conn.execute("SELECT hotel_id, raw FROM hotel_source_links"):
+            alts[hid] += _site_candidates(raw)
+        shared = shared_domains(w for _, _, w in hotels)
+        changed = 0
+        for hid, name, website in hotels:
+            new = pick_website([website, *alts[hid]], name, shared)
+            if new and new != website:
+                conn.execute("UPDATE hotels SET website = %s WHERE id = %s", (new, hid))
+                changed += 1
+        conn.commit()
+    left = sum(chain_root(w, shared) for _, _, w in hotels)
+    log.info("websites_fixed", hotels=len(hotels), changed=changed, chain_roots_before=left)

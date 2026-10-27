@@ -12,6 +12,7 @@ from sqlalchemy.sql import Select
 from odin_api.domain.media import media_url
 from odin_api.infrastructure.common import listed, uuids
 from odin_api.infrastructure.views import (
+    MEDIA_ORDER,
     Json,
     feature_views,
     media_and_sources,
@@ -25,16 +26,16 @@ REEL_PHOTOS = 10
 VIDEO_EXT = (".mp4", ".webm", ".mov")
 
 
+def _first_photo(column: Any) -> Any:
+    """Поле первого фото отеля в порядке MEDIA_ORDER (превью и его источник — для прокси сайта отеля)."""
+    first = select(column).where(hotel_media.c.hotel_id == hotels.c.id, hotel_media.c.thumb_url.is_not(None))
+    return first.order_by(*MEDIA_ORDER).limit(1).scalar_subquery()
+
+
 def summary_select() -> Select[Any]:
     """Колонки HotelSummary; район, фото и звёзды — подзапросами, чтобы не плодить строки."""
     district = select(districts.c.name).where(districts.c.code == hotels.c.district_code).scalar_subquery()
-    photo = (
-        select(hotel_media.c.thumb_url)
-        .where(hotel_media.c.hotel_id == hotels.c.id, hotel_media.c.thumb_url.is_not(None))
-        .order_by(hotel_media.c.url)
-        .limit(1)
-        .scalar_subquery()
-    )
+    photo, photo_source = _first_photo(hotel_media.c.thumb_url), _first_photo(hotel_media.c.source)
     stars = (
         select(
             case(
@@ -61,13 +62,13 @@ def summary_select() -> Select[Any]:
     )
     return select(
         hotels.c.id, hotels.c.name, hotels.c.lat, hotels.c.lon, hotels.c.address,
-        district.label("district"), photo.label("photo_url"), stars.label("stars"),
+        district.label("district"), photo.label("photo_url"), photo_source.label("photo_source"), stars.label("stars"),
     )  # fmt: skip
 
 
 def summary_view(r: Any) -> Json:
     return {"id": str(r.id), "name": r.name, "lat": r.lat, "lon": r.lon, "address": r.address,
-            "district": r.district, "photo_url": media_url(r.photo_url), "stars": r.stars}  # fmt: skip
+            "district": r.district, "photo_url": media_url(r.photo_url, r.photo_source), "stars": r.stars}  # fmt: skip
 
 
 class HotelRepo:
@@ -126,7 +127,7 @@ class HotelRepo:
 
     async def reel_media(self, ids: list[str]) -> dict[str, Json]:
         """Медиа для ленты: по отелю одно видео и до REEL_PHOTOS фото; отель без медиа отсутствует."""
-        stmt = select(hotel_media).where(hotel_media.c.hotel_id.in_(uuids(ids))).order_by(hotel_media.c.url)
+        stmt = select(hotel_media).where(hotel_media.c.hotel_id.in_(uuids(ids))).order_by(*MEDIA_ORDER)
         async with self.engine.connect() as conn:
             return _reel_media((await conn.execute(stmt)).all())
 
@@ -147,12 +148,12 @@ async def _summaries(conn: AsyncConnection, ids: list[str]) -> dict[str, Json]:
 
 
 def _reel_media(rows: Any) -> dict[str, Json]:
-    """Первое видео побеждает, фото — первые REEL_PHOTOS по url; остальное в ленту не попадает."""
+    """Первое видео побеждает, фото — первые REEL_PHOTOS в порядке MEDIA_ORDER; остальное в ленту не попадает."""
     media: dict[str, Json] = {}
     for m in rows:
         reel = media.setdefault(str(m.hotel_id), {"video_url": None, "photos": []})
         if reel["video_url"] is None and m.url.split("?")[0].lower().endswith(VIDEO_EXT):
-            reel["video_url"] = media_url(m.url)
+            reel["video_url"] = media_url(m.url, m.source)
         elif len(reel["photos"]) < REEL_PHOTOS:
             reel["photos"].append(media_view(m))
     return media

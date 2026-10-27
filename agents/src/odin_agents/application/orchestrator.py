@@ -42,6 +42,8 @@ async def fanout_units(repo: Repo, spec: FeatureSpec, payload: dict[str, Any]) -
         if unit is None or unit.level != level:
             raise DeadLetter("Юнит не найден или его уровень не подходит признаку")
         return [unit.id]
+    if payload.get("all_units"):  # только seed (CLI оператора): признак каталога считается для всех юнитов уровня
+        return await repo.unit_ids(level, limit=None)
     limit = min(max(int(payload.get("limit", 20)), 1), 100)
     if "hotel_ids" in payload:
         found: list[str] = []
@@ -52,15 +54,17 @@ async def fanout_units(repo: Repo, spec: FeatureSpec, payload: dict[str, Any]) -
 
 
 async def seed_all(ctx: Ctx) -> int:
-    """Стартовый засев: fan_out по всем признакам (повтор в ту же минуту — no-op; collect-ключи идемпотентны,
-    так что повторный засев добавляет задачи только для новых юнитов)."""
+    """Стартовый засев: fan_out по всем признакам и всем юнитам (повтор в ту же минуту — no-op; collect-ключи
+    идемпотентны, так что повторный засев добавляет задачи только для новых юнитов и признаков). Обычный fan_out
+    ограничен 20 юнитами (новый признак из поиска не должен запускать тысячи задач), но новый YAML каталога иначе
+    навсегда остался бы посчитанным у 20 отелей: refresh перепроверяет только уже существующие значения."""
     stamp = ctx.clock.now().strftime("%Y%m%d%H%M")
     async with ctx.uow() as repo:
         n = 0
         for spec in await repo.list_specs():
             n += await repo.enqueue(
                 "fan_out",
-                {"feature_code": spec.code, "spec_version": spec.version},
+                {"feature_code": spec.code, "spec_version": spec.version, "all_units": True},
                 f"fanout:{spec.code}:v{spec.version}:seed{stamp}",
                 PRIORITY_INTERACTIVE,
             )

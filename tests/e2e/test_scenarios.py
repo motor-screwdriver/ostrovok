@@ -15,7 +15,9 @@ def test_1_sunset_query_when_searched_then_top_hotels_explained_with_real_observ
     body = search(api, "тихий номер с видом на закат недалеко от моря")
 
     codes = {c["feature_code"] for c in body["parsed"]["must"] + body["parsed"]["nice"]}
-    assert {"sunset_view", "quiet_side", "walk_to_beach"} <= codes
+    assert {"sunset_view", "walk_to_beach"} <= codes
+    # с #7 «тихий номер» — quiet_room (знает отельер), «тихая сторона» — quiet_side (карта шума по фасадам)
+    assert codes & {"quiet_room", "quiet_side"}, codes
     assert body["results"], "пустая выдача"
     top = body["results"][0]
     assert any(m["feature_code"] == "sunset_view" and m["status"] == "match" for m in top["matches"])
@@ -69,8 +71,12 @@ def test_3_hotelier_answer_when_submitted_then_value_updated_and_search_uses_it(
         f = next((f for f in facts if f["feature_code"] == question["feature_code"]), None)
         return f if f and any(o["method"] == "hotelier" for o in f["observations"]) and not f["has_conflict"] else None
 
-    assert wait_for(fact, 120)["status"] == "known"
-    found = search(api, "с собакой до 45 кг", limit=50)  # редкий лимит: отель в выдаче благодаря ответу
+    attested = wait_for(fact, 120)
+    # с #7 ответ отельера — заявление, а не независимое подтверждение: значение берётся, статус остаётся unknown
+    # с verification_status=hotelier_attested, и поиск засчитывает его с attestation_confidence
+    assert attested["value"] is True, attested
+    assert attested["status"] == "known" or attested["details"].get("verification_status") == "hotelier_attested"
+    found = search(api, "с собакой до 45 кг", limit=15)  # максимум контракта; отель в выдаче благодаря ответу
     assert any(r["hotel"]["id"] == hotel_id for r in found["results"])
 
 

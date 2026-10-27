@@ -1,0 +1,33 @@
+code: jellyfish_risk
+title_ru: Медузы на ближайшем пляже
+description_ru: >-
+  В какой доле летних сводок спасателей (июнь–сентябрь) на ближайшем к отелю городском пляже отмечены медузы, %, по данным
+  Generalitat «Estat de les platges» за все доступные сезоны. Меньше — реже встречаются.
+group: environment
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: '%'
+  tolerance: 1
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      beach: {type: [string, "null"]}
+      seasons: {type: string}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:beach_status
+    radius_m: 6000
+  value_path: result.tags.jellyfish_pct
+  details_paths: {beach: result.name, seasons: result.tags.seasons}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [без медуз, мало медуз, медузы, нет медуз]
+  default_op: lte
+  default_value: 2.5

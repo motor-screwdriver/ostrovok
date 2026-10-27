@@ -1,0 +1,11 @@
+name: flickr
+url: https://www.flickr.com/services/api/flickr.photos.search.html
+license: по каждому фото (CC, CC0, PDM, «No known copyright restrictions»), хранится в hotel_media.license
+attribution: автор фото (hotel_media.author), Flickr
+key_required: true
+limits: бесплатный некоммерческий ключ FLICKR_API_KEY, 3600 запросов/ч
+update_frequency: постоянно
+source_version: дата выгрузки (source_versions.hotel_media_extra)
+notes: >-
+  Фото с геометкой в 300 м от отеля и именем отеля в тексте; отбор — те же правила, что у Commons (имя + близость).
+  Без ключа источник пропускается. Этап media_extra, до 6 фото на отель.

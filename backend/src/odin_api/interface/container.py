@@ -8,6 +8,7 @@ from odin_api.application.catalog import CatalogService
 from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotels import HotelService
+from odin_api.application.media import MediaService
 from odin_api.application.search import SearchService
 from odin_api.application.status import StatusService
 
@@ -24,3 +25,5 @@ class Container:
     on_close: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
     # Периодический сбор gauge-метрик из БД (None в тестах)
     refresh_db_metrics: Callable[[], Awaitable[None]] | None = None
+    # Прокси фото с сайтов отелей (/media/site); None в тестах без БД — маршрут отвечает 404
+    media: MediaService | None = None

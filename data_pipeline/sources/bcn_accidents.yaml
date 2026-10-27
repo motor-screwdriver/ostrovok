@@ -1,0 +1,11 @@
+name: bcn_accidents
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=accidents-persones-gu-bcn
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN (Guàrdia Urbana)
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежегодно
+source_version: metadata_modified пакета
+notes: >-
+  Люди, пострадавшие в ДТП (CSV «persones» за 2023–2025). Этап city_extra берёт строки с Descripcio_tipus_persona=Vianant,
+  одна точка на expediente → city_points dataset=accident (props pedestrian, year, severity). Читает признак pedestrian_accidents.

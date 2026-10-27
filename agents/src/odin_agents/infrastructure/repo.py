@@ -78,7 +78,7 @@ class PgRepo:
         rows = await self.c.execute(select(t.units).where(t.units.c.hotel_id == _u(hotel_id)).order_by(t.units.c.label))
         return [_unit(r) for r in rows]
 
-    async def unit_ids(self, level: str, limit: int = 20) -> list[str]:
+    async def unit_ids(self, level: str, limit: int | None = 20) -> list[str]:
         rows = await self.c.execute(
             select(t.units.c.id).where(t.units.c.level == unit_level(level)).order_by(t.units.c.id).limit(limit)
         )

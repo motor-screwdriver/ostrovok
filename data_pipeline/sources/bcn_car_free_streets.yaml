@@ -1,0 +1,11 @@
+name: bcn_car_free_streets
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=carrers-vianants-bcn
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: metadata_modified пакета
+notes: >-
+  Улицы без моторного транспорта (carrers-vianants-bcn) и с приоритетом пешехода (carrers-plataforma-unica-bcn), shapefile
+  в EPSG:25831. city_points dataset=car_free_street (props kind no_motor | pedestrian_priority). Читает признак car_free_street.

@@ -14,11 +14,15 @@ from odin_mcp.domain.street import STREET_CLASSES, decide_access, to_street
 
 TZ = ZoneInfo("Europe/Madrid")
 SOURCES = {"osm": "osm", "overture": "overture_places", "city": "bcn_opendata"}
+# Слои city_points не из Open Data BCN: своё имя источника, чтобы доверие (catalog/trust.yaml) и атрибуция были верны
+CITY_SOURCES = {"ookla_mobile": "ookla", "ookla_fixed": "ookla", "beach_status": "generalitat_beaches"}
 CANDIDATES = 40  # сколько ближайших объектов проверяем в nearest_open
 
 
 def _layer_source(flt: dict[str, Any]) -> str:
     layer = str(flt.get("layer", ""))
+    if layer.startswith("city:") and layer[5:] in CITY_SOURCES:
+        return CITY_SOURCES[layer[5:]]
     return SOURCES.get(layer.split(":", maxsplit=1)[0], layer)
 
 

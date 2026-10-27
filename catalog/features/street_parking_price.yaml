@@ -1,0 +1,44 @@
+code: street_parking_price
+title_ru: Парковка на улице рядом
+description_ru: >-
+  Сколько стоит час уличной парковки для гостя на ближайшем участке синей (Àrea Blava) или зелёной смешанной зоны
+  (Àrea Verda) в 200 м от отеля, евро в час, по открытым данным BSM. В details — зона, максимум часов стоянки и мест на
+  участке. Участки «только для жителей» гостю не подходят и не считаются; нет участка в 200 м — значение неизвестно.
+group: access
+level: hotel
+ttl_days: 180
+value_schema:
+  type: number
+  unit: €/ч
+  tolerance: 0.3
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      zone: {type: string, description: 'blue — синяя зона, green — зелёная смешанная'}
+      max_h: {type: [integer, "null"], description: максимум часов стоянки}
+      places: {type: [integer, "null"]}
+      distance_m: {type: number}
+      street: {type: [string, "null"]}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:street_parking
+      tags: {visitor: 'yes'}
+    radius_m: 200
+  value_path: result.tags.price_eur_h
+  details_paths:
+    zone: result.tags.zone
+    max_h: result.tags.max_h
+    places: result.tags.places
+    distance_m: result.distance_m
+    street: result.name
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [парковка на улице, уличная парковка, припарковаться на улице, оставить машину на улице, синяя зона,
+    платная парковка на улице, недорогая парковка]
+  default_op: lte
+  default_value: 3

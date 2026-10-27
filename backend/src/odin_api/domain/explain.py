@@ -35,6 +35,9 @@ SOURCE_PHRASES = {
     "rules_composite": "сводке по другим признакам",
     "llm_composite": "сводке по другим признакам",
     "overture": "данным Overture Maps",
+    "osm_noise_proxy": "оценке по OpenStreetMap (дороги, ж/д, бары рядом)",
+    "ookla": "замерам Speedtest by Ookla",
+    "generalitat_beaches": "сводкам спасателей Generalitat",
 }
 
 

@@ -18,6 +18,7 @@ from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotels import HotelService
 from odin_api.application.hybrid_query import HybridQueryUnderstanding
+from odin_api.application.media import MediaService
 from odin_api.application.ports import Cache
 from odin_api.application.query_understanding import QueryUnderstanding
 from odin_api.application.search import SearchService
@@ -30,6 +31,7 @@ from odin_api.infrastructure.hotel_repo import HotelRepo
 from odin_api.infrastructure.hotelier_repo import HotelierRepo
 from odin_api.infrastructure.mcp import HttpMcpProbe
 from odin_api.infrastructure.search_repo import SearchRepo
+from odin_api.infrastructure.site_photos import SitePhotoProxy
 from odin_api.interface.app import build_app
 from odin_api.interface.container import Container
 
@@ -73,11 +75,12 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     qu = _query(s, built, cache)  # type: ignore[arg-type]
     explainer = _explainer(s, built)  # type: ignore[arg-type]
     search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog)
-    mcp = HttpMcpProbe(s.mcp_url)
+    mcp, photos = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine)
 
     async def close() -> None:
         await cache.close()
         await mcp.client.aclose()
+        await photos.client.aclose()
         await engine.dispose()
 
     return Container(
@@ -90,6 +93,7 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         openapi_path=find_contract(),
         on_close=[close],
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
+        media=MediaService(photos),
     )
 
 

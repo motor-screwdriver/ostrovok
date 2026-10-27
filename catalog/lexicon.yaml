@@ -86,6 +86,15 @@
    phrases: [мороженое, джелато, ice cream, gelato]}
 - {code: church_nearby, title_ru: Рядом церковь, tags: {amenity: place_of_worship}, threshold_m: 500,
    phrases: [церковь, храм, собор, church]}
+- {code: vet_nearby, title_ru: Рядом ветклиника, tags: {amenity: veterinary}, threshold_m: 1000, group: night_family,
+   phrases: [ветеринар, ветклиника, ветеринарная клиника, ветеринарка, vet, veterinary]}
+- {code: vegan_food_nearby, title_ru: Рядом веганская еда, tags: {'diet:vegan': ['yes', only]}, threshold_m: 400,
+   phrases: [веганское кафе, веганская еда, веганский ресторан, веган, vegan]}
+- {code: gluten_free_food_nearby, title_ru: Рядом еда без глютена, tags: {'diet:gluten_free': ['yes', only]}, threshold_m: 500,
+   phrases: [без глютена, безглютеновое, безглютеновая еда, целиакия, gluten free]}
+- {code: accessible_metro_nearby, title_ru: Рядом вход в метро с лифтом, tags: {railway: subway_entrance, wheelchair: 'yes'},
+   threshold_m: 600, group: access,
+   phrases: [метро с лифтом, доступное метро, метро для коляски, метро для инвалидной коляски, станция с лифтом]}
 # kind: amenity — удобство самого отеля, а не объект рядом: тег OSM osm_key на отеле (osm_yesno), без тега — вопрос
 # отельеру (поле ask — как назвать в вопросе «Есть ли в отеле: …?»). Слоёв OSM/Overture для джакузи и сауны в отеле нет.
 - {code: hot_tub, title_ru: Джакузи в отеле, kind: amenity, osm_key: hot_tub, ask: джакузи, group: building,

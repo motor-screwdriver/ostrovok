@@ -1,0 +1,36 @@
+code: open_24h_nearby
+title_ru: Рядом что-то работает круглосуточно
+description_ru: >-
+  Расстояние до ближайшего места, открытого 24 часа (магазин, аптека, кафе), по официальной переписи помещений первых
+  этажей Барселоны 2024 года, метры. Второй источник к OSM: там часы работы указаны у малой доли заведений.
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: number
+  unit: m
+  tolerance: 50
+  higher_is_better: false
+  details_schema:
+    type: object
+    properties:
+      name: {type: [string, "null"]}
+      activity: {type: [string, "null"], description: вид деятельности по переписи}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:premise
+      tags: {open24h: 'yes'}
+    radius_m: 2000
+  value_path: result.distance_m
+  if_none: {value: 2000, details: {beyond_radius: true}}  # в радиусе ничего нет: «дальше 2000 м»
+  details_paths: {name: result.name, activity: result.tags.activity}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [работает круглосуточно, открыто круглосуточно, круглосуточные заведения, открыто всю ночь,
+    что-то открыто ночью]
+  default_op: lte
+  default_value: 400

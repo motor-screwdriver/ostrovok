@@ -4,14 +4,19 @@
 Этапы идемпотентны (повторный запуск не дублирует строки). Кэш скачанного — `.cache/` (в git не попадает).
 
 Этапы: `download`, `clip`, `osm`, `trees`, `districts`, `hotels`, `flags`, `registry`, `describe`, `buildings`, `units`,
-`noise`, `dsm`, `hgt`, `city`, `hut`, `overture`, `media`, `labels`, `eval`, `dump`, `tiles`. Группы: `load` (osm → districts →
+`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `labels`, `eval`, `dump`,
+`tiles`. Группы: `load` (osm → districts →
 hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, labels,
 tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
 `BUFFER_M` (500) — радиус обрезки зданий вокруг отеля. Живая БД стека: `DATABASE_URL=postgresql://odin:odin@localhost:55433/odin`.
 
 Аддитивные этапы для живой БД (ничего не удаляют, идемпотентны): `trees` (osm_features kind=tree), `hut` (city_points hut),
 `registry` (звёзды/категории в hotel_source_links), `flags` (пометки дубликатов и не-отелей), `describe` (hotels.description),
-`buildings`+`units` (привязка, этажность, фасады; id юнитов стабильны), `media` (hotel_media), `city`, `labels`, `eval`.
+`buildings`+`units` (привязка, этажность, фасады; id юнитов стабильны), `media` (hotel_media), `city`, `labels`, `eval`,
+`city_extra` (city_points: `accident` — ДТП с пешеходами ГУ 2023–2025, `street_parking` — синяя/зелёная зона BSM с ценой,
+`car_free_street` — улицы без машин, `beach_status` — флаги/медузы Generalitat по пляжам, `ookla_mobile`/`ookla_fixed` —
+скорость интернета), `websites` (главная сайта сети → страница отеля из OSM/Overture), `media_extra` (фото с сайта отеля,
+Openverse, Flickr при `FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api).
 
 ## Воспроизведение демо-среза
 

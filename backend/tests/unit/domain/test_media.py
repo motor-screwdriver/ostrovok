@@ -11,6 +11,15 @@ def test_wikimedia_urls_become_proxy_paths_without_tracking_query() -> None:
 
 def test_other_hosts_and_empty_values_pass_through() -> None:
     assert media_url("https://hotel.example/p.jpg") == "https://hotel.example/p.jpg"
+    assert (
+        media_url("https://live.staticflickr.com/1/a_b.jpg", "openverse") == "https://live.staticflickr.com/1/a_b.jpg"
+    )
     assert media_url("http://upload.wikimedia.org/x.jpg") == "http://upload.wikimedia.org/x.jpg"
     assert media_url(None) is None
     assert media_url("") == ""
+
+
+def test_hotel_site_photos_go_through_allowlisted_site_proxy() -> None:
+    url = "https://hotel.example/p.jpg?w=1&h=2"
+
+    assert media_url(url, "hotel_website") == "/media/site?u=https%3A%2F%2Fhotel.example%2Fp.jpg%3Fw%3D1%26h%3D2"

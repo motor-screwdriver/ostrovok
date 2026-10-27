@@ -92,8 +92,15 @@ def layers() -> list[str]:
     ]
 
 
+def underground() -> list[str]:
+    """Rodalies в тоннеле прямо под отелем: окна его не слышат, noise_proxy берёт ж/д на поверхности (321 м)."""
+    return [
+        osm("railway", None, '{"railway": "rail", "tunnel": "yes"}', line((430970, 4579000), (430970, 4583000)), 16)
+    ]
+
+
 def statements(lat: float, lon: float) -> list[str]:
-    return core(lat, lon) + layers()
+    return core(lat, lon) + layers() + underground()
 
 
 async def build_database(lat: float, lon: float) -> str:

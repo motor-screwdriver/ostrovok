@@ -1,0 +1,12 @@
+name: hotel_website_images
+url: официальный сайт отеля (hotels.website)
+license: права у отеля; в прототипе показываются со ссылкой на сайт (hotel_media.author = домен)
+attribution: официальный сайт отеля
+key_required: false
+limits: одна страница на отель, robots.txt соблюдается; главную сайта сети этап не читает
+update_frequency: при каждом прогоне media_extra
+source_version: дата выгрузки (source_versions.hotel_media_extra)
+notes: >-
+  og:image, twitter:image и image из schema.org JSON-LD главной страницы отеля (без логотипов и иконок), до 3 фото.
+  У сайтов нет CORS — клиент получает их через /media/site (api отдаёт только адреса из hotel_media, nginx кэширует).
+  В продукте фото приходят от отельера по договору.

@@ -28,6 +28,12 @@ class Settings:
     hotel_limit: int = field(default_factory=lambda: int(_env("HOTEL_LIMIT", "200")))
     buffer_m: float = field(default_factory=lambda: float(_env("BUFFER_M", "500")))
     db_container: str = field(default_factory=lambda: _env("DB_CONTAINER", "odin-dev-db"))
+    # Flickr API для этапа media_extra (бесплатный некоммерческий ключ); пусто — источник пропускается
+    flickr_api_key: str = field(default_factory=lambda: _env("FLICKR_API_KEY", ""))
+    # какие источники перезаливает media_extra (через запятую): website, openverse, flickr
+    media_extra_sources: frozenset[str] = field(
+        default_factory=lambda: frozenset(_env("MEDIA_EXTRA_SOURCES", "website,openverse,flickr").split(","))
+    )
 
     @property
     def demo_dir(self) -> Path:

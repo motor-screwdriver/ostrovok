@@ -116,7 +116,7 @@ def test_hut_layer_is_stored_idempotently_with_source_version(conn) -> None:  # 
     )
 
     for _ in range(2):
-        stage_city._store(conn, "hut", rows, "2026-10-01")
+        stage_city.store_layer(conn, "hut", rows, "2026-10-01")
 
     assert conn.execute("SELECT count(*) FROM city_points WHERE dataset='hut'").fetchone()[0] == 2
     assert conn.execute("SELECT version FROM source_versions WHERE source='city_hut'").fetchone()[0] == "2026-10-01"

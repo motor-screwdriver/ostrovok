@@ -11,6 +11,7 @@ from odin_mcp.domain.parse_knowledge import html_to_text, robots_allows
 from odin_mcp.domain.site_links import site_links
 
 PAGE_TTL_S = 7 * 86400.0
+LANG_PATHS = frozenset({"es", "en", "ca", "fr", "de", "it", "ru", "es-es", "en-gb", "en-us", "es-ww", "index.html"})
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,24 @@ def target(website: str | None, path: str | None) -> tuple[str, str]:
     return home, home + tail
 
 
-async def load_page(d: Deps, website: str | None, path: str | None = None) -> HotelPage:
+def _root_page(url: str) -> bool:
+    parts = [p for p in urlsplit(url if "://" in url else "https://" + url).path.lower().split("/") if p]
+    return not parts or (len(parts) == 1 and parts[0] in LANG_PATHS)
+
+
+def chain_homepage(website: str | None, shared: int) -> bool:
+    """Главная сайта, общего у нескольких отелей (cataloniahotels.com/, nh-hotels.com/es): факты там про всю сеть."""
+    return bool(website) and shared >= 2 and _root_page(website or "")
+
+
+def redirected_home(requested: str, final: str) -> bool:
+    """Страница отеля (старый адрес сети) редиректит на главную сайта: это уже не текст про этот отель."""
+    return not _root_page(requested) and _root_page(final)
+
+
+async def load_page(d: Deps, website: str | None, path: str | None = None, shared: int = 1) -> HotelPage:
+    if path is None and chain_homepage(website, shared):
+        raise ToolFailure("not_found", "в карточке отеля главная сайта сети, а не страница этого отеля")
     home, url = target(website, path)
     try:
         robots: str | None = (await d.sources.get_text("hotel_site", home + "robots.txt", ttl_s=86400.0)).data["text"]
@@ -53,5 +71,7 @@ async def load_page(d: Deps, website: str | None, path: str | None = None) -> Ho
     page = await d.sources.get_text("hotel_site", url, ttl_s=PAGE_TTL_S)
     html = str(page.data["text"])
     final_url = str(page.data.get("url") or url)
+    if redirected_home(url, final_url):
+        raise ToolFailure("not_found", "страница отеля перенаправляет на главную сайта, текста про отель нет")
     verified = bool(page.data.get("url")) and same_website(final_url, website or "")
     return HotelPage(final_url, html_to_text(html), True, site_links(html, final_url), url, verified)

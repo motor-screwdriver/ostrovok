@@ -113,7 +113,7 @@ async def climate_monthly(d: Deps, args: dict[str, Any]) -> Envelope:
         "timezone": "Europe/Madrid",
         "start_date": f"{year - CLIMATE_YEARS}-01-01",
         "end_date": f"{year - 1}-12-31",
-        "daily": "temperature_2m_mean,precipitation_sum,sunshine_duration,daylight_duration",
+        "daily": "temperature_2m_mean,temperature_2m_min,precipitation_sum,sunshine_duration,daylight_duration",
     }
     got = await d.sources.get_json("open_meteo_archive", ARCHIVE, params, ttl_s=90 * DAY)
     try:
@@ -128,6 +128,7 @@ async def climate_monthly(d: Deps, args: dict[str, Any]) -> Envelope:
         {
             "years": f"{year - CLIMATE_YEARS}-{year - 1}",
             "sunny_day": "солнце ≥ 60% светового дня",
+            "tropical_night": "минимум суток ≥ 20 °C",
             "cell_deg": AREA_CELL_DEG,
             "cell_center": [lat, lon],
             "stale_cache": got.stale,

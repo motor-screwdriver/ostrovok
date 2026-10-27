@@ -1,0 +1,13 @@
+name: bcn_street_parking
+url: https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=trams-aparcament-superficie
+license: CC BY 4.0
+attribution: Ajuntament de Barcelona, Open Data BCN (BSM, Àrea Blava / Àrea Verda)
+key_required: false
+limits: публичный анонимный доступ; пайплайн кэширует скачанное и не повторяет запросы
+update_frequency: ежеквартально
+source_version: metadata_modified пакета TRAMS
+notes: >-
+  Участки регулируемой уличной парковки (TRAMS.csv) + тарифы (пакет tarifes-aparcament-superficie, TARIFES.csv).
+  AZL — синяя зона, VM — зелёная смешанная (гость платит почасово), VR — только жители. city_points dataset=street_parking
+  (props zone, visitor, price_eur_h, max_h, places), геометрия — отрезок участка. Читает признак street_parking_price.
+  Подземные паркинги B:SM (aparcaments-sota-superficie) требуют токен Open Data BCN — вместо них OSM amenity=parking.

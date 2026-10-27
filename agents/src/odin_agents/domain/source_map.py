@@ -10,6 +10,7 @@ from collections.abc import Iterable
 # observations.source -> source_versions.source
 SOURCE_VERSION_KEY = {
     "osm": "osm",
+    "osm_noise_proxy": "osm",  # оценка шума по дорогам/ж/д/барам того же экстракта OSM
     "graphhopper": "osm",  # маршрутизатор строится на том же экстракте OSM
     "catastro": "catastro_buildings",
     "bicing_gbfs": "city_bicing",

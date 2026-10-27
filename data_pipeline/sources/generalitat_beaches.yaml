@@ -1,0 +1,12 @@
+name: generalitat_beaches
+url: https://analisi.transparenciacatalunya.cat/resource/4baz-cjv2.json
+license: CC BY 4.0 (Dades obertes Generalitat de Catalunya)
+attribution: Generalitat de Catalunya, «Estat de les platges de Catalunya»
+key_required: false
+limits: Socrata SODA без токена (~1000 запросов/ч); этап делает один запрос и кэширует ответ на день
+update_frequency: ежедневно в купальный сезон
+source_version: дата загрузки
+notes: >-
+  Ежедневные сводки по пляжам: флаг (verda/groga/vermella), медузы, температура воды. Этап city_extra сводит их по пляжу
+  за июнь–сентябрь всех доступных лет (~1 280 сводок на пляж) → city_points dataset=beach_status (green/yellow/red_pct,
+  jellyfish_pct, water_c, seasons). coordenada_x/coordenada_y в наборе — широта/долгота. Читают beach_calm_sea, jellyfish_risk.

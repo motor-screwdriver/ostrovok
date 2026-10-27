@@ -1,0 +1,32 @@
+code: car_free_street
+title_ru: Отель на пешеходной улице
+description_ru: >-
+  Стоит ли отель на улице без машин или с приоритетом пешехода по официальному реестру Барселоны (улицы без моторного
+  транспорта и «plataforma única»): такая улица в 30 м от отеля. Днём тише от машин, но подъехать на такси к двери может
+  не получиться. Второй источник к признаку «пешеходные улицы» (OSM).
+group: night_family
+level: hotel
+ttl_days: 365
+value_schema:
+  type: boolean
+  details_schema:
+    type: object
+    properties:
+      street: {type: [string, "null"]}
+      kind: {type: [string, "null"], description: 'no_motor — без машин, pedestrian_priority — приоритет пешехода'}
+      to_street_m: {type: [number, "null"], description: расстояние до оси такой улицы, м}
+tool_hints:
+- tool: geo.nearest
+  args:
+    unit_id: '{unit_id}'
+    filter:
+      layer: city:car_free_street
+    radius_m: 30
+  value_path: result.found
+  details_paths: {street: result.name, kind: result.tags.kind, to_street_m: result.distance_m}
+ask_hotelier: null
+composite_of: []
+query:
+  synonyms_ru: [на пешеходной улице, улица без машин, без машин под окнами, пешеходная улица у отеля, отель на пешеходной улице]
+  default_op: eq
+  default_value: true
