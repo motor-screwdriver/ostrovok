@@ -8,7 +8,7 @@ from typing import Any
 import structlog
 
 from odin_data.bootstrap import Settings
-from odin_data.domain.media_match import Photo, name_tokens, pick
+from odin_data.domain.media_match import Photo, name_tokens, nearest, pick
 from odin_data.infrastructure import commons, db
 from odin_data.infrastructure.http import SourceUnavailable
 
@@ -18,6 +18,9 @@ COLUMNS = ("hotel_id", "url", "thumb_url", "source", "license", "author", "title
 PICK_LIMIT = 10
 MAX_FAILED_SHARE = 0.2
 QID = re.compile(r"^Q\d+$")
+#: Радиусы поиска вида рядом: сначала у входа, потом квартал; дальше 1 км — уже не «вид отеля».
+NEARBY_RADII_M = (150, 400, 1000)
+NEARBY_LIMIT = 3
 
 
 def media(s: Settings) -> None:
@@ -59,3 +62,30 @@ def _photos(hotel: tuple[Any, str, float, float, str | None]) -> tuple[Any, list
     except SourceUnavailable as exc:
         log.warning("media_unavailable", hotel=name, error=str(exc))
         return hid, [], False
+
+
+def media_nearby(s: Settings) -> None:
+    """Отелям без единого фото — ближайшие геофото Commons (вид улицы у отеля), источник wikimedia_nearby."""
+    with db.connect(s.database_url) as conn:
+        bare = conn.execute(
+            """SELECT h.id, h.lat, h.lon FROM hotels h WHERE NOT EXISTS (SELECT 1 FROM hotel_media m
+                 WHERE m.hotel_id = h.id AND m.thumb_url IS NOT NULL AND m.source <> 'wikimedia_nearby')"""
+        ).fetchall()
+        rows = []
+        with ThreadPoolExecutor(max_workers=2) as pool:  # больше — 429 от Commons
+            for hid, photos in pool.map(_nearest, bare):
+                rows += [(hid, p.url, p.thumb_url, "wikimedia_nearby", p.license, p.author, p.title) for p in photos]
+        db.replace_rows(conn, "hotel_media", COLUMNS, rows, "source = 'wikimedia_nearby'")
+        conn.commit()
+    log.info("media_nearby_loaded", bare=len(bare), hotels_with_photo=len({r[0] for r in rows}), rows=len(rows))
+
+
+def _nearest(hotel: tuple[Any, float, float]) -> tuple[Any, list[Photo]]:
+    hid, lat, lon = hotel
+    for radius in NEARBY_RADII_M:
+        try:
+            if found := nearest(commons.nearby(lat, lon, radius, limit=30), lat, lon, NEARBY_LIMIT):
+                return hid, found
+        except SourceUnavailable as exc:
+            log.warning("media_nearby_unavailable", hotel=hid, error=str(exc))
+    return hid, []

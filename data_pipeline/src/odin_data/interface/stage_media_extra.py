@@ -1,6 +1,6 @@
-"""Этап media_extra: ещё фото к Commons (этап media) — с официального сайта отеля, Openverse (CC, без ключа) и
-Flickr (FLICKR_API_KEY). Перезаливаются только строки своих источников; источник, который лёг у большинства
-отелей, свои старые строки сохраняет. До 10 фото на отель вместе с Commons (потолок рилса)."""
+"""Этап media_extra: ещё фото к Commons (этап media) — галерея отеля на Островке, официальный сайт отеля, Openverse
+(CC, без ключа) и Flickr (FLICKR_API_KEY). Перезаливаются только строки своих источников; источник, который лёг у
+большинства отелей, свои старые строки сохраняет. Потолок рилса (10 фото) режет API по MEDIA_ORDER."""
 
 import datetime
 import time
@@ -13,20 +13,19 @@ import structlog
 from odin_data.bootstrap import Settings
 from odin_data.domain.media_match import Photo, name_tokens, pick
 from odin_data.domain.websites import chain_root, shared_domains
-from odin_data.infrastructure import db, flickr, openverse, site_images
+from odin_data.infrastructure import db, flickr, openverse, ostrovok, site_images
 from odin_data.infrastructure.http import SourceUnavailable
 
 log = structlog.get_logger()
 COLUMNS = ("hotel_id", "url", "thumb_url", "source", "license", "author", "title")
-SOURCE = {"website": "hotel_website", "openverse": "openverse", "flickr": "flickr"}
-PER_SOURCE = {"website": 6, "flickr": 6, "openverse": 5}
-TOTAL_LIMIT = 10
+SOURCE = {"ostrovok": "ostrovok", "website": "hotel_website", "openverse": "openverse", "flickr": "flickr"}
+PER_SOURCE = {"ostrovok": 10, "website": 6, "flickr": 6, "openverse": 5}
 MAX_FAILED_SHARE = 0.5
 HOTELS_SQL = """SELECT h.id, h.name, h.lat, h.lon, h.website,
-  (SELECT array_agg(m.url) FROM hotel_media m WHERE m.hotel_id = h.id AND m.source <> ALL(%s))
+  (SELECT array_agg(m.url) FROM hotel_media m WHERE m.hotel_id = h.id AND m.source <> ALL(%s)), h.address
 FROM hotels h
 WHERE NOT EXISTS (SELECT 1 FROM hotel_source_links l WHERE l.hotel_id = h.id AND l.raw ? 'exclude')"""
-Hotel = tuple[Any, str, float, float, str | None, list[str] | None]
+Hotel = tuple[Any, str, float, float, str | None, list[str] | None, str | None]
 Finder = Callable[[Hotel], list[Photo]]
 
 
@@ -36,6 +35,10 @@ def _website(shared: set[str]) -> Finder:
         return [] if not site or chain_root(site, shared) else site_images.photos(site, h[1])
 
     return find
+
+
+def _ostrovok(h: Hotel) -> list[Photo]:
+    return ostrovok.photos(h[1], h[6])
 
 
 def _openverse(h: Hotel) -> list[Photo]:
@@ -67,19 +70,21 @@ def _rows(hotels: list[Hotel], found: dict[str, dict[Any, list[Photo]]]) -> list
     rows = []
     for h in hotels:
         seen = set(h[5] or [])
-        room = TOTAL_LIMIT - len(seen)
-        for name in ("website", "flickr", "openverse"):  # порядок = приоритет: сайт отеля точнее всего
+        for name, source in SOURCE.items():
             for p in found.get(name, {}).get(h[0], []):
-                if room > 0 and p.url not in seen:
+                if p.url not in seen:
                     seen.add(p.url)
-                    room -= 1
-                    rows.append((h[0], p.url, p.thumb_url, SOURCE[name], p.license, p.author, p.title))
+                    rows.append((h[0], p.url, p.thumb_url, source, p.license, p.author, p.title))
     return rows
 
 
 def _finders(s: Settings, shared: set[str]) -> dict[str, tuple[Finder, int]]:
     """Источники и число потоков; MEDIA_EXTRA_SOURCES сужает прогон (website — без 15 минут пауз Openverse)."""
-    finders: dict[str, tuple[Finder, int]] = {"website": (_website(shared), 6), "openverse": (_openverse, 1)}
+    finders: dict[str, tuple[Finder, int]] = {
+        "ostrovok": (_ostrovok, 2),
+        "website": (_website(shared), 6),
+        "openverse": (_openverse, 1),
+    }
     if s.flickr_api_key:
         finders["flickr"] = (_flickr(s.flickr_api_key), 4)
     return {name: f for name, f in finders.items() if name in s.media_extra_sources}

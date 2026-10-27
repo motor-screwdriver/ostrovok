@@ -10,6 +10,7 @@ from urllib.parse import quote, urlsplit
 
 PROXIED = {"thumb.wikimedia.org": "/media/thumb", "upload.wikimedia.org": "/media/upload"}
 SITE_SOURCE = "hotel_website"
+NEARBY_SOURCE = "wikimedia_nearby"  # ближайшие геофото улицы — не сам отель
 SITE_PROXY = "/media/site?u="
 
 

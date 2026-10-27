@@ -4,10 +4,10 @@
 Этапы идемпотентны (повторный запуск не дублирует строки). Кэш скачанного — `.cache/` (в git не попадает).
 
 Этапы: `download`, `clip`, `osm`, `trees`, `districts`, `hotels`, `flags`, `registry`, `describe`, `buildings`, `units`,
-`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `labels`, `eval`, `dump`,
+`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `labels`, `eval`, `dump`,
 `tiles`. Группы: `load` (osm → districts →
-hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, labels,
-tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
+hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, media_nearby,
+labels, tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
 `BUFFER_M` (500) — радиус обрезки зданий вокруг отеля. Живая БД стека: `DATABASE_URL=postgresql://odin:odin@localhost:55433/odin`.
 
 Аддитивные этапы для живой БД (ничего не удаляют, идемпотентны): `trees` (osm_features kind=tree), `hut` (city_points hut),
@@ -17,8 +17,9 @@ tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — с
 `car_free_street` — улицы без машин, `beach_status` — флаги/медузы Generalitat по пляжам (и по месяцам),
 `ookla_mobile`/`ookla_fixed` — скорость интернета, `cruise_month` — круизные пассажиры Порта Барселоны по месяцам,
 `pollen_month` — пыльца CAMS по месяцам; оба несут `props.by_month` для дат поездки), `websites` (главная сайта сети →
-страница отеля из OSM/Overture), `media_extra` (фото с сайта отеля,
-Openverse, Flickr при `FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api).
+страница отеля из OSM/Overture), `media_extra` (галерея отеля на Островке, фото с сайта отеля, Openverse, Flickr при
+`FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api), `media_nearby` (после `media_extra`: отелям без
+фото — ближайшие геофото улицы Commons, в выдаче последними).
 
 ## Воспроизведение демо-среза
 

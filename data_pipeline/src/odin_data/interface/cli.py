@@ -49,13 +49,14 @@ STAGES: dict[str, Callable[[Settings], None]] = {
     "websites": stage_quality.websites,
     "media": stage_media.media,
     "media_extra": stage_media_extra.media_extra,
+    "media_nearby": stage_media.media_nearby,
     "overture": stage_overture.places,
 }
 # load: БД с нуля до юнитов и слоёв; all: плюс растры, фото, разметка и тайлы. После all — засев агентов
 # (`make seed`), затем eval и dump: им нужны feature_values (см. data_pipeline/AGENTS.md, «Воспроизведение демо»).
 GROUPS = {
     "load": ["osm", "districts", "hotels", "flags", "buildings", "units", "noise", "city", "overture", "describe"],
-    "all": ["download", "clip", "load", "dsm", "hgt", "media", "labels", "tiles"],
+    "all": ["download", "clip", "load", "dsm", "hgt", "media", "media_nearby", "labels", "tiles"],
 }
 
 

@@ -1,6 +1,7 @@
 """Выбор фото отеля из кандидатов Commons: имя отеля в названии/категориях/описании + близость геометки.
 
-Фото рядом без названия отеля (флаги Mapfre у Sofitel, солнечные часы у SB Icària) не годятся — лучше без фото.
+Фото рядом без названия отеля (флаги Mapfre у Sofitel, солнечные часы у SB Icària) в pick() не годятся; для отелей
+без единого фото nearest() даёт вид улицы рядом — отдельный источник wikimedia_nearby, в выдаче последним.
 """
 
 import math
@@ -13,6 +14,14 @@ NEAR_M = 80.0  # «снято у входа»
 FAR_M = 150.0
 HOTEL_RE = re.compile(r"\bhotel(?:es|s)?\b|\bhostal\b", re.IGNORECASE)
 MIN_RATIO = 0.67
+VIDEO = (".webm", ".ogv")
+#: Не вид улицы: люди, транспорт, еда, растения, знаки, искусство — для запасного фото nearest() не годятся.
+NOT_SCENE = re.compile(
+    r"people|portrait|women|\bmen\b|person|vehicle|\bbus(es)?\b|\bcars?\b|automobile|food|cuisine|flag|estelada"
+    r"|\bsigns?\b|marking|arrow|traffic|plant|flower|\btrees?\b|sculpture|statue|\bbust\b|mural|graffiti"
+    r"|demonstration|protest|manifestaci|almanac",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -26,7 +35,7 @@ class Photo:
     lon: float | None = None
     categories: tuple[str, ...] = ()
     description: str = ""
-    via: str = "geo"  # geo | search | category | wikidata | website | openverse | flickr
+    via: str = "geo"  # geo | search | category | wikidata | website | ostrovok | openverse | flickr
     extra: dict[str, str] = field(default_factory=dict, compare=False)
 
 
@@ -75,7 +84,7 @@ def _text_only(photo: Photo, need: set[str]) -> float:
 
 def score(photo: Photo, hotel: str, lat: float, lon: float) -> float:
     """0 — не подходит. Чем больше, тем увереннее, что на фото именно этот отель."""
-    if photo.via == "website":  # официальный сайт этого отеля (главную сайта сети этап не читает)
+    if photo.via in {"website", "ostrovok"}:  # сайт этого отеля (не сети) или его галерея на Островке
         return 3.0
     if photo.via == "openverse":
         return _text_only(photo, name_tokens(hotel))
@@ -116,4 +125,16 @@ def pick(photos: list[Photo], hotel: str, lat: float, lon: float, limit: int = 3
     for sc, p in good:
         if sc >= 1.0 and all(p.url != q.url for q in out):
             out.append(p)
+    return out[:limit]
+
+
+def nearest(photos: list[Photo], lat: float, lon: float, limit: int = 3) -> list[Photo]:
+    """Запасной вид: ближайшие геофото улицы (не обязательно сам отель) — для отелей, где pick() ничего не нашёл."""
+
+    def street_view(p: Photo) -> bool:
+        about = f"{p.title} {' '.join(p.categories)}"
+        return bool(p.thumb_url) and not p.url.endswith(VIDEO) and not NOT_SCENE.search(about)
+
+    still = [p for p in photos if street_view(p) and distance_m(p, lat, lon) is not None]
+    out = sorted({p.url: p for p in still}.values(), key=lambda p: distance_m(p, lat, lon) or 0.0)
     return out[:limit]

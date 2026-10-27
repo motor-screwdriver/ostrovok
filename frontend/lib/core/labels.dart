@@ -19,6 +19,9 @@ const _sources = {
   'eea_bathing': 'EEA: качество воды',
   'bicing_gbfs': 'Bicing',
   'hotel_website': 'Сайт отеля',
+  'ostrovok': 'Островок',
+  'wikimedia_nearby': 'Вид рядом с отелем (Commons)',
+  'wikimedia_commons': 'Wikimedia Commons',
   'llm_composite': 'Сочетание фактов',
 };
 

@@ -119,6 +119,9 @@ async def seed(engine: AsyncEngine, catalog_dir: Any) -> None:
         await _conflict(conn)
         await conn.execute(hotel_media.insert().values(hotel_id=uid("h1"), url="https://img/h1.jpg",
                                                        thumb_url="https://img/h1_t.jpg", source="commons"))  # fmt: skip
+        # вид улицы рядом: первый по url, но в превью — последним (MEDIA_ORDER)
+        await conn.execute(hotel_media.insert().values(hotel_id=uid("h1"), url="https://img/0_near.jpg",
+                                                       thumb_url="https://img/0_near_t.jpg", source="wikimedia_nearby"))  # fmt: skip
         for i in range(11):  # больше потолка рилса (10): проверяем отсечение
             await conn.execute(hotel_media.insert().values(hotel_id=uid("h2"), url=f"https://img/h2_{i:02}.jpg",
                                                            thumb_url=f"https://img/h2_{i:02}_t.jpg", source="commons"))  # fmt: skip

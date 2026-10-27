@@ -30,9 +30,9 @@ class Settings:
     db_container: str = field(default_factory=lambda: _env("DB_CONTAINER", "odin-dev-db"))
     # Flickr API для этапа media_extra (бесплатный некоммерческий ключ); пусто — источник пропускается
     flickr_api_key: str = field(default_factory=lambda: _env("FLICKR_API_KEY", ""))
-    # какие источники перезаливает media_extra (через запятую): website, openverse, flickr
+    # какие источники перезаливает media_extra (через запятую): ostrovok, website, openverse, flickr
     media_extra_sources: frozenset[str] = field(
-        default_factory=lambda: frozenset(_env("MEDIA_EXTRA_SOURCES", "website,openverse,flickr").split(","))
+        default_factory=lambda: frozenset(_env("MEDIA_EXTRA_SOURCES", "ostrovok,website,openverse,flickr").split(","))
     )
 
     @property
