@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**askHotel**](HotelsApi.md#askhotel) | **POST** /api/v1/hotels/{hotel_id}/ask | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
 [**compareHotels**](HotelsApi.md#comparehotels) | **GET** /api/v1/compare | 
 [**getHotel**](HotelsApi.md#gethotel) | **GET** /api/v1/hotels/{hotel_id} | 
+[**getRoomRequest**](HotelsApi.md#getroomrequest) | **GET** /api/v1/hotels/{hotel_id}/room-request | Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)
 [**listHotels**](HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
 [**listObservations**](HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 
@@ -129,6 +130,49 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**HotelDetail**](HotelDetail.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getRoomRequest**
+> RoomRequest getRoomRequest(hotelId, codes)
+
+Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)
+
+### Example
+```dart
+import 'package:odin_api/api.dart';
+
+final api = OdinApi().getHotelsApi();
+final String hotelId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String codes = codes_example; // String | Коды признаков через запятую (sea_view, sunset_view, quiet_side, вид на ориентир…); пусто — все известные
+
+try {
+    final response = api.getRoomRequest(hotelId, codes);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling HotelsApi->getRoomRequest: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **hotelId** | **String**|  | 
+ **codes** | **String**| Коды признаков через запятую (sea_view, sunset_view, quiet_side, вид на ориентир…); пусто — все известные | [optional] 
+
+### Return type
+
+[**RoomRequest**](RoomRequest.md)
 
 ### Authorization
 

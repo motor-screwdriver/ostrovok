@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/search/example_chips.dart';
 import 'package:odin_app/features/search/search_providers.dart';
+import 'package:odin_app/features/search/trip_dates.dart';
 
 /// Поле запроса, кнопка «Найти» и чипы-примеры.
 /// [band] — зелёная полоса поиска на широком экране; иначе плавающая панель над картой.
@@ -87,41 +88,43 @@ class _QueryBarState extends ConsumerState<QueryBar> {
 
   Widget _field() {
     final h = widget.band ? 52.0 : 48.0;
-    const none = OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none);
-    final flat = widget.band ? none : null;
     return Row(
       children: [
-        Expanded(
-          child: SizedBox(
-            height: h,
-            child: Semantics(
-              textField: true,
-              label: 'Опишите отель своими словами',
-              child: TextField(
-                controller: _controller,
-                maxLength: 500,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  hintText: widget.band
-                      ? 'Опишите отель своими словами'
-                      : 'Тишина, море, с собакой…',
-                  counterText: '',
-                  prefixIcon: const Icon(Icons.search_rounded, color: Palette.ink3, size: 24),
-                  contentPadding: EdgeInsets.zero,
-                  border: flat,
-                  enabledBorder: flat,
-                ),
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: _input(h)),
+        const SizedBox(width: 8),
+        TripDatesButton(height: h, compact: !widget.band),
         const SizedBox(width: 8),
         SizedBox(
           height: h,
           child: FilledButton(onPressed: _submit, child: const Text('Найти')),
         ),
       ],
+    );
+  }
+
+  Widget _input(double h) {
+    const none = OutlineInputBorder(borderRadius: Radii.m, borderSide: BorderSide.none);
+    final flat = widget.band ? none : null;
+    return SizedBox(
+      height: h,
+      child: Semantics(
+        textField: true,
+        label: 'Опишите отель своими словами',
+        child: TextField(
+          controller: _controller,
+          maxLength: 500,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            hintText: widget.band ? 'Опишите отель своими словами' : 'Тишина, море, с собакой…',
+            counterText: '',
+            prefixIcon: const Icon(Icons.search_rounded, color: Palette.ink3, size: 24),
+            contentPadding: EdgeInsets.zero,
+            border: flat,
+            enabledBorder: flat,
+          ),
+        ),
+      ),
     );
   }
 }

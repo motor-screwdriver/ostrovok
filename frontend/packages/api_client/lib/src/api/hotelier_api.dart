@@ -18,6 +18,8 @@ import 'package:odin_api/src/model/hotelier_answer.dart';
 import 'package:odin_api/src/model/hotelier_hotel.dart';
 import 'package:odin_api/src/model/hotelier_passport.dart';
 import 'package:odin_api/src/model/hotelier_question.dart';
+import 'package:odin_api/src/model/room_sides.dart';
+import 'package:odin_api/src/model/rooms_form.dart';
 
 class HotelierApi {
 
@@ -33,6 +35,7 @@ class HotelierApi {
   /// Parameters:
   /// * [questionId] 
   /// * [hotelierAnswer] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -45,6 +48,7 @@ class HotelierApi {
   Future<Response<HotelierQuestion>> answerQuestion({ 
     required String questionId,
     required HotelierAnswer hotelierAnswer,
+    String? xHotelierToken,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -56,6 +60,7 @@ class HotelierApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -129,6 +134,7 @@ class HotelierApi {
   ///
   /// Parameters:
   /// * [hotelId] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -140,6 +146,7 @@ class HotelierApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HotelierPassport>> getPassport({ 
     required String hotelId,
+    String? xHotelierToken,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -151,6 +158,7 @@ class HotelierApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -204,6 +212,7 @@ class HotelierApi {
   ///
   /// Parameters:
   /// * [questionId] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -215,6 +224,7 @@ class HotelierApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HotelierQuestion>> getQuestion({ 
     required String questionId,
+    String? xHotelierToken,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -226,6 +236,7 @@ class HotelierApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -274,11 +285,90 @@ class HotelierApi {
     );
   }
 
+  /// Стороны здания и номера на них (форма «номера по сторонам»)
+  /// 
+  ///
+  /// Parameters:
+  /// * [hotelId] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RoomSides] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RoomSides>> getRooms({ 
+    required String hotelId,
+    String? xHotelierToken,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/hotelier/{hotel_id}/rooms'.replaceAll('{' r'hotel_id' '}', encodeQueryParameter(_serializers, hotelId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RoomSides? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(RoomSides),
+      ) as RoomSides;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RoomSides>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Что система знает об отеле
   /// 
   ///
   /// Parameters:
   /// * [hotelId] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -290,6 +380,7 @@ class HotelierApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<FeatureValueView>>> listFacts({ 
     required String hotelId,
+    String? xHotelierToken,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -301,6 +392,7 @@ class HotelierApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -427,6 +519,7 @@ class HotelierApi {
   ///
   /// Parameters:
   /// * [hotelId] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [status] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -439,6 +532,7 @@ class HotelierApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<HotelierQuestion>>> listQuestions({ 
     required String hotelId,
+    String? xHotelierToken,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -451,6 +545,7 @@ class HotelierApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -511,6 +606,7 @@ class HotelierApi {
   /// * [hotelId] 
   /// * [featureCode] 
   /// * [factReview] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -524,6 +620,7 @@ class HotelierApi {
     required String hotelId,
     required String featureCode,
     required FactReview factReview,
+    String? xHotelierToken,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -535,6 +632,7 @@ class HotelierApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -550,6 +648,106 @@ class HotelierApi {
     try {
       const _type = FullType(FactReview);
       _bodyData = _serializers.serialize(factReview, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Accepted? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Accepted),
+      ) as Accepted;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Accepted>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Отельер указывает номера всех сторон разом («501–510, 601–612»). Воркер (задача rooms_form) создаёт юниты-номера: каждый наследует значения своего фасада (вид — только с этажа, с которого он виден). Пустая сторона пропускается.
+  /// 
+  ///
+  /// Parameters:
+  /// * [hotelId] 
+  /// * [roomsForm] 
+  /// * [xHotelierToken] - Токен из ссылки отельера (python -m odin_api hotelier-link <hotel_id>). Нужен, только если на сервере задан HOTELIER_TOKEN_SECRET
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Accepted] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Accepted>> submitRooms({ 
+    required String hotelId,
+    required RoomsForm roomsForm,
+    String? xHotelierToken,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/hotelier/{hotel_id}/rooms'.replaceAll('{' r'hotel_id' '}', encodeQueryParameter(_serializers, hotelId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xHotelierToken != null) r'X-Hotelier-Token': xHotelierToken,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RoomsForm);
+      _bodyData = _serializers.serialize(roomsForm, specifiedType: _type);
 
     } catch(error, stackTrace) {
       throw DioException(

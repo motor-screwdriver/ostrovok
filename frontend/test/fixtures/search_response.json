@@ -123,6 +123,11 @@
           }
         ],
         "generated_by": "cassette"
+      },
+      "rooms": {
+        "rooms": "501–510",
+        "count": 10,
+        "total": 24
       }
     },
     {

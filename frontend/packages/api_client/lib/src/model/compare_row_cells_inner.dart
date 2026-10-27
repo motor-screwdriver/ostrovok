@@ -21,6 +21,8 @@ part 'compare_row_cells_inner.g.dart';
 /// * [unitLabel] 
 /// * [unitsTotal] - Булев признак по нескольким юнитам: сколько юнитов всего
 /// * [unitsPositive] - Из них со значением true («2 из 4 сторон»)
+/// * [roomsTotal] - Булев признак у номеров отеля: сколько номеров известно
+/// * [roomsPositive] - Номера со значением true диапазонами («501–510»)
 @BuiltValue()
 abstract class CompareRowCellsInner implements Built<CompareRowCellsInner, CompareRowCellsInnerBuilder> {
   @BuiltValueField(wireName: r'hotel_id')
@@ -50,6 +52,14 @@ abstract class CompareRowCellsInner implements Built<CompareRowCellsInner, Compa
   /// Из них со значением true («2 из 4 сторон»)
   @BuiltValueField(wireName: r'units_positive')
   int? get unitsPositive;
+
+  /// Булев признак у номеров отеля: сколько номеров известно
+  @BuiltValueField(wireName: r'rooms_total')
+  int? get roomsTotal;
+
+  /// Номера со значением true диапазонами («501–510»)
+  @BuiltValueField(wireName: r'rooms_positive')
+  String? get roomsPositive;
 
   CompareRowCellsInner._();
 
@@ -122,6 +132,20 @@ class _$CompareRowCellsInnerSerializer implements PrimitiveSerializer<CompareRow
       yield serializers.serialize(
         object.unitsPositive,
         specifiedType: const FullType(int),
+      );
+    }
+    if (object.roomsTotal != null) {
+      yield r'rooms_total';
+      yield serializers.serialize(
+        object.roomsTotal,
+        specifiedType: const FullType(int),
+      );
+    }
+    if (object.roomsPositive != null) {
+      yield r'rooms_positive';
+      yield serializers.serialize(
+        object.roomsPositive,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -204,6 +228,20 @@ class _$CompareRowCellsInnerSerializer implements PrimitiveSerializer<CompareRow
             specifiedType: const FullType(int),
           ) as int;
           result.unitsPositive = valueDes;
+          break;
+        case r'rooms_total':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.roomsTotal = valueDes;
+          break;
+        case r'rooms_positive':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.roomsPositive = valueDes;
           break;
         default:
           unhandled.add(key);

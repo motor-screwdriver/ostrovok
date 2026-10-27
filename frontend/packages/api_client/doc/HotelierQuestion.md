@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **unitId** | **String** |  | [optional] 
 **unitLabel** | **String** | Подпись юнита: «северо-западный фасад», «весь отель» | [optional] 
 **reason** | **String** |  | 
+**demand** | **int** | Сколько поисков за 30 дней спрашивали этот признак, когда отель был в выдаче; список вопросов — по убыванию | [optional] 
 **question** | **String** |  | 
 **context** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  | [optional] 
 **status** | **String** |  | 

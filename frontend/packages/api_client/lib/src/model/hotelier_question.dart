@@ -20,6 +20,7 @@ part 'hotelier_question.g.dart';
 /// * [unitId] 
 /// * [unitLabel] - Подпись юнита: «северо-западный фасад», «весь отель»
 /// * [reason] 
+/// * [demand] - Сколько поисков за 30 дней спрашивали этот признак, когда отель был в выдаче; список вопросов — по убыванию
 /// * [question] 
 /// * [context] 
 /// * [status] 
@@ -52,6 +53,10 @@ abstract class HotelierQuestion implements Built<HotelierQuestion, HotelierQuest
   @BuiltValueField(wireName: r'reason')
   HotelierQuestionReasonEnum get reason;
   // enum reasonEnum {  missing,  low_confidence,  conflict,  manual,  stale,  };
+
+  /// Сколько поисков за 30 дней спрашивали этот признак, когда отель был в выдаче; список вопросов — по убыванию
+  @BuiltValueField(wireName: r'demand')
+  int? get demand;
 
   @BuiltValueField(wireName: r'question')
   String get question;
@@ -144,6 +149,13 @@ class _$HotelierQuestionSerializer implements PrimitiveSerializer<HotelierQuesti
       object.reason,
       specifiedType: const FullType(HotelierQuestionReasonEnum),
     );
+    if (object.demand != null) {
+      yield r'demand';
+      yield serializers.serialize(
+        object.demand,
+        specifiedType: const FullType(int),
+      );
+    }
     yield r'question';
     yield serializers.serialize(
       object.question,
@@ -267,6 +279,13 @@ class _$HotelierQuestionSerializer implements PrimitiveSerializer<HotelierQuesti
             specifiedType: const FullType(HotelierQuestionReasonEnum),
           ) as HotelierQuestionReasonEnum;
           result.reason = valueDes;
+          break;
+        case r'demand':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.demand = valueDes;
           break;
         case r'question':
           final valueDes = serializers.deserialize(

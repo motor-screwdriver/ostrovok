@@ -17,6 +17,7 @@ import 'package:odin_api/src/model/hotel_ask_response.dart';
 import 'package:odin_api/src/model/hotel_detail.dart';
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:odin_api/src/model/observation.dart';
+import 'package:odin_api/src/model/room_request.dart';
 
 class HotelsApi {
 
@@ -267,6 +268,88 @@ class HotelsApi {
     }
 
     return Response<HotelDetail>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)
+  /// 
+  ///
+  /// Parameters:
+  /// * [hotelId] 
+  /// * [codes] - Коды признаков через запятую (sea_view, sunset_view, quiet_side, вид на ориентир…); пусто — все известные
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RoomRequest] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RoomRequest>> getRoomRequest({ 
+    required String hotelId,
+    String? codes,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/hotels/{hotel_id}/room-request'.replaceAll('{' r'hotel_id' '}', encodeQueryParameter(_serializers, hotelId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (codes != null) r'codes': encodeQueryParameter(_serializers, codes, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RoomRequest? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(RoomRequest),
+      ) as RoomRequest;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RoomRequest>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

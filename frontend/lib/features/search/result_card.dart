@@ -7,6 +7,7 @@ import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/search/attention_pills.dart';
 import 'package:odin_app/features/search/card_pills.dart';
 import 'package:odin_app/features/search/result_title.dart';
+import 'package:odin_app/features/search/rooms_line.dart';
 import 'package:odin_app/features/search/scenario_parts.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
@@ -125,6 +126,7 @@ class _Body extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         if (result.totalConditions != null) _conditionsLine(context),
+        if (result.rooms != null) RoomsLine(rooms: result.rooms!),
         if (contrast != null && contrast!.isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 4), child: ContrastLine(contrast!)),
         CardPills(hotelId: hotel.id, matches: pillMatches(result.matches), showUnit: showUnit),

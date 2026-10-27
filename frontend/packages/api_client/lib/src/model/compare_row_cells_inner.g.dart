@@ -95,6 +95,10 @@ class _$CompareRowCellsInner extends CompareRowCellsInner {
   final int? unitsTotal;
   @override
   final int? unitsPositive;
+  @override
+  final int? roomsTotal;
+  @override
+  final String? roomsPositive;
 
   factory _$CompareRowCellsInner(
           [void Function(CompareRowCellsInnerBuilder)? updates]) =>
@@ -108,7 +112,9 @@ class _$CompareRowCellsInner extends CompareRowCellsInner {
       required this.confidence,
       this.unitLabel,
       this.unitsTotal,
-      this.unitsPositive})
+      this.unitsPositive,
+      this.roomsTotal,
+      this.roomsPositive})
       : super._();
   @override
   CompareRowCellsInner rebuild(
@@ -130,7 +136,9 @@ class _$CompareRowCellsInner extends CompareRowCellsInner {
         confidence == other.confidence &&
         unitLabel == other.unitLabel &&
         unitsTotal == other.unitsTotal &&
-        unitsPositive == other.unitsPositive;
+        unitsPositive == other.unitsPositive &&
+        roomsTotal == other.roomsTotal &&
+        roomsPositive == other.roomsPositive;
   }
 
   @override
@@ -144,6 +152,8 @@ class _$CompareRowCellsInner extends CompareRowCellsInner {
     _$hash = $jc(_$hash, unitLabel.hashCode);
     _$hash = $jc(_$hash, unitsTotal.hashCode);
     _$hash = $jc(_$hash, unitsPositive.hashCode);
+    _$hash = $jc(_$hash, roomsTotal.hashCode);
+    _$hash = $jc(_$hash, roomsPositive.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -158,7 +168,9 @@ class _$CompareRowCellsInner extends CompareRowCellsInner {
           ..add('confidence', confidence)
           ..add('unitLabel', unitLabel)
           ..add('unitsTotal', unitsTotal)
-          ..add('unitsPositive', unitsPositive))
+          ..add('unitsPositive', unitsPositive)
+          ..add('roomsTotal', roomsTotal)
+          ..add('roomsPositive', roomsPositive))
         .toString();
   }
 }
@@ -202,6 +214,15 @@ class CompareRowCellsInnerBuilder
   set unitsPositive(int? unitsPositive) =>
       _$this._unitsPositive = unitsPositive;
 
+  int? _roomsTotal;
+  int? get roomsTotal => _$this._roomsTotal;
+  set roomsTotal(int? roomsTotal) => _$this._roomsTotal = roomsTotal;
+
+  String? _roomsPositive;
+  String? get roomsPositive => _$this._roomsPositive;
+  set roomsPositive(String? roomsPositive) =>
+      _$this._roomsPositive = roomsPositive;
+
   CompareRowCellsInnerBuilder() {
     CompareRowCellsInner._defaults(this);
   }
@@ -217,6 +238,8 @@ class CompareRowCellsInnerBuilder
       _unitLabel = $v.unitLabel;
       _unitsTotal = $v.unitsTotal;
       _unitsPositive = $v.unitsPositive;
+      _roomsTotal = $v.roomsTotal;
+      _roomsPositive = $v.roomsPositive;
       _$v = null;
     }
     return this;
@@ -251,6 +274,8 @@ class CompareRowCellsInnerBuilder
             unitLabel: unitLabel,
             unitsTotal: unitsTotal,
             unitsPositive: unitsPositive,
+            roomsTotal: roomsTotal,
+            roomsPositive: roomsPositive,
           );
     } catch (_) {
       late String _$failedField;

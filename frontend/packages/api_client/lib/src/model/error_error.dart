@@ -13,13 +13,13 @@ part 'error_error.g.dart';
 /// ErrorError
 ///
 /// Properties:
-/// * [code] - not_found | invalid_input | version_conflict | unavailable | internal
+/// * [code] - not_found | invalid_input | forbidden | version_conflict | unavailable | internal
 /// * [message] - Понятный человеку текст без технических деталей
 /// * [requestId] 
 /// * [details] 
 @BuiltValue()
 abstract class ErrorError implements Built<ErrorError, ErrorErrorBuilder> {
-  /// not_found | invalid_input | version_conflict | unavailable | internal
+  /// not_found | invalid_input | forbidden | version_conflict | unavailable | internal
   @BuiltValueField(wireName: r'code')
   String get code;
 

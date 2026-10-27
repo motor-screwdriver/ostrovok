@@ -74,13 +74,16 @@ Class | Method | HTTP request | Description
 [*HotelierApi*](doc/HotelierApi.md) | [**answerQuestion**](doc/HotelierApi.md#answerquestion) | **POST** /api/v1/hotelier/questions/{question_id}/answer | 
 [*HotelierApi*](doc/HotelierApi.md) | [**getPassport**](doc/HotelierApi.md#getpassport) | **GET** /api/v1/hotelier/{hotel_id}/passport | Паспорт отельера — готовность данных и упущенные запросы гостей
 [*HotelierApi*](doc/HotelierApi.md) | [**getQuestion**](doc/HotelierApi.md#getquestion) | **GET** /api/v1/hotelier/questions/{question_id} | 
+[*HotelierApi*](doc/HotelierApi.md) | [**getRooms**](doc/HotelierApi.md#getrooms) | **GET** /api/v1/hotelier/{hotel_id}/rooms | Стороны здания и номера на них (форма «номера по сторонам»)
 [*HotelierApi*](doc/HotelierApi.md) | [**listFacts**](doc/HotelierApi.md#listfacts) | **GET** /api/v1/hotelier/{hotel_id}/facts | Что система знает об отеле
 [*HotelierApi*](doc/HotelierApi.md) | [**listHotelierHotels**](doc/HotelierApi.md#listhotelierhotels) | **GET** /api/v1/hotelier/hotels | Отели для выбора в демо-кабинете (с числом открытых вопросов)
 [*HotelierApi*](doc/HotelierApi.md) | [**listQuestions**](doc/HotelierApi.md#listquestions) | **GET** /api/v1/hotelier/{hotel_id}/questions | 
 [*HotelierApi*](doc/HotelierApi.md) | [**reviewFact**](doc/HotelierApi.md#reviewfact) | **POST** /api/v1/hotelier/{hotel_id}/facts/{feature_code} | Отельер подтверждает или исправляет значение (становится наблюдением hotelier)
+[*HotelierApi*](doc/HotelierApi.md) | [**submitRooms**](doc/HotelierApi.md#submitrooms) | **POST** /api/v1/hotelier/{hotel_id}/rooms | Отельер указывает номера всех сторон разом («501–510, 601–612»). Воркер (задача rooms_form) создаёт юниты-номера: каждый наследует значения своего фасада (вид — только с этажа, с которого он виден). Пустая сторона пропускается.
 [*HotelsApi*](doc/HotelsApi.md) | [**askHotel**](doc/HotelsApi.md#askhotel) | **POST** /api/v1/hotels/{hotel_id}/ask | Агент по отелю: ответ на вопрос гостя по фактам карточки (LLM, фолбэк на данные)
 [*HotelsApi*](doc/HotelsApi.md) | [**compareHotels**](doc/HotelsApi.md#comparehotels) | **GET** /api/v1/compare | 
 [*HotelsApi*](doc/HotelsApi.md) | [**getHotel**](doc/HotelsApi.md#gethotel) | **GET** /api/v1/hotels/{hotel_id} | 
+[*HotelsApi*](doc/HotelsApi.md) | [**getRoomRequest**](doc/HotelsApi.md#getroomrequest) | **GET** /api/v1/hotels/{hotel_id}/room-request | Какой номер просить: сторона здания и этаж под пожелания + готовая просьба на ресепшен (EN/ES/RU)
 [*HotelsApi*](doc/HotelsApi.md) | [**listHotels**](doc/HotelsApi.md#listhotels) | **GET** /api/v1/hotels | 
 [*HotelsApi*](doc/HotelsApi.md) | [**listObservations**](doc/HotelsApi.md#listobservations) | **GET** /api/v1/hotels/{hotel_id}/observations | 
 [*SearchApi*](doc/SearchApi.md) | [**listLocations**](doc/SearchApi.md#listlocations) | **GET** /api/v1/locations | Районы и кварталы региона (enum для Query Understanding)
@@ -144,10 +147,17 @@ Class | Method | HTTP request | Description
  - [PendingFeature](doc/PendingFeature.md)
  - [Reel](doc/Reel.md)
  - [ReelsResponse](doc/ReelsResponse.md)
+ - [RoomRequest](doc/RoomRequest.md)
+ - [RoomRequestWishesInner](doc/RoomRequestWishesInner.md)
+ - [RoomSides](doc/RoomSides.md)
+ - [RoomSidesSidesInner](doc/RoomSidesSidesInner.md)
+ - [RoomsForm](doc/RoomsForm.md)
+ - [RoomsFormSidesInner](doc/RoomsFormSidesInner.md)
  - [ScenarioPart](doc/ScenarioPart.md)
  - [SearchRequest](doc/SearchRequest.md)
  - [SearchResponse](doc/SearchResponse.md)
  - [SearchResult](doc/SearchResult.md)
+ - [SearchResultRooms](doc/SearchResultRooms.md)
  - [SystemStatus](doc/SystemStatus.md)
  - [SystemStatusComponentsInner](doc/SystemStatusComponentsInner.md)
  - [Unit](doc/Unit.md)

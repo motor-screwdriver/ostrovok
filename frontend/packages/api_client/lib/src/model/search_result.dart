@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:odin_api/src/model/search_result_rooms.dart';
 import 'package:odin_api/src/model/hotel_summary.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:odin_api/src/model/explanation.dart';
@@ -24,6 +25,7 @@ part 'search_result.g.dart';
 /// * [matches] 
 /// * [attention] - Известный дискомфорт (стройка, шум квартала) — честно предупреждаем в карточке
 /// * [explanation] 
+/// * [rooms] 
 @BuiltValue()
 abstract class SearchResult implements Built<SearchResult, SearchResultBuilder> {
   @BuiltValueField(wireName: r'hotel')
@@ -50,6 +52,9 @@ abstract class SearchResult implements Built<SearchResult, SearchResultBuilder> 
 
   @BuiltValueField(wireName: r'explanation')
   Explanation get explanation;
+
+  @BuiltValueField(wireName: r'rooms')
+  SearchResultRooms? get rooms;
 
   SearchResult._();
 
@@ -122,6 +127,13 @@ class _$SearchResultSerializer implements PrimitiveSerializer<SearchResult> {
       object.explanation,
       specifiedType: const FullType(Explanation),
     );
+    if (object.rooms != null) {
+      yield r'rooms';
+      yield serializers.serialize(
+        object.rooms,
+        specifiedType: const FullType(SearchResultRooms),
+      );
+    }
   }
 
   @override
@@ -200,6 +212,13 @@ class _$SearchResultSerializer implements PrimitiveSerializer<SearchResult> {
             specifiedType: const FullType(Explanation),
           ) as Explanation;
           result.explanation.replace(valueDes);
+          break;
+        case r'rooms':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SearchResultRooms),
+          ) as SearchResultRooms;
+          result.rooms.replace(valueDes);
           break;
         default:
           unhandled.add(key);

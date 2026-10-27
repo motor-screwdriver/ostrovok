@@ -222,6 +222,8 @@ class _$HotelierQuestion extends HotelierQuestion {
   @override
   final HotelierQuestionReasonEnum reason;
   @override
+  final int? demand;
+  @override
   final String question;
   @override
   final BuiltMap<String, JsonObject?>? context;
@@ -250,6 +252,7 @@ class _$HotelierQuestion extends HotelierQuestion {
       this.unitId,
       this.unitLabel,
       required this.reason,
+      this.demand,
       required this.question,
       this.context,
       required this.status,
@@ -278,6 +281,7 @@ class _$HotelierQuestion extends HotelierQuestion {
         unitId == other.unitId &&
         unitLabel == other.unitLabel &&
         reason == other.reason &&
+        demand == other.demand &&
         question == other.question &&
         context == other.context &&
         status == other.status &&
@@ -298,6 +302,7 @@ class _$HotelierQuestion extends HotelierQuestion {
     _$hash = $jc(_$hash, unitId.hashCode);
     _$hash = $jc(_$hash, unitLabel.hashCode);
     _$hash = $jc(_$hash, reason.hashCode);
+    _$hash = $jc(_$hash, demand.hashCode);
     _$hash = $jc(_$hash, question.hashCode);
     _$hash = $jc(_$hash, context.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
@@ -320,6 +325,7 @@ class _$HotelierQuestion extends HotelierQuestion {
           ..add('unitId', unitId)
           ..add('unitLabel', unitLabel)
           ..add('reason', reason)
+          ..add('demand', demand)
           ..add('question', question)
           ..add('context', context)
           ..add('status', status)
@@ -363,6 +369,10 @@ class HotelierQuestionBuilder
   HotelierQuestionReasonEnum? _reason;
   HotelierQuestionReasonEnum? get reason => _$this._reason;
   set reason(HotelierQuestionReasonEnum? reason) => _$this._reason = reason;
+
+  int? _demand;
+  int? get demand => _$this._demand;
+  set demand(int? demand) => _$this._demand = demand;
 
   String? _question;
   String? get question => _$this._question;
@@ -415,6 +425,7 @@ class HotelierQuestionBuilder
       _unitId = $v.unitId;
       _unitLabel = $v.unitLabel;
       _reason = $v.reason;
+      _demand = $v.demand;
       _question = $v.question;
       _context = $v.context?.toBuilder();
       _status = $v.status;
@@ -457,6 +468,7 @@ class HotelierQuestionBuilder
             unitLabel: unitLabel,
             reason: BuiltValueNullFieldError.checkNotNull(
                 reason, r'HotelierQuestion', 'reason'),
+            demand: demand,
             question: BuiltValueNullFieldError.checkNotNull(
                 question, r'HotelierQuestion', 'question'),
             context: _context?.build(),

@@ -50,5 +50,17 @@ void main() {
       // TODO
     });
 
+    // Булев признак у номеров отеля: сколько номеров известно
+    // int roomsTotal
+    test('to test the property `roomsTotal`', () async {
+      // TODO
+    });
+
+    // Номера со значением true диапазонами («501–510»)
+    // String roomsPositive
+    test('to test the property `roomsPositive`', () async {
+      // TODO
+    });
+
   });
 }

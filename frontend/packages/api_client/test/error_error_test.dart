@@ -7,7 +7,7 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(ErrorError, () {
-    // not_found | invalid_input | version_conflict | unavailable | internal
+    // not_found | invalid_input | forbidden | version_conflict | unavailable | internal
     // String code
     test('to test the property `code`', () async {
       // TODO
