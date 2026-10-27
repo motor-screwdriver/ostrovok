@@ -16,7 +16,8 @@ services:
       DOMAIN: ${DOMAIN:-hotelness.ru}
       ACME_EMAIL: ${ACME_EMAIL:-admin@hotelness.ru}
     volumes:
-      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # каталог, а не файл: git reset подменяет файл новым inode, и смонтированный файл остался бы старым
+      - ./infra/caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
