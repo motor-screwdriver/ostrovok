@@ -86,6 +86,17 @@ class HotelierAnswer(BaseModel):
         return v
 
 
+class RoomsSide(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    facade_side: Literal["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    rooms: StrictStr = Field(default="", max_length=500)
+
+
+class RoomsForm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sides: list[RoomsSide] = Field(min_length=1, max_length=8)
+
+
 class FactReview(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["confirm", "correct"]

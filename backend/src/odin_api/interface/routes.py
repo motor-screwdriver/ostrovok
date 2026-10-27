@@ -9,7 +9,14 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from odin_api.application.errors import NotFound
 from odin_api.interface.container import Container
-from odin_api.interface.schemas import FactReview, HotelAskRequest, HotelierAnswer, NewFeatureRequest, SearchRequest
+from odin_api.interface.schemas import (
+    FactReview,
+    HotelAskRequest,
+    HotelierAnswer,
+    NewFeatureRequest,
+    RoomsForm,
+    SearchRequest,
+)
 
 
 def container(request: Request) -> Container:
@@ -171,6 +178,20 @@ async def facts(hotel_id: UUID, c: C, token: Token = None) -> list[dict[str, Any
 @router.get("/api/v1/hotelier/{hotel_id}/passport", tags=["hotelier"], operation_id="getPassport")
 async def passport(hotel_id: UUID, c: C, token: Token = None) -> dict[str, Any]:
     return await c.hotelier.passport(str(hotel_id), token)
+
+
+@router.get("/api/v1/hotelier/{hotel_id}/rooms", tags=["hotelier"], operation_id="getRooms")
+async def rooms(hotel_id: UUID, c: C, token: Token = None) -> dict[str, Any]:
+    if c.rooms is None:
+        raise NotFound("Форма номеров недоступна")
+    return await c.rooms.get(str(hotel_id), token)
+
+
+@router.post("/api/v1/hotelier/{hotel_id}/rooms", tags=["hotelier"], operation_id="submitRooms", status_code=202)
+async def submit_rooms(hotel_id: UUID, body: RoomsForm, c: C, token: Token = None) -> dict[str, Any]:
+    if c.rooms is None:
+        raise NotFound("Форма номеров недоступна")
+    return await c.rooms.submit(str(hotel_id), [s.model_dump() for s in body.sides], token)
 
 
 @router.post(

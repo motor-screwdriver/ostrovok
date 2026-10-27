@@ -18,6 +18,7 @@ from odin_api.application.explanation import Explainer, FactExplainer
 from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
 from odin_api.application.hotelier_access import HotelierAccess
+from odin_api.application.hotelier_rooms import HotelierRooms
 from odin_api.application.hotels import HotelService
 from odin_api.application.hybrid_query import HybridQueryUnderstanding
 from odin_api.application.media import MediaService
@@ -32,6 +33,7 @@ from odin_api.infrastructure.health import Probes
 from odin_api.infrastructure.hotel_repo import HotelRepo
 from odin_api.infrastructure.hotelier_repo import HotelierRepo
 from odin_api.infrastructure.mcp import HttpMcpProbe
+from odin_api.infrastructure.rooms_repo import RoomsRepo
 from odin_api.infrastructure.search_repo import SearchRepo
 from odin_api.infrastructure.site_photos import SitePhotoProxy
 from odin_api.interface.app import build_app
@@ -57,12 +59,8 @@ def _cassette_records(root: Path) -> int:
         return 0
 
 
-def build_container(settings: CommonSettings | None = None, *, llm: object | None = None) -> Container:
-    s = settings or CommonSettings()
-    engine = make_engine(s.database_url)
-    cache = RedisCache(s.redis_url)
-    clock = SystemClock(s.clock_offset)
-    built = llm or build_llm(
+def _llm(s: CommonSettings) -> object:
+    return build_llm(
         s.llm_mode,
         s.llm_api_key,
         s.cassette_dir,
@@ -70,6 +68,14 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         provider=s.llm_provider,
         options=s.llm_options,
     )
+
+
+def build_container(settings: CommonSettings | None = None, *, llm: object | None = None) -> Container:
+    s = settings or CommonSettings()
+    engine = make_engine(s.database_url)
+    cache = RedisCache(s.redis_url)
+    clock = SystemClock(s.clock_offset)
+    built = llm or _llm(s)
     effective_mode = s.effective_llm_mode
     hotel_repo = HotelRepo(engine)
     catalog_repo = CatalogRepo(engine, clock)
@@ -96,6 +102,7 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         on_close=[close],
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
         media=MediaService(photos),
+        rooms=HotelierRooms(RoomsRepo(engine), hotelier_access()),
     )
 
 

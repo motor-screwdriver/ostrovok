@@ -92,6 +92,14 @@
               "units_positive": {
                 "type": "integer",
                 "description": "Из них со значением true («2 из 4 сторон»)"
+              },
+              "rooms_total": {
+                "type": "integer",
+                "description": "Булев признак у номеров отеля: сколько номеров известно"
+              },
+              "rooms_positive": {
+                "type": "string",
+                "description": "Номера со значением true диапазонами («501–510»)"
               }
             }
           }

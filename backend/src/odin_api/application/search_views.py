@@ -37,6 +37,7 @@ def result_views(
             ],
             "explanation": explanation,
             "attention": attention.get(result.hotel_id, []),
+            **({"rooms": result.rooms} if result.rooms else {}),
         }
         for result, explanation in zip(ranked, explanations, strict=True)
         if result.hotel_id in summaries

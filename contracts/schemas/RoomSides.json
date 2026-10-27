@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RoomSides.json",
+  "type": "object",
+  "required": [
+    "hotel_id",
+    "sides"
+  ],
+  "properties": {
+    "hotel_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sides": {
+      "type": "array",
+      "description": "Фасады здания по азимуту",
+      "items": {
+        "type": "object",
+        "required": [
+          "unit_id",
+          "facade_side",
+          "label",
+          "rooms_count"
+        ],
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facade_side": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "«западный фасад»"
+          },
+          "azimuth_deg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rooms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Последний ответ отельера (rooms_facing): «501–510»"
+          },
+          "rooms_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Сколько номеров этой стороны уже создано"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {}
+}

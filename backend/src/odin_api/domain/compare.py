@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from odin_api.domain.models import Scalar
+from odin_api.domain.rooms import compress, room_number
 
 # «известное» важнее устаревшего, конфликт и неизвестное — в конце
 _STATUS_RANK = {"known": 3, "stale": 2, "conflict": 1, "unknown": 0}
@@ -56,7 +57,7 @@ def _units(cells: list[CellIn]) -> dict[str, int]:
     return {"units_total": len(cells), "units_positive": sum(1 for c in cells if c.value is True)}
 
 
-def _cell(c: CellIn | None, hotel_id: str, units: dict[str, int] | None = None) -> dict[str, Any]:
+def _cell(c: CellIn | None, hotel_id: str, units: dict[str, Any] | None = None) -> dict[str, Any]:
     if c is None:
         return {
             "hotel_id": hotel_id,
@@ -77,6 +78,22 @@ def _cell(c: CellIn | None, hotel_id: str, units: dict[str, int] | None = None) 
     }
 
 
+def _rooms(cells: list[CellIn]) -> dict[str, Any]:
+    """Булев признак у номеров: «номера 501–510 из 20» — сравнение по номерам, а не только по сторонам здания."""
+    if not cells or not all(isinstance(c.value, bool) or c.value is None for c in cells):
+        return {}
+    positive = [n for c in cells if c.value is True and (n := room_number(c.unit_label))]
+    return {"rooms_total": len(cells), "rooms_positive": compress(positive)}
+
+
+def _hotel_cell(cs: list[CellIn], hotel_id: str) -> dict[str, Any]:
+    """Ячейка отеля: лучший юнит среди отеля и фасадов (номера — только если других нет) + сводка по номерам."""
+    rooms = [c for c in cs if room_number(c.unit_label)]
+    others = [c for c in cs if not room_number(c.unit_label)]
+    best = _best(others or rooms) if cs else None
+    return _cell(best, hotel_id, {**_units(others), **_rooms(rooms)})
+
+
 def _differs(cells: list[dict[str, Any]]) -> bool:
     values = {json.dumps(c["value"], sort_keys=True) for c in cells}
     statuses = {c["status"] for c in cells}
@@ -91,7 +108,7 @@ def compare_rows(hotel_ids: list[str], cells: list[CellIn]) -> list[dict[str, An
     rows = []
     for code, group in by_feature.items():
         per_hotel = {h: [c for c in group if c.hotel_id == h] for h in hotel_ids}
-        row_cells = [_cell(_best(cs) if cs else None, h, _units(cs)) for h, cs in per_hotel.items()]
+        row_cells = [_hotel_cell(cs, h) for h, cs in per_hotel.items()]
         rows.append(
             {
                 "feature_code": code,
