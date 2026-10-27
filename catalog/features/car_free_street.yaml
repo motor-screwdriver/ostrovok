@@ -14,7 +14,7 @@ value_schema:
     properties:
       street: {type: [string, "null"]}
       kind: {type: [string, "null"], description: 'no_motor — без машин, pedestrian_priority — приоритет пешехода'}
-      distance_m: {type: [number, "null"]}
+      to_street_m: {type: [number, "null"], description: расстояние до оси такой улицы, м}
 tool_hints:
 - tool: geo.nearest
   args:
@@ -23,7 +23,7 @@ tool_hints:
       layer: city:car_free_street
     radius_m: 30
   value_path: result.found
-  details_paths: {street: result.name, kind: result.tags.kind, distance_m: result.distance_m}
+  details_paths: {street: result.name, kind: result.tags.kind, to_street_m: result.distance_m}
 ask_hotelier: null
 composite_of: []
 query:
