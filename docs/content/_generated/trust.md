@@ -10,6 +10,10 @@
 | `xvpca` | 0.95 |
 | `tourism_registry` | 0.95 |
 | `eea_bathing` | 0.9 |
+| `generalitat_beaches` | 0.9 |
+| `ookla` | 0.7 |
+| `port_barcelona` | 0.9 |
+| `open_meteo_cams` | 0.75 |
 | `open_data_bcn` | 0.9 |
 | `bicing_gbfs` | 0.9 |
 | `dsm_view` | 0.85 |
@@ -27,6 +31,7 @@
 | `openaq` | 0.8 |
 | `wikidata` | 0.8 |
 | `osm` | 0.75 |
+| `osm_noise_proxy` | 0.5 |
 | `overture` | 0.65 |
 | `hotel_website` | 0.6 |
 | `hotel_website_quote` | 0.85 |
