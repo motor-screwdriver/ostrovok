@@ -17,6 +17,10 @@ class CloudRuOptions(OpenRouterOptions):
     requests_per_minute: int = 60
     requests_per_day: int = 3000
 
+    def cost_rub(self, input_tokens: int, output_tokens: int) -> float:
+        # Прайс gpt-oss-120b в Cloud.ru, ₽ за 1M токенов (с НДС), проверен 27.10.2026; счёт идёт по usage ответа.
+        return (input_tokens * 15.86 + output_tokens * 61) / 1_000_000
+
 
 class CloudRuLLM(ChatCompletionsLLM):
     provider = "cloudru"

@@ -25,6 +25,11 @@ class OpenRouterOptions:
     timeout_s: float = 45
     max_attempts: int = 2
     max_retry_wait_s: float = 2
+    # Баланс провайдера в ₽ на старте журнала расхода (LLM_BUDGET_RUB); 0 — не задан, Grafana покажет только расход.
+    budget_rub: float = 0
+
+    def cost_rub(self, input_tokens: int, output_tokens: int) -> float:
+        return 0.0  # бесплатные планы; платный провайдер переопределяет по своему прайсу
 
     def __post_init__(self) -> None:
         if not all(math.isfinite(v) for v in (self.timeout_s, self.cache_ttl_s, self.max_retry_wait_s)):
@@ -33,8 +38,8 @@ class OpenRouterOptions:
             raise ValueError("лимиты и размер кэша должны быть неотрицательны")
         if self.timeout_s <= 0 or not 1 <= self.max_attempts <= 3:
             raise ValueError("timeout > 0, число попыток от 1 до 3")
-        if min(self.cache_ttl_s, self.max_retry_wait_s) < 0:
-            raise ValueError("TTL и ожидание должны быть неотрицательны")
+        if min(self.cache_ttl_s, self.max_retry_wait_s, self.budget_rub) < 0:
+            raise ValueError("TTL, ожидание и бюджет должны быть неотрицательны")
 
 
 def request_key(req: LLMRequest, model: str) -> str:

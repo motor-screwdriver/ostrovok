@@ -103,6 +103,8 @@ class ChatCompletionsLLM:
                 LLM_CALLS.labels(req.purpose, self.provider, "unavailable").inc()
                 raise
             self.runtime.save(key, result)
+            if self.shared:
+                await self.shared.spend(result)
             LLM_CALLS.labels(req.purpose, self.provider, "ok").inc()
             LLM_TOKENS.labels(req.purpose, "input").inc(result.input_tokens)
             LLM_TOKENS.labels(req.purpose, "output").inc(result.output_tokens)

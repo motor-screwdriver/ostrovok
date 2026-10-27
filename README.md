@@ -21,7 +21,7 @@ web и документации, граф маршрутов и дамп БД л
 | Приложение | http://localhost:8080 |
 | Документация | http://localhost:8081 |
 | Swagger API | http://localhost:8000/docs |
-| Grafana (4 дашборда) | http://localhost:3000 |
+| Grafana (5 дашбордов, в т.ч. «LLM: бюджет и лимиты») | http://localhost:3000 |
 
 Остальные порты: MCP-инструменты 8100, GraphHopper 8989, тайлы 8082, подложка карты 8083, Prometheus 9090,
 Postgres 55433, OTP 8090 (`make demo-full`), API e2e 18000. Полная таблица — [infra/PORTS.md](infra/PORTS.md).
