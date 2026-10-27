@@ -19,6 +19,7 @@ from odin_data.interface import (
     stage_media,
     stage_media_extra,
     stage_noise,
+    stage_noise_check,
     stage_overture,
     stage_quality,
 )
@@ -50,6 +51,7 @@ STAGES: dict[str, Callable[[Settings], None]] = {
     "media": stage_media.media,
     "media_extra": stage_media_extra.media_extra,
     "media_nearby": stage_media.media_nearby,
+    "noise_check": stage_noise_check.noise_check,
     "overture": stage_overture.places,
 }
 # load: БД с нуля до юнитов и слоёв; all: плюс растры, фото, разметка и тайлы. После all — засев агентов

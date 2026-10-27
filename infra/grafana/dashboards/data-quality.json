@@ -279,6 +279,355 @@
    },
    "options": {},
    "description": "independent — независимая разметка; same_source — метки из тех же источников, что использует система (самопроверка, завышает точность); estimate — экспертная оценка; synthetic — синтетические метки."
+  },
+  {
+   "id": 100,
+   "type": "row",
+   "title": "Карта шума против датчиков (доказательство точности)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 101,
+   "type": "stat",
+   "title": "MAE карты, Lden (дБ)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "odin_noise_check_mae_db{period=\"lden\"}",
+     "legendFormat": "{{year}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "textMode": "value_and_name",
+    "colorMode": "none"
+   }
+  },
+  {
+   "id": 102,
+   "type": "stat",
+   "title": "Смещение карты, Lden (карта − датчик, дБ)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 29,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "odin_noise_check_bias_db{period=\"lden\"}",
+     "legendFormat": "{{year}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "textMode": "value_and_name",
+    "colorMode": "none"
+   }
+  },
+  {
+   "id": 103,
+   "type": "stat",
+   "title": "Корреляция Пирсона, Lden",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 29,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "odin_noise_check_pearson{period=\"lden\"}",
+     "legendFormat": "{{year}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 2
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "textMode": "value_and_name",
+    "colorMode": "none"
+   }
+  },
+  {
+   "id": 104,
+   "type": "stat",
+   "title": "Карта «тихо ночью», а датчик — шумно",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 29,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "odin_noise_check_false_quiet{period=\"ln\"}",
+     "legendFormat": "{{year}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "textMode": "value_and_name",
+    "colorMode": "none"
+   }
+  },
+  {
+   "id": 105,
+   "type": "xychart",
+   "title": "Ночь (Ln): датчик против карты, станции 2023",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "postgres"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 33,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT name AS \"адрес\", props->>'kind' AS \"тип датчика\", (props->>'year')::int AS \"год\",\n  (props->>'ln')::float AS \"датчик, дБ\", (props->>'map_ln')::float AS \"карта, дБ\",\n  round(((props->>'map_ln')::float - (props->>'ln')::float)::numeric, 1) AS \"карта − датчик\"\nFROM city_points WHERE dataset = 'noise_sensor' AND props ? 'map_ln' AND props->>'year' = '2023'"
+    }
+   ],
+   "options": {
+    "seriesMapping": "manual",
+    "series": [
+     {
+      "x": "карта, дБ",
+      "y": "датчик, дБ"
+     }
+    ],
+    "tooltip": {
+     "mode": "single"
+    },
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "show": "points",
+      "pointSize": {
+       "fixed": 7
+      }
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 106,
+   "type": "table",
+   "title": "Где карта ошибается сильнее всего (ночь, Ln)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "postgres"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 33,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT name AS \"адрес\", props->>'kind' AS \"тип датчика\", (props->>'year')::int AS \"год\",\n  (props->>'ln')::float AS \"датчик, дБ\", (props->>'map_ln')::float AS \"карта, дБ\",\n  round(((props->>'map_ln')::float - (props->>'ln')::float)::numeric, 1) AS \"карта − датчик\"\nFROM city_points WHERE dataset = 'noise_sensor' AND props ? 'map_ln' ORDER BY abs((props->>'map_ln')::float - (props->>'ln')::float) DESC LIMIT 30"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true
+   }
+  },
+  {
+   "id": 107,
+   "type": "table",
+   "title": "Согласие карты и датчиков по годам и периодам",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 43,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "odin_noise_check_n",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "B",
+     "expr": "odin_noise_check_bias_db",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "C",
+     "expr": "odin_noise_check_mae_db",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "D",
+     "expr": "odin_noise_check_baseline_mae_db",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "E",
+     "expr": "odin_noise_check_pearson",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "F",
+     "expr": "odin_noise_check_spearman",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "G",
+     "expr": "odin_noise_check_map_quiet",
+     "format": "table",
+     "instant": true
+    },
+    {
+     "refId": "H",
+     "expr": "odin_noise_check_false_quiet",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge"
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true
+      },
+      "renameByName": {
+       "Value #A": "станций",
+       "Value #B": "смещение, дБ",
+       "Value #C": "MAE, дБ",
+       "Value #D": "MAE константы, дБ",
+       "Value #E": "r Пирсона",
+       "Value #F": "ρ Спирмена",
+       "Value #G": "карта «тихо»",
+       "Value #H": "из них шумно",
+       "year": "год",
+       "period": "период"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 2
+    },
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true
+   }
   }
  ],
  "templating": {
