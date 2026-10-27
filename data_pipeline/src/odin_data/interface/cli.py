@@ -22,6 +22,7 @@ from odin_data.interface import (
     stage_noise_check,
     stage_overture,
     stage_quality,
+    stage_review_noise,
 )
 
 log = structlog.get_logger()
@@ -52,6 +53,7 @@ STAGES: dict[str, Callable[[Settings], None]] = {
     "media_extra": stage_media_extra.media_extra,
     "media_nearby": stage_media.media_nearby,
     "noise_check": stage_noise_check.noise_check,
+    "review_noise": stage_review_noise.review_noise,
     "overture": stage_overture.places,
 }
 # load: БД с нуля до юнитов и слоёв; all: плюс растры, фото, разметка и тайлы. После all — засев агентов

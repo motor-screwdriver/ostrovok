@@ -38,22 +38,29 @@ def wikidata_ids(conn: psycopg.Connection[Any]) -> list[str]:
     return [r[0] for r in rows if r[0]]
 
 
-def card_rows(conn: psycopg.Connection[Any], cache: Any) -> list[tuple[Any, ...]]:
+def cards(conn: psycopg.Connection[Any], cache: Any) -> list[tuple[Any, ostrovok.Facts]]:
+    """(hotel_id, карточка Островка) отелей выдачи; карточки кэшируются в cache/ostrovok."""
     hotels = conn.execute(
         "SELECT h.id, h.name, h.address FROM hotels h WHERE NOT EXISTS (SELECT 1 FROM hotel_source_links l "
         "WHERE l.hotel_id = h.id AND l.raw ? 'exclude') ORDER BY h.id"
     ).fetchall()
 
-    def one(h: tuple[Any, ...]) -> list[tuple[Any, ...]]:
+    def one(h: tuple[Any, ...]) -> ostrovok.Facts | None:
         try:
-            f = ostrovok.facts(h[1], h[2], cache / "ostrovok")
+            return ostrovok.facts(h[1], h[2], cache / "ostrovok")
         except SourceUnavailable:
-            return []
-        rows = ostrovok_labels.labels(f.stars, f.amenities, f.rooms) if f else []
-        return [(h[0], unit, code, value, ostrovok_labels.SOURCE, False) for unit, code, value in rows]
+            return None
 
     with ThreadPoolExecutor(2) as pool:  # больше — Островок отвечает 429
-        return [r for rows in pool.map(one, hotels) for r in rows]
+        return [(h[0], f) for h, f in zip(hotels, pool.map(one, hotels), strict=True) if f]
+
+
+def card_rows(conn: psycopg.Connection[Any], cache: Any) -> list[tuple[Any, ...]]:
+    return [
+        (hid, unit, code, value, ostrovok_labels.SOURCE, False)
+        for hid, f in cards(conn, cache)
+        for unit, code, value in ostrovok_labels.labels(f.stars, f.amenities, f.rooms)
+    ]
 
 
 def load(conn: psycopg.Connection[Any], cache: Any) -> list[tuple[Any, ...]]:

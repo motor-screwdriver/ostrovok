@@ -6,6 +6,7 @@
 а однословное или частичное совпадение имени подтверждается адресом — номер дома и слово улицы.
 """
 
+import json
 import re
 import time
 from dataclasses import dataclass
@@ -102,11 +103,21 @@ class Facts:
     stars: float | None
     amenities: frozenset[str]  # названия удобств в нижнем регистре: «завтрак», «открытый бассейн», ...
     rooms: tuple[str, ...]  # «номер standard с видом на море» + коды удобств номера («sea-view», «balcony»)
+    reviews: tuple[str, ...] = ()  # избранные отзывы гостей: «минусы» + свободный текст (до 20 на отель)
 
 
 STARS = re.compile(r'"starRating":\s*\{\s*"@type":\s*"Rating",\s*"ratingValue":\s*"([\d.]+)"')
 AMENITY = re.compile(r'"amenityId":\d+,"name":"([^"]+)"')
 ROOM = re.compile(r'"mainName":"([^"]*)"\},"roomAmenityData":\[([^\]]*)\]')
+REVIEWS = '"featuredReviews":'
+
+
+def _reviews(html: str) -> tuple[str, ...]:
+    at = html.find(REVIEWS)
+    if at < 0:
+        return ()
+    items, _ = json.JSONDecoder().raw_decode(html, at + len(REVIEWS))
+    return tuple(f"{r.get('reviewMinus') or ''}\n{r.get('text') or ''}" for r in items)
 
 
 def parse_facts(html: str) -> Facts:
@@ -114,7 +125,8 @@ def parse_facts(html: str) -> Facts:
     groups = html.find('"amenityGroups"')
     amenities = AMENITY.findall(html[groups : html.find("]}]", groups)]) if groups >= 0 else []
     rooms = tuple((name + " " + codes.replace('"', "")).lower() for name, codes in ROOM.findall(html))
-    return Facts(float(stars.group(1)) if stars else None, frozenset(a.lower() for a in amenities), rooms)
+    stars_value = float(stars.group(1)) if stars else None
+    return Facts(stars_value, frozenset(a.lower() for a in amenities), rooms, _reviews(html))
 
 
 def page(hotel: dict[str, Any], cache: Path) -> str:

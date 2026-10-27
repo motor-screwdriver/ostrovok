@@ -4,7 +4,7 @@
 Этапы идемпотентны (повторный запуск не дублирует строки). Кэш скачанного — `.cache/` (в git не попадает).
 
 Этапы: `download`, `clip`, `osm`, `trees`, `districts`, `hotels`, `flags`, `registry`, `describe`, `buildings`, `units`,
-`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `noise_check`, `labels`, `eval`, `dump`,
+`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `noise_check`, `review_noise`, `labels`, `eval`, `dump`,
 `tiles`. Группы: `load` (osm → districts →
 hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, media_nearby,
 labels, tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
@@ -50,7 +50,8 @@ PBF>` (клип её теряет — sidecar `data/demo/osm/barcelona.osm.json`
 только по `independent` (`odin_eval_accuracy_ratio{kind="independent"}`, NaN без таких меток); остальное — согласованность.
 `report.md` пишет размер независимой выборки, интервал Уилсона и откуда независимые метки.
 `noise_check` сверяет карту шума с городскими датчиками (`noise_check.md`, `noise_check.prom`, точки `city_points`
-`noise_sensor`); кэш HTML карточек Островка — `.cache/ostrovok`.
+`noise_sensor`); `review_noise` — с жалобами гостей в отзывах Островка (`review_noise.md`, `.prom`, контроль —
+жалобы на соседей); кэш HTML карточек Островка — `.cache/ostrovok`.
 
 ## Что где лежит в БД
 
