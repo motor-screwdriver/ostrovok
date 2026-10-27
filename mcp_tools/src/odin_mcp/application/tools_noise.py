@@ -15,13 +15,21 @@ async def facade_noise(d: Deps, args: dict[str, Any]) -> Envelope:
     u = await d.store.unit(args["unit_id"])
     period, layer = args.get("period", "ln"), args.get("layer", "total")
     hit = await d.store.noise_facade(u.x, u.y, layer, period, FACADE_MAX_M)
+    absent = False
     if hit is None:
-        raise ToolFailure("not_found", f"нет фасадного отрезка карты шума в {FACADE_MAX_M:.0f} м от юнита")
+        # Слой карты покрывает только фасады, на которые шумит источник этого типа (досуга — 15 из 26 тыс.
+        # фасадов города, минимум замера 0,1 дБ). Фасад известен карте, но слоя на нём нет — это
+        # «источник не моделируется», а не отказ источника; отдаём db=null, признак решает через if_none.
+        known = await d.store.noise_facade(u.x, u.y, "total", "ln", FACADE_MAX_M)
+        if known is None:
+            raise ToolFailure("not_found", f"нет фасадного отрезка карты шума в {FACADE_MAX_M:.0f} м от юнита")
+        hit, absent = (None, None, known[2]), True
     db, band, dist = hit
     result = {
         "db": db,
         "band": band,
         "quiet": None if db is None else is_quiet(db, period),
+        "layer_absent": absent,
         "distance_m": round(dist, 1),
     }
     version = await d.store.source_version("bcn_noise_facades")
@@ -30,7 +38,7 @@ async def facade_noise(d: Deps, args: dict[str, Any]) -> Envelope:
         "bcn_noise_map",
         version,
         "official_dataset",
-        {"layer": layer, "period": period, "max_distance_m": FACADE_MAX_M},
+        {"layer": layer, "period": period, "max_distance_m": FACADE_MAX_M, "layer_absent": absent},
     )
 
 

@@ -271,6 +271,7 @@ servers:
             db: {type: [number, "null"]}
             band: {type: [string, "null"]}
             quiet: {type: [boolean, "null"], description: 'db < 55 днём / < 50 ночью'}
+            layer_absent: {type: boolean, description: слой не выделяет фасад — источник этого типа шума не моделируется (фасад известен карте по total)}
             distance_m: {type: number}
       noise_proxy:
         description: Оценка шума по OSM (класс ближайших дорог, ж/д, бары), без официальной карты

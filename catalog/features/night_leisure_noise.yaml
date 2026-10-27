@@ -20,6 +20,9 @@ tool_hints:
 - tool: noise.facade_noise
   args: {unit_id: '{unit_id}', period: ln, layer: leisure}
   value_path: result.db
+  # слой досуга покрывает только фасады, на которые шумят заведения (минимум замера 0,1 дБ):
+  # фасада нет в слое — вклад заведений досуга не моделируется, считаем его нулевым
+  if_none: {value: 0, details: {map_layer_absent: true}}
   details_paths: {band: result.band}
 ask_hotelier: null
 composite_of: []

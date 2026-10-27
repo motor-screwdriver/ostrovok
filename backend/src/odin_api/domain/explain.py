@@ -89,6 +89,8 @@ def _shown(f: Fact) -> str:
     """Значение для текста: «дальше 1,5 км» для if_none-признаков, иначе как есть."""
     if f.details.get("beyond_radius") is True:
         return format_beyond(f.value, f.value_unit)
+    if f.details.get("map_layer_absent") is True:
+        return "заведения досуга не шумят на фасад"
     return format_value(f.value, f.value_unit)
 
 

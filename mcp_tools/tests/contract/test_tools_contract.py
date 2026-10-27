@@ -10,7 +10,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from odin_mcp.interface.contract import load_contract
-from tests.support.world_db import NOWHERE, UNIT_E, UNIT_HOTEL, UNIT_W
+from tests.support.world_db import FAR_UNIT, NOWHERE, UNIT_E, UNIT_HOTEL, UNIT_W
 
 CONTRACT = load_contract()
 ALL_TOOLS = [(s, t) for s, spec in CONTRACT["servers"].items() for t in spec["tools"]]
@@ -110,7 +110,7 @@ async def test_list_tools_matches_contract(server, srv):
         ("view", "visibility", {"unit_id": UNIT_HOTEL, "target": "moon"}, "invalid_input"),
         ("view", "visibility", {"unit_id": UNIT_HOTEL, "target": "landmark", "landmark": "eiffel"}, "invalid_input"),
         ("route", "walk_route", {"unit_id": UNIT_HOTEL}, "invalid_input"),
-        ("noise", "facade_noise", {"unit_id": UNIT_HOTEL, "layer": "traffic", "period": "lden"}, "not_found"),
+        ("noise", "facade_noise", {"unit_id": FAR_UNIT}, "not_found"),
         ("text", "extract", {"unit_id": UNIT_HOTEL, "feature_codes": ["нет_такого"], "text": "x"}, "invalid_input"),
     ],
 )

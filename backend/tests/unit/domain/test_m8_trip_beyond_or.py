@@ -148,6 +148,31 @@ def test_beyond_radius_text_is_farther_than_one_and_half_km():
     assert format_beyond(1500, "m") == "дальше 1,5 км" and "дальше 1,5 км" in template([fact])[0]
 
 
+def test_map_layer_absent_value_is_not_shown_as_zero_db():
+    """«Слой досуга не выделяет фасад» — текстом, а не «0 дБ»: ноль — это отсутствие источника."""
+    fact = Fact(
+        "night_leisure_noise",
+        "Шум ночных заведений",
+        "match",
+        0,
+        "dB",
+        {"map_layer_absent": True},
+        None,
+        ("o1",),
+        ("bcn_noise_map",),
+    )
+
+    text = template([fact])[0]
+    assert "0 дБ" not in text and "заведения досуга не шумят на фасад" in text
+    assert "по официальной карте шума" in text
+    assert (
+        evaluate(
+            cond("night_leisure_noise", "lte", 45), uv("night_leisure_noise", 0, details={"map_layer_absent": True})
+        )
+        == "match"
+    )
+
+
 # ---------- M6: даты поездки ----------
 def test_make_trip_variants():
     assert make_trip(None, None) is None

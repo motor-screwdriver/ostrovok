@@ -169,6 +169,14 @@ async def test_facade_noise_period_layer_and_distance(server):
     assert lden["distance_m"] == pytest.approx(0, abs=0.01)
 
 
+async def test_facade_noise_layer_absent_on_known_facade_is_not_an_error(server):
+    """Слой досуги не выделяет фасад — это «источник не моделируется», а не отказ карты."""
+    r = (await run(server.deps, "noise.facade_noise", unit_id=UNIT_E, layer="leisure"))["result"]
+
+    assert (r["db"], r["band"], r["quiet"], r["layer_absent"]) == (None, None, None, True)
+    assert r["distance_m"] == pytest.approx(0, abs=0.01)
+
+
 async def test_facade_noise_far_from_any_facade_is_not_found(server):
     with pytest.raises(ToolFailure) as err:
         await run(server.deps, "noise.facade_noise", unit_id=FAR_UNIT)

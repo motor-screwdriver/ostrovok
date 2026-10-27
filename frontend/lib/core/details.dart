@@ -17,6 +17,7 @@ List<String> detailParts(Map<String, Object?> d) {
   if (d['knowledge_status'] == 'stale') parts.add('данные устарели');
   if (d['knowledge_status'] == 'test_data') parts.add('тестовый ответ, требуется подтверждение');
   if (d['knowledge_status'] == 'dates_not_collected') parts.add('на эти даты нет данных');
+  if (d['map_layer_absent'] == true) parts.add('заведения досуга не шумят');
   void add(String key, String Function(Object v) f) {
     final v = d[key];
     if (v != null && v != '' && !(v is List && v.isEmpty)) parts.add(f(v));
@@ -35,6 +36,9 @@ List<String> detailParts(Map<String, Object?> d) {
   return parts;
 }
 
+/// «0 дБ» с map_layer_absent — не измерение, а отсутствие источника шума: число прячем.
+bool hidesQuantity(Map<String, Object?> d) => d['map_layer_absent'] == true;
+
 /// Конфликт: «OSM: 3★, Реестр туризма Каталонии: 4★».
 String conflictLine(Conflict c, {String? unit}) => c.values
     .map((v) => '${sourceLabel(v.source_)}: ${formatValue(v.value, unit: unit)}')
@@ -42,10 +46,13 @@ String conflictLine(Conflict c, {String? unit}) => c.values
 
 /// Что показать рядом с названием признака в выдаче: «44 дБ · с 5-го этажа · апр — авг».
 String matchSummary(FeatureMatch m) {
-  final parts = detailParts(plain(m.details));
+  final d = plain(m.details);
+  final parts = detailParts(d);
   final value = m.value?.value;
   if (value is! bool || parts.isEmpty && m.status != FeatureMatchStatusEnum.unknown) {
-    if (value != null) parts.insert(0, formatValue(value, unit: m.unit, code: m.featureCode));
+    if (value != null && !hidesQuantity(d)) {
+      parts.insert(0, formatValue(value, unit: m.unit, code: m.featureCode));
+    }
   }
   if (m.status == FeatureMatchStatusEnum.unknown && parts.isEmpty) parts.add('нет данных');
   final label = m.unitLabel;
