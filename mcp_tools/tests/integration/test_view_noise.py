@@ -156,3 +156,11 @@ async def test_facade_noise_far_from_any_facade_is_not_found(server):
         await run(server.deps, "noise.facade_noise", unit_id=FAR_UNIT)
 
     assert err.value.code == "not_found"
+
+
+async def test_landmark_by_name_is_resolved_in_wikidata(server):
+    env = await run(server.deps, "view.visibility", unit_id=UNIT_HOTEL, target="landmark", landmark="Torre Test")
+
+    r = env["result"]
+    assert r["visible"] and r["facade_side"] == "E" and r["from_floor"] > 0  # нижние этажи закрывает стена
+    assert env["evidence"]["landmark_qid"] == "Q999" and env["evidence"]["landmark_top_m"] == 100.0

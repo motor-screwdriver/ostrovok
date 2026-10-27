@@ -209,7 +209,7 @@ servers:
           properties:
             unit_id: {$ref: unit_id}
             target: {type: string, enum: [sea, landmark, azimuth_sector]}
-            landmark: {type: string, description: 'код ориентира: sagrada_familia | montjuic | tibidabo'}
+            landmark: {type: string, description: 'код (sagrada_familia | montjuic | tibidabo), QID Wikidata («Q336246») или название («Torre Glòries»): координаты P625 и высота P2048 из Wikidata'}
             sector: {type: array, items: {type: number}, minItems: 2, maxItems: 2}
             min_share: {type: number, default: 0.05}
             max_distance_m: {type: number, default: 2500, description: 'только target=sea: дальше этого расстояния вода не считается'}

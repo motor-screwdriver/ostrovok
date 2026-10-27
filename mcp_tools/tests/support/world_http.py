@@ -1,9 +1,12 @@
 """Записанные (упрощённые, но по реальной схеме) ответы внешних источников для MockTransport."""
 
 import json
+from math import cos, radians
 from typing import Any
 
 import httpx
+
+from tests.support.world_db import hotel_latlon
 
 HOME = "<html><head><title>Hotel Test</title><style>.x{}</style><script>var a=1;</script></head><body><h1>Hotel Test</h1><p>Pets are welcome  in our hotel.</p><p>We offer free Wi-Fi.</p></body></html>"
 
@@ -99,7 +102,14 @@ def _eea(_: httpx.Request) -> httpx.Response:
     return _json({"fieldAliases": {"qualityStatus": "2024"}, "features": [{"attributes": attrs}]})
 
 
-def _wikidata(_: httpx.Request) -> httpx.Response:
+def _wikidata(request: httpx.Request) -> httpx.Response:
+    if "Torre Test" in request.url.params.get(
+        "query", ""
+    ):  # поиск ориентира: башня 100 м в 600 м к востоку, за стеной 30 м
+        lat, lon = hotel_latlon()
+        tower = {"item": {"value": "http://www.wikidata.org/entity/Q999"}, "itemLabel": {"value": "Torre Test"},
+                 "coord": {"value": f"Point({lon + 600 / 111_320 / cos(radians(lat))} {lat})"}, "height": {"value": "100"}}  # fmt: skip
+        return _json({"results": {"bindings": [tower]}})
     b = {"item": {"value": "http://www.wikidata.org/entity/Q1"}, "itemLabel": {"value": "Casa Test"},
          "dist": {"value": "0.03"}, "inception": {"value": "1905-01-01T00:00:00Z"}}  # fmt: skip
     return _json({"results": {"bindings": [b, b]}})
