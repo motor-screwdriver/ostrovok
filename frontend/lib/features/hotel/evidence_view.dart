@@ -62,6 +62,10 @@ class _EvidenceViewState extends State<EvidenceView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _meta(o, ev['url']),
+            if (sourceCheck(o.source_) case final check?) ...[
+              const SizedBox(height: 4),
+              Text(check, style: sans(size: 13, color: Palette.ink2)),
+            ],
             if (quote is String && quote.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text('«$quote»', style: Theme.of(context).textTheme.bodyMedium),

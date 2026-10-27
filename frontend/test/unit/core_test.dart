@@ -104,6 +104,24 @@ void _part2() {
   });
 }
 
+void _partLabels() {
+  test('test_data_sources_have_human_labels_and_checks', () {
+    // коды из observations.source демо-дампа: сырой код в карточке отеля пользователю ничего не говорит
+    for (final code in [
+      'dsm_raster',
+      'astral+dsm_raster',
+      'osm_noise_proxy',
+      'rules_composite',
+      'otp',
+      'ookla',
+    ]) {
+      expect(sourceLabel(code), isNot(code));
+    }
+    expect(sourceCheck('bcn_noise_map'), contains('датчиками'));
+    expect(sourceCheck('osm'), isNull);
+  });
+}
+
 void _partRetry() {
   test('test_retry_get_503_then_ok_succeeds_after_retry', () async {
     final dio = await dioWith([503, 200]);
@@ -167,6 +185,7 @@ void _part4() {
 void main() {
   _part1();
   _part2();
+  _partLabels();
   _part4();
   _partRetry();
   _partProviders();
