@@ -5,7 +5,9 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
+from odin_common.audit import AuditLog
 from odin_common.clock import SystemClock
+from odin_common.db.service_tables import request_audit
 from odin_common.db.session import make_engine
 from odin_common.llm import LLMPort, build_llm
 from odin_common.logging import setup_logging
@@ -61,14 +63,8 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     cache = RedisCache(s.redis_url)
     clock = SystemClock(s.clock_offset)
     built = llm or build_llm(
-        s.llm_mode,
-        s.llm_api_key,
-        s.cassette_dir,
-        s.models,
-        provider=s.llm_provider,
-        options=s.llm_options,
+        s.llm_mode, s.llm_api_key, s.cassette_dir, s.models, provider=s.llm_provider, options=s.llm_options
     )
-    effective_mode = s.effective_llm_mode
     hotel_repo = HotelRepo(engine)
     catalog_repo = CatalogRepo(engine, clock)
     catalog = CatalogService(catalog_repo)
@@ -89,11 +85,14 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         ask=HotelAskService(hotel_repo, built, HotelierRepo(engine)),  # type: ignore[arg-type]
         catalog=catalog,
         hotelier=HotelierService(HotelierRepo(engine), hotel_repo, catalog_repo, clock),
-        status=StatusService(Probes(engine, cache), mcp, effective_mode, clock, _cassette_records(s.cassette_dir)),
+        status=StatusService(
+            Probes(engine, cache), mcp, s.effective_llm_mode, clock, _cassette_records(s.cassette_dir)
+        ),
         openapi_path=find_contract(),
         on_close=[close],
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
         media=MediaService(photos),
+        audit=AuditLog(s.database_url, request_audit),
     )
 
 

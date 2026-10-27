@@ -78,6 +78,8 @@ async def _request_context(request: Request, call_next: Any) -> Response:
         "route": request.url.path[:200],
     }
     structlog.contextvars.bind_contextvars(request_id=request.state.request_id, **caller)
+    audited = request.url.path.startswith("/api/")
+    body = (await request.body()).decode("utf-8", "replace") if audited else ""
     started = time.perf_counter()
     try:
         response: Response = await call_next(request)
@@ -89,7 +91,23 @@ async def _request_context(request: Request, call_next: Any) -> Response:
     route = getattr(request.scope.get("route"), "path", "unmatched")
     HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()
     HTTP_LATENCY.labels(route).observe(elapsed)
+    if audited:
+        _audit(request, caller, body, response.status_code, elapsed)
     response.headers["x-request-id"] = request.state.request_id
     log.info("request", method=request.method, path=request.url.path, status=response.status_code,
              ms=round(elapsed * 1000, 1), request_id=request.state.request_id)  # fmt: skip
     return response
+
+
+def _audit(request: Request, caller: dict[str, Any], body: str, status: int, elapsed: float) -> None:
+    if audit := request.app.state.container.audit:
+        audit.record(
+            **caller | {"route": getattr(request.scope.get("route"), "path", "unmatched")},
+            request_id=request.state.request_id,
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query or None,
+            body=body or None,
+            status=status,
+            latency_ms=round(elapsed * 1000, 1),
+        )

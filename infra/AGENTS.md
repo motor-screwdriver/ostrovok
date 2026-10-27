@@ -48,6 +48,8 @@
 - Дашборд: положите JSON в `grafana/dashboards/` (datasource `{"type":"prometheus","uid":"prometheus"}`), перезапуск не нужен (подхват ~30 с).
   Аудит LLM — datasource `postgres` (`llm_audit` — строка на вызов, `source_cache`/`llm_quota` — окно 24 ч);
   SQL панелей `llm-usage.json` проверяет `agents/tests/integration/test_shared_quota.py`.
+- `user-audit.json` — действия пользователей из `request_audit` (middleware api пишет каждый `/api/` запрос);
+  SQL проверяет `backend/tests/integration/test_system.py`. На проде LLM выключен (`PROD_LLM_MODE`, по умолчанию replay).
 - На проде Grafana и Prometheus тоже подняты: Grafana по `https://<DOMAIN>/grafana/` за basic auth Caddy
   (`GRAFANA_USER`/`GRAFANA_PASSWORD_HASH` в `.env` сервера, иначе пароль команды из Caddyfile).
 - Сервис: блок в `docker-compose.yml` с `profiles`, `healthcheck`, `restart: unless-stopped`, `mem_limit`; порт — в PORTS.md, привязка `${BIND_ADDR:-127.0.0.1}:порт:порт`.

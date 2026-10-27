@@ -4,6 +4,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from odin_common.audit import AuditLog
+
 from odin_api.application.catalog import CatalogService
 from odin_api.application.hotel_ask import HotelAskService
 from odin_api.application.hotelier import HotelierService
@@ -27,3 +29,5 @@ class Container:
     refresh_db_metrics: Callable[[], Awaitable[None]] | None = None
     # Прокси фото с сайтов отелей (/media/site); None в тестах без БД — маршрут отвечает 404
     media: MediaService | None = None
+    # Аудит HTTP-запросов /api/ в request_audit; None в тестах без БД
+    audit: AuditLog | None = None

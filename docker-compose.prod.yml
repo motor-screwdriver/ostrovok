@@ -29,12 +29,23 @@ services:
       timeout: 5s
       retries: 10
 
+  # LLM на проде выключен (replay: кассеты + правила), даже если ключ лежит в .env сервера. Включить в последний
+  # момент: PROD_LLM_MODE=live и ключ провайдера в .env сервера, затем make prod.
+  api:
+    environment: &prod-llm
+      LLM_MODE: ${PROD_LLM_MODE:-replay}
+      COLLECTION_LLM_MODE: ${PROD_LLM_MODE:-replay}
+  worker:
+    environment: *prod-llm
+  mcp-tools:
+    environment: *prod-llm
+
   # Grafana на проде — за Caddy (/grafana, basic auth), наружу порт не открыт; дашборды те же, что локально
   grafana:
     environment:
       GF_SERVER_ROOT_URL: https://${DOMAIN:-hotelness.ru}/grafana/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/llm-usage.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/user-audit.json
 
 volumes:
   caddy_data:

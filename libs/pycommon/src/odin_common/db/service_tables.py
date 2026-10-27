@@ -109,6 +109,25 @@ llm_audit = Table(
     Index("ix_llm_audit_created", "created_at"),
 )
 
+# Аудит HTTP-запросов к API (действия пользователей и жюри): IP, UA, маршрут, тело запроса, статус, задержка.
+request_audit = Table(
+    "request_audit",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    _ts("created_at"),
+    Column("client_ip", Text),
+    Column("user_agent", Text),
+    Column("route", Text),  # шаблон маршрута FastAPI: /api/v1/hotels/{hotel_id}
+    Column("request_id", Text),
+    Column("method", Text, nullable=False),
+    Column("path", Text, nullable=False),
+    Column("query", Text),
+    Column("body", Text),
+    Column("status", Integer, nullable=False),
+    Column("latency_ms", Float, nullable=False),
+    Index("ix_request_audit_created", "created_at"),
+)
+
 labels = Table(
     "labels",
     metadata,

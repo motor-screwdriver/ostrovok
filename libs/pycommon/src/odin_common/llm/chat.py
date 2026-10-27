@@ -9,8 +9,9 @@ from typing import Any
 import httpx
 import structlog
 
+from odin_common.audit import AuditLog
 from odin_common.clock import Clock, SystemClock
-from odin_common.llm.audit import LLMAudit
+from odin_common.db.service_tables import llm_audit
 from odin_common.llm.diagnostics import safe_error
 from odin_common.llm.runtime import OpenRouterOptions, Runtime, request_key, retry_seconds
 from odin_common.llm.shared_quota import SharedQuota
@@ -88,7 +89,7 @@ class ChatCompletionsLLM:
             if self.options.shared_database_url
             else None
         )
-        self.audit = LLMAudit(self.options.shared_database_url) if self.options.shared_database_url else None
+        self.audit = AuditLog(self.options.shared_database_url, llm_audit) if self.options.shared_database_url else None
 
     async def complete_json(self, req: LLMRequest) -> LLMResult:
         model, started = self.models[req.tier], time.perf_counter()

@@ -34,7 +34,7 @@ def _run(s: Settings, *args: str) -> None:
 
 
 def clean_copy(s: Settings) -> None:
-    """Временная БД = копия живой без FOREIGN_CACHE, истории очереди (JOBS_CLEANUP) и аудита LLM."""
+    """Временная БД = копия живой без FOREIGN_CACHE, истории очереди (JOBS_CLEANUP) и аудитов."""
     _run(s, "dropdb", "-U", "odin", "--if-exists", "--force", TMP_DB)
     _run(s, "createdb", "-U", "odin", TMP_DB)
     src = _exec(s, "pg_dump", "-U", "odin", "-Fc", "odin", stdout=subprocess.PIPE)
@@ -47,11 +47,11 @@ def clean_copy(s: Settings) -> None:
     if dst.returncode not in (0, 1):  # pg_restore отдаёт 1 на безобидных предупреждениях
         raise SystemExit(f"dump: pg_restore завершился с кодом {dst.returncode}")
     sources = ",".join(f"'{x}'" for x in FOREIGN_CACHE)
-    # TRUNCATE llm_audit: IP и тексты запросов пользователей не уходят в репозиторий
+    # TRUNCATE аудитов: IP и тексты запросов пользователей не уходят в репозиторий
     _run(s, "psql", "-U", "odin", "-d", TMP_DB, "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM source_cache WHERE source IN ({sources})",
          "-c", JOBS_CLEANUP, "-c", "VACUUM FULL jobs",
-         "-c", "TRUNCATE llm_audit")  # fmt: skip
+         "-c", "TRUNCATE llm_audit, request_audit")  # fmt: skip
 
 
 def dump(s: Settings) -> None:

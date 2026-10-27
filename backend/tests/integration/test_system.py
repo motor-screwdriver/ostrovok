@@ -115,3 +115,39 @@ async def test_hotel_with_null_optional_fields_is_serializable(client, seeded):
         await conn.execute(update(hotels).values(address=None, website=None))
 
     assert (await client.get(f"/api/v1/hotels/{H1}")).status_code == 200
+
+
+async def test_api_requests_are_audited_with_caller_and_feed_grafana(client, engine):
+    import asyncio
+    import json
+    from pathlib import Path
+
+    from sqlalchemy import text
+
+    headers = {"x-forwarded-for": "198.51.100.4, 10.0.0.1", "user-agent": "jury-laptop"}
+    await client.post(
+        "/api/v1/search", json={"query": "тихий номер", "create_missing_features": False}, headers=headers
+    )
+    await client.get("/api/v1/hotels?limit=1", headers=headers)
+    await client.get("/health", headers=headers)  # служебное — не аудитится
+    await asyncio.gather(*client._transport.app.state.container.audit.pending)  # type: ignore[attr-defined]
+
+    dashboard = json.loads((Path(__file__).parents[3] / "infra/grafana/dashboards/user-audit.json").read_text())
+    async with engine.connect() as conn:
+        value = {
+            p["title"]: (await conn.execute(text(grafana_sql(p, "'198.51.100.4'")))).mappings().all()
+            for p in dashboard["panels"]
+        }
+    assert value["Запросов к API"][0]["count"] == 2 and value["Поисков"][0]["count"] == 1
+    visitor = value["Посетители"][0]
+    assert (visitor["client_ip"], visitor["requests"], visitor["last_user_agent"]) == ("198.51.100.4", 2, "jury-laptop")
+    assert value["Что искали"][0]["query"] == "тихий номер"
+    feed = {r["path"]: r for r in value["Лента действий"]}
+    assert feed["/api/v1/hotels"]["query"] == "limit=1" and feed["/api/v1/hotels"]["status"] == 200
+
+
+def grafana_sql(panel: dict, who: str) -> str:
+    """Макросы Grafana → обычный SQL: «последние сутки», фильтр «Кто» = who."""
+    sql = panel["targets"][0]["rawSql"]
+    sql = sql.replace("$__timeGroupAlias(created_at, $__interval)", "date_trunc('minute', created_at) AS time")
+    return sql.replace("$__timeFilter(created_at)", "created_at > now() - interval '1 day'").replace("$who", who)
