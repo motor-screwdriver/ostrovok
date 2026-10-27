@@ -14,6 +14,7 @@ def test_landmark_name_only_for_proper_names() -> None:
     assert landmark_name("вид на Torre Glòries из номера, тихо") == "Torre Glòries"
     assert landmark_name("с видом на Камп Ноу") == "Камп Ноу"
     assert landmark_name("view of the W Barcelona") == "W Barcelona"
+    assert landmark_name("с видом на torre glories") == "Torre Glories"  # текст поиска нормализован
     assert landmark_name("вид на море") is None and landmark_name("вид на закат") is None
     assert landmark_name("вид на что-нибудь красивое") is None  # не имя собственное
 

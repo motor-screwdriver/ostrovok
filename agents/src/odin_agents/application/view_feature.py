@@ -30,7 +30,7 @@ def landmark_name(text: str) -> str | None:
     proper = bool(re.search(r"[A-Za-zÀ-ÿ]", name)) or name[:1].isupper()
     if not name or len(name) > MAX_NAME or GENERIC.match(name) or not proper:
         return None
-    return name
+    return name.title() if name.islower() else name  # поиск нормализует текст: «torre glories» → «Torre Glories»
 
 
 def spec_from_view(text: str) -> FeatureSpec | None:
