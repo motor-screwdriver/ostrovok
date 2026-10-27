@@ -107,10 +107,13 @@ def leftover_fragments(tokens: list[Token], consumed: set[int], stop: frozenset[
     for frag in _fragments(tokens, consumed):
         if not _meaningful(tokens, frag, stop):
             continue
-        end = len(frag)
+        start, end = 0, len(frag)
         while end and tokens[frag[end - 1]].text in stop:
             end -= 1
-        text = " ".join(tokens[i].text for i in frag[:end])[:MAX_FRAGMENT]
+        # «с [бассейном] на крыше» → «на крыше»: предлог, чьё слово съел каталог, к остатку не относится
+        while start < end - 1 and tokens[frag[start]].text in stop and frag[start + 1] - frag[start] > 1:
+            start += 1
+        text = " ".join(tokens[i].text for i in frag[start:end])[:MAX_FRAGMENT]
         if text not in out:
             out.append(text)
     return out

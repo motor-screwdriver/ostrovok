@@ -75,7 +75,26 @@ def _floors(tokens: list[Token], taken: set[int]) -> tuple[int | None, int | Non
         lo = a if lo is None or (a is not None and a > lo) else lo
         hi = b if hi is None or (b is not None and b < hi) else hi
         used.update(range(max(j - extra, 0), end + 1))
+    high = _high_floor(tokens, taken | used)
+    if high is not None:  # «на высоком этаже» без числа — с HIGH_FLOOR
+        lo = max(lo or 0, HIGH_FLOOR)
+        used.update(high)
     return lo, hi, used
+
+
+HIGH_FLOOR = 5  # ponytail: «высокий этаж» для Барселоны (Эшампле — 6–8 этажей) = с 5-го; апгрейд — от этажности здания
+
+
+def _high_floor(tokens: list[Token], taken: set[int]) -> list[int] | None:
+    for i in range(len(tokens) - 1):
+        if {i, i + 1} & taken:
+            continue
+        a, b = tokens[i].text, tokens[i + 1].text
+        if (a.startswith("высок") or a in ("верхн", "верхнем", "верхний", "high", "higher")) and b.startswith(
+            ("этаж", "floor")
+        ):
+            return [i, i + 1]
+    return None
 
 
 def _side_of(tokens: list[Token], i: int) -> tuple[str, int] | None:
