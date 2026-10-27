@@ -65,6 +65,7 @@ down: ## Остановить
 prod: ## Деплой на сервер: собрать и поднять прод-стек за Caddy (нужен .env с DOMAIN)
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
 	@docker info >/dev/null 2>&1 || { echo "docker не доступен"; exit 1; }
+	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/postgres/refresh-prod-db.sh  # новый дамп → данные, аудит сохраняется
 	WEB_TARGET=built WEB_DIST=frontend/build/web $(COMPOSE) $(PROD_FILES) --profile core up -d --build --wait $(PROD_SERVICES)
 	$(COMPOSE) $(PROD_FILES) exec -T caddy caddy reload --config /etc/caddy/Caddyfile  # новый Caddyfile без простоя
 	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/warm.sh  # фото и тайлы в кэш шлюза до первого пользователя
