@@ -4,7 +4,7 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile core up -d --build
 #
-# Тяжёлые необязательные сервисы (docs, prometheus, grafana, otp) в прод не поднимаем —
+# Тяжёлые необязательные сервисы (docs, otp) в прод не поднимаем; prometheus и grafana — для аудита LLM —
 # `make prod` перечисляет нужные сервисы явно. REGION/ключи/DOMAIN — из .env.
 services:
   caddy:
@@ -16,7 +16,8 @@ services:
       DOMAIN: ${DOMAIN:-hotelness.ru}
       ACME_EMAIL: ${ACME_EMAIL:-admin@hotelness.ru}
     volumes:
-      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # каталог, а не файл: git reset подменяет файл новым inode, и смонтированный файл остался бы старым
+      - ./infra/caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -28,6 +29,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # LLM на проде — Cloud.ru gpt-oss-120b; настройки явно, чтобы старый .env сервера (модели Gemini) их не перебил.
+  # Ключ приходит из секрета GitHub CLOUDRU_API_KEY через deploy.yml (окружение make prod, на диск не пишется),
+  # иначе — из .env сервера. Выключить: PROD_LLM_MODE=replay (кассеты + правила).
+  api:
+    environment: &prod-llm
+      LLM_MODE: ${PROD_LLM_MODE:-live}
+      COLLECTION_LLM_MODE: ${PROD_LLM_MODE:-live}
+      LLM_PROVIDER: cloudru
+      COLLECTION_LLM_PROVIDER: cloudru
+      CLOUDRU_API_KEY: ${CLOUDRU_API_KEY:-}
+      LLM_MODEL_SMART: openai/gpt-oss-120b
+      LLM_MODEL_FAST: openai/gpt-oss-120b
+      COLLECTION_LLM_MODEL_SMART: openai/gpt-oss-120b
+      COLLECTION_LLM_MODEL_FAST: openai/gpt-oss-120b
+      LLM_REQUESTS_PER_MINUTE: "60"
+      LLM_REQUESTS_PER_DAY: "3000"
+      SEARCH_LLM_TIMEOUT_SECONDS: "4"
+  worker:
+    environment: *prod-llm
+  mcp-tools:
+    environment: *prod-llm
+
+  # Grafana на проде — за Caddy (/grafana, basic auth), наружу порт не открыт; дашборды те же, что локально
+  grafana:
+    environment:
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-hotelness.ru}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/llm-usage.json
 
 volumes:
   caddy_data:

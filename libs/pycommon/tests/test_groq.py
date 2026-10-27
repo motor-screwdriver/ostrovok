@@ -173,7 +173,7 @@ def test_settings_select_key_and_provider_defaults(monkeypatch: pytest.MonkeyPat
             settings.models,
             provider=settings.llm_provider,
             options=settings.llm_options,
-        ),
+        ).inner,  # снаружи — аудит
         GroqLLM,
     )
 

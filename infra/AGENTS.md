@@ -46,7 +46,10 @@
 
 ## Как добавить
 - Дашборд: положите JSON в `grafana/dashboards/` (datasource `{"type":"prometheus","uid":"prometheus"}`), перезапуск не нужен (подхват ~30 с).
-  Бюджет LLM — datasource `postgres` (`source_cache`: `llm_spend` — журнал расхода по usage, `llm_quota` — окно 24 ч);
-  SQL панелей `llm-budget.json` проверяет `agents/tests/integration/test_shared_quota.py`.
+  Аудит LLM — datasource `postgres` (`llm_audit` — строка на вызов, `request_audit` — запросы API, `client_geo` —
+  геолокация IP, `source_cache`/`llm_quota` — окно 24 ч); на проде LLM live, ключ — секрет GitHub `CLOUDRU_API_KEY`;
+  SQL панелей `llm-usage.json` проверяет `agents/tests/integration/test_shared_quota.py`.
+- На проде Grafana и Prometheus тоже подняты: Grafana по `https://<DOMAIN>/grafana/` за basic auth Caddy
+  (`GRAFANA_USER`/`GRAFANA_PASSWORD_HASH` в `.env` сервера, иначе пароль команды из Caddyfile).
 - Сервис: блок в `docker-compose.yml` с `profiles`, `healthcheck`, `restart: unless-stopped`, `mem_limit`; порт — в PORTS.md, привязка `${BIND_ADDR:-127.0.0.1}:порт:порт`.
 - Нативные healthcheck для nginx/alpine используют `127.0.0.1`, не `localhost` (IPv6).

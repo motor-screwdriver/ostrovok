@@ -6,7 +6,9 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
+from odin_common.audit import AuditLog
 from odin_common.clock import SystemClock
+from odin_common.db.service_tables import request_audit
 from odin_common.db.session import make_engine
 from odin_common.llm import LLMPort, build_llm
 from odin_common.logging import setup_logging
@@ -32,6 +34,7 @@ from odin_api.infrastructure.db_metrics import refresh_db_metrics
 from odin_api.infrastructure.health import Probes
 from odin_api.infrastructure.hotel_repo import HotelRepo
 from odin_api.infrastructure.hotelier_repo import HotelierRepo
+from odin_api.infrastructure.ip_geo import IpGeo
 from odin_api.infrastructure.mcp import HttpMcpProbe
 from odin_api.infrastructure.rooms_repo import RoomsRepo
 from odin_api.infrastructure.search_repo import SearchRepo
@@ -83,12 +86,13 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
     qu = _query(s, built, cache)  # type: ignore[arg-type]
     explainer = _explainer(s, built)  # type: ignore[arg-type]
     search = SearchService(SearchRepo(engine, clock), hotel_repo, qu, explainer, catalog, clock=clock)
-    mcp, photos = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine)
+    mcp, photos, geo = HttpMcpProbe(s.mcp_url), SitePhotoProxy(engine), IpGeo(engine)
 
     async def close() -> None:
         await cache.close()
         await mcp.client.aclose()
         await photos.client.aclose()
+        await geo.client.aclose()
         await engine.dispose()
 
     return Container(
@@ -103,6 +107,8 @@ def build_container(settings: CommonSettings | None = None, *, llm: object | Non
         refresh_db_metrics=lambda: refresh_db_metrics(engine),
         media=MediaService(photos),
         rooms=HotelierRooms(RoomsRepo(engine), hotelier_access()),
+        audit=AuditLog(s.database_url, request_audit),
+        geo=geo,
     )
 
 

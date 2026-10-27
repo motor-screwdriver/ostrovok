@@ -86,7 +86,7 @@ def test_env_selects_openrouter_without_anthropic_key(monkeypatch: pytest.Monkey
         provider=settings.llm_provider,
         options=settings.llm_options,
     )
-    assert isinstance(llm, RecordingLLM)
+    assert isinstance(llm.inner, RecordingLLM)  # снаружи — аудит
     assert settings.effective_llm_mode == "record"
     assert settings.llm_options.requests_per_day == 3
 

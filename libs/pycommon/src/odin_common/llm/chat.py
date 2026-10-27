@@ -3,6 +3,7 @@
 import asyncio
 import math
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -95,7 +96,7 @@ class ChatCompletionsLLM:
             if cached := self.runtime.get(key):
                 validate_data(cached.data, req.schema)
                 LLM_CALLS.labels(req.purpose, self.provider, "cache_hit").inc()
-                return cached
+                return replace(cached, meta=cached.meta | {"cache_hit": True})  # аудит: бесплатный ответ
             try:
                 with LLM_LATENCY.labels(req.purpose).time():
                     result = await self._fetch(req, model)
@@ -103,8 +104,6 @@ class ChatCompletionsLLM:
                 LLM_CALLS.labels(req.purpose, self.provider, "unavailable").inc()
                 raise
             self.runtime.save(key, result)
-            if self.shared:
-                await self.shared.spend(result)
             LLM_CALLS.labels(req.purpose, self.provider, "ok").inc()
             LLM_TOKENS.labels(req.purpose, "input").inc(result.input_tokens)
             LLM_TOKENS.labels(req.purpose, "output").inc(result.output_tokens)
@@ -120,8 +119,8 @@ class ChatCompletionsLLM:
                 await self._backoff(response, attempt)
                 continue
             if response.is_error:
-                _http_diagnostic(response, self.provider, req.purpose)
-                raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}")
+                detail = _http_diagnostic(response, self.provider, req.purpose)
+                raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code} {detail}".rstrip())
             try:
                 return completion(response.json(), req, model, self.provider)
             except ValueError as exc:
@@ -173,9 +172,11 @@ class ChatCompletionsLLM:
         await self.sleep(delay)
 
 
-def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> None:
+def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> str:
+    """Лог и короткое описание ошибки провайдера: OpenAI кладёт её в `error`, Cloud.ru — в корень ответа."""
     try:
-        error = response.json().get("error", {})
+        body = response.json()
+        error = body.get("error") if isinstance(body.get("error"), dict) else body
         fields = {
             k: safe_error(str(error[k]), 300) for k in ("code", "status", "type", "param", "message") if k in error
         }
@@ -184,3 +185,4 @@ def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> N
     structlog.get_logger().warning(
         "llm_http_error", provider=provider, purpose=purpose, http_status=response.status_code, error=fields
     )
+    return " ".join(fields[k] for k in ("code", "message") if k in fields)

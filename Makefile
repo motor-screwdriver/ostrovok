@@ -2,9 +2,9 @@
 PY_MODULES := libs/pycommon backend agents mcp_tools data_pipeline
 COMPOSE := docker compose
 PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
-# Прод-стек: только нужное для приложения (без docs/prometheus/grafana/otp — тяжело и не нужно гостям).
+# Прод-стек: приложение + prometheus/grafana для аудита (без docs/otp — тяжело и не нужно гостям).
 # graphhopper нужен гео-фишкам (прогулки/изохроны); caddy — единственный публичный вход (80/443).
-PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web caddy
+PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web prometheus grafana caddy
 PYTHON := uv run -q --project libs/pycommon python
 # Гейт перед push (.githooks/pre-push): включается при любом make, если свой hooksPath не задан
 $(shell git config core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null)
@@ -66,6 +66,7 @@ prod: ## Деплой на сервер: собрать и поднять про
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
 	@docker info >/dev/null 2>&1 || { echo "docker не доступен"; exit 1; }
 	WEB_TARGET=built WEB_DIST=frontend/build/web $(COMPOSE) $(PROD_FILES) --profile core up -d --build --wait $(PROD_SERVICES)
+	$(COMPOSE) $(PROD_FILES) exec -T caddy caddy reload --config /etc/caddy/Caddyfile  # новый Caddyfile без простоя
 	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/warm.sh  # фото и тайлы в кэш шлюза до первого пользователя
 	@echo "Прод поднят: https://$$(grep -m1 '^DOMAIN=' .env | cut -d= -f2)  (сертификат Let's Encrypt выпускается автоматически)"
 

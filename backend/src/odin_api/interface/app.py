@@ -70,19 +70,49 @@ def _contract(c: Container) -> dict[str, Any]:
 async def _request_context(request: Request, call_next: Any) -> Response:
     request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
     request.state.request_id = request_id[:64]
-    structlog.contextvars.bind_contextvars(request_id=request.state.request_id)
+    # Кто вызвал: Caddy перезаписывает X-Forwarded-For адресом клиента — первый элемент и есть внешний IP
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    caller = {
+        "client_ip": forwarded or (request.client.host if request.client else None),
+        "user_agent": request.headers.get("user-agent", "")[:300],
+        "route": request.url.path[:200],
+    }
+    structlog.contextvars.bind_contextvars(request_id=request.state.request_id, **caller)
+    audited = request.url.path.startswith("/api/")
+    body = (await request.body()).decode("utf-8", "replace") if audited else ""
     started = time.perf_counter()
     try:
         response: Response = await call_next(request)
     except Exception as exc:
         response = await errors.unexpected(request, exc)
     finally:
-        structlog.contextvars.unbind_contextvars("request_id")
+        structlog.contextvars.unbind_contextvars("request_id", *caller)
     elapsed = time.perf_counter() - started
     route = getattr(request.scope.get("route"), "path", "unmatched")
     HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()
     HTTP_LATENCY.labels(route).observe(elapsed)
+    if audited:
+        _audit(request, caller, body, response.status_code, elapsed)
     response.headers["x-request-id"] = request.state.request_id
     log.info("request", method=request.method, path=request.url.path, status=response.status_code,
              ms=round(elapsed * 1000, 1), request_id=request.state.request_id)  # fmt: skip
     return response
+
+
+def _audit(request: Request, caller: dict[str, Any], body: str, status: int, elapsed: float) -> None:
+    container = request.app.state.container
+    if container.geo:
+        container.geo.remember(caller["client_ip"])
+    if audit := container.audit:
+        audit.record(
+            **caller | {"route": getattr(request.scope.get("route"), "path", "unmatched")},
+            request_id=request.state.request_id,
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query or None,
+            body=body or None,
+            accept_language=request.headers.get("accept-language"),
+            referer=request.headers.get("referer"),
+            status=status,
+            latency_ms=round(elapsed * 1000, 1),
+        )

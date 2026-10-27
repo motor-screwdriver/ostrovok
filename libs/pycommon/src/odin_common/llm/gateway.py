@@ -14,6 +14,7 @@ import unicodedata
 from pathlib import Path
 
 from odin_common.llm.anthropic import AnthropicLLM
+from odin_common.llm.audited import AuditedLLM
 from odin_common.llm.cloudru import CloudRuLLM
 from odin_common.llm.gemini import GeminiLLM
 from odin_common.llm.groq import GroqLLM
@@ -136,8 +137,24 @@ def build_llm(  # noqa: PLR0913 — старый API + выбор провайд
     provider: str = "anthropic",
     options: OpenRouterOptions | None = None,
 ) -> LLMPort:
-    """Без ключа — replay. Старый вызов с четырьмя аргументами сохраняет Anthropic."""
-    cassette = Cassette(cassette_dir)
+    """Без ключа — replay. Старый вызов с четырьмя аргументами сохраняет Anthropic.
+    С общей БД (options.shared_database_url) каждый вызов пишется в llm_audit."""
+    llm = _build(mode, api_key, Cassette(cassette_dir), models, provider=provider, options=options)
+    if options is None or not options.shared_database_url:
+        return llm
+    name = "replay" if isinstance(llm, ReplayLLM) else provider
+    return AuditedLLM(llm, options.shared_database_url, provider=name, models=models, options=options)
+
+
+def _build(  # noqa: PLR0913
+    mode: str,
+    api_key: str | None,
+    cassette: Cassette,
+    models: dict[Tier, str],
+    *,
+    provider: str,
+    options: OpenRouterOptions | None,
+) -> LLMPort:
     if mode not in ("live", "record") or not api_key:
         return ReplayLLM(cassette)
     live: LLMPort

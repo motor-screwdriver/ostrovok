@@ -115,3 +115,50 @@ async def test_hotel_with_null_optional_fields_is_serializable(client, seeded):
         await conn.execute(update(hotels).values(address=None, website=None))
 
     assert (await client.get(f"/api/v1/hotels/{H1}")).status_code == 200
+
+
+async def test_api_requests_are_audited_with_caller(client, engine):
+    import asyncio
+
+    from odin_common.db.service_tables import request_audit
+    from sqlalchemy import select
+
+    headers = {"x-forwarded-for": "198.51.100.4, 10.0.0.1", "user-agent": "jury-laptop", "accept-language": "ru-RU,ru"}
+    await client.post(
+        "/api/v1/search", json={"query": "тихий номер", "create_missing_features": False}, headers=headers
+    )
+    await client.get("/api/v1/hotels?limit=1", headers=headers)
+    await client.get("/health", headers=headers)  # служебное — не аудитится
+    await asyncio.gather(*client._transport.app.state.container.audit.pending)  # type: ignore[attr-defined]
+
+    async with engine.connect() as conn:
+        rows = (await conn.execute(select(request_audit).where(request_audit.c.client_ip == "198.51.100.4"))).all()
+    by_path = {r.path: r for r in rows}
+    assert set(by_path) == {"/api/v1/search", "/api/v1/hotels"}
+    search = by_path["/api/v1/search"]
+    assert (search.user_agent, search.accept_language, search.status) == ("jury-laptop", "ru-RU,ru", 200)
+    assert "тихий номер" in search.body and by_path["/api/v1/hotels"].query == "limit=1"
+
+
+async def test_ip_geo_stores_public_ip_once_and_skips_private(engine):
+    from odin_common.db.service_tables import client_geo
+    from sqlalchemy import select
+
+    from odin_api.infrastructure.ip_geo import IpGeo
+
+    calls = []
+
+    def ipapi(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, json={"status": "success", "country": "Россия", "countryCode": "RU", "city": "Москва",
+                                         "lat": 55.7, "lon": 37.6, "isp": "Ростелеком", "proxy": False, "hosting": False})  # fmt: skip
+
+    geo = IpGeo(engine, httpx.AsyncClient(transport=httpx.MockTransport(ipapi)))
+    for ip in ("95.24.1.1", "95.24.1.1", "10.0.0.1", "127.0.0.1", None):
+        geo.remember(ip)
+    import asyncio
+
+    await asyncio.gather(*geo.pending)
+    async with engine.connect() as conn:
+        row = (await conn.execute(select(client_geo).where(client_geo.c.ip == "95.24.1.1"))).one()
+    assert calls == ["/json/95.24.1.1"] and (row.country_code, row.city, row.isp) == ("RU", "Москва", "Ростелеком")
