@@ -119,8 +119,8 @@ class ChatCompletionsLLM:
                 await self._backoff(response, attempt)
                 continue
             if response.is_error:
-                _http_diagnostic(response, self.provider, req.purpose)
-                raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code}")
+                detail = _http_diagnostic(response, self.provider, req.purpose)
+                raise LLMUnavailable(f"{self.provider}: HTTP {response.status_code} {detail}".rstrip())
             try:
                 return completion(response.json(), req, model, self.provider)
             except ValueError as exc:
@@ -172,9 +172,11 @@ class ChatCompletionsLLM:
         await self.sleep(delay)
 
 
-def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> None:
+def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> str:
+    """Лог и короткое описание ошибки провайдера: OpenAI кладёт её в `error`, Cloud.ru — в корень ответа."""
     try:
-        error = response.json().get("error", {})
+        body = response.json()
+        error = body.get("error") if isinstance(body.get("error"), dict) else body
         fields = {
             k: safe_error(str(error[k]), 300) for k in ("code", "status", "type", "param", "message") if k in error
         }
@@ -183,3 +185,4 @@ def _http_diagnostic(response: httpx.Response, provider: str, purpose: str) -> N
     structlog.get_logger().warning(
         "llm_http_error", provider=provider, purpose=purpose, http_status=response.status_code, error=fields
     )
+    return " ".join(fields[k] for k in ("code", "message") if k in fields)

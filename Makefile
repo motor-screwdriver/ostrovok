@@ -2,7 +2,7 @@
 PY_MODULES := libs/pycommon backend agents mcp_tools data_pipeline
 COMPOSE := docker compose
 PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
-# Прод-стек: только нужное для приложения (без docs/prometheus/grafana/otp — тяжело и не нужно гостям).
+# Прод-стек: приложение + prometheus/grafana для аудита (без docs/otp — тяжело и не нужно гостям).
 # graphhopper нужен гео-фишкам (прогулки/изохроны); caddy — единственный публичный вход (80/443).
 PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web prometheus grafana caddy
 PYTHON := uv run -q --project libs/pycommon python

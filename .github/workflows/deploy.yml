@@ -28,6 +28,16 @@ jobs:
           [ -z "$S_PATH" ]  && missing="$missing DEPLOY_PATH"
           if [ -n "$missing" ]; then echo "::error::Нет секретов:$missing"; exit 1; fi
 
+      - name: LLM key check
+        # Чат на 1 токен (доли копейки): неверный секрет видно здесь, а не по фолбэкам на проде
+        run: |
+          [ -n "$LLM_KEY" ] || { echo "::warning::Секрета CLOUDRU_API_KEY нет — прод без ключа (replay)"; exit 0; }
+          code=$(curl -s -o /tmp/llm.json -w '%{http_code}' https://foundation-models.api.cloud.ru/v1/chat/completions \
+            -H "Authorization: Bearer $LLM_KEY" -H 'Content-Type: application/json' \
+            -d '{"model":"openai/gpt-oss-120b","messages":[{"role":"user","content":"ok"}],"max_tokens":1}')
+          echo "Cloud.ru: HTTP $code $(head -c 200 /tmp/llm.json)"
+          [ "$code" = 200 ] || echo "::warning::Ключ Cloud.ru из секрета не принят (HTTP $code)"
+
       - name: Deploy
         run: |
           set -euo pipefail
