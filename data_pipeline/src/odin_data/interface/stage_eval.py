@@ -40,6 +40,14 @@ def read_rows(labels_dir: Any) -> list[dict[str, str]]:
     return rows
 
 
+def _lookup(values: dict[tuple[str, str], tuple[Any, str]], hotel: str, unit: str) -> tuple[Any, str | None]:
+    """unit = any: «хотя бы у одного фасада true» по известным значениям фасадов отеля (вид на море из карточки)."""
+    if unit != "any":
+        return values.get((hotel, unit), (None, None))
+    known = [v for (h, u), (v, st) in values.items() if h == hotel and u != "hotel" and st == "known"]
+    return (any(v is True for v in known), "known") if known else (None, None)
+
+
 def _items(conn: psycopg.Connection[Any], rows: list[dict[str, str]]) -> list[ev.Item]:
     cache: dict[str, dict[tuple[str, str], tuple[Any, str]]] = {}
     items = []
@@ -47,7 +55,7 @@ def _items(conn: psycopg.Connection[Any], rows: list[dict[str, str]]) -> list[ev
         code = r["feature_code"]
         if code not in cache:
             cache[code] = {(h, u): (v, st) for h, u, v, st in conn.execute(SQL, (code,)).fetchall()}
-        value, status = cache[code].get((r["hotel_id"], r["unit"]), (None, None))
+        value, status = _lookup(cache[code], r["hotel_id"], r["unit"])
         verified = r["needs_human_check"] == "false"
         items.append(ev.Item(code, verified, r["true_value"], value, status, _tolerance(code), r["origin"]))
     return items

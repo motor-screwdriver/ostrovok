@@ -8,7 +8,9 @@
 
 import re
 import time
+from dataclasses import dataclass
 from difflib import SequenceMatcher
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -91,3 +93,40 @@ def photos(name: str, address: str | None) -> list[Photo]:
         return []
     page = _get(f"{SITE}/hotel/{hotel['slug']}/mid{hotel['master_id']}/{hotel['otahotel_id']}/").text
     return parse_gallery(page, f"Островок: {hotel['hotel_name']}")
+
+
+@dataclass(frozen=True)
+class Facts:
+    """Что Островок знает об отеле: звёзды, удобства и названия категорий номеров (с их удобствами)."""
+
+    stars: float | None
+    amenities: frozenset[str]  # названия удобств в нижнем регистре: «завтрак», «открытый бассейн», ...
+    rooms: tuple[str, ...]  # «номер standard с видом на море» + коды удобств номера («sea-view», «balcony»)
+
+
+STARS = re.compile(r'"starRating":\s*\{\s*"@type":\s*"Rating",\s*"ratingValue":\s*"([\d.]+)"')
+AMENITY = re.compile(r'"amenityId":\d+,"name":"([^"]+)"')
+ROOM = re.compile(r'"mainName":"([^"]*)"\},"roomAmenityData":\[([^\]]*)\]')
+
+
+def parse_facts(html: str) -> Facts:
+    stars = STARS.search(html)
+    groups = html.find('"amenityGroups"')
+    amenities = AMENITY.findall(html[groups : html.find("]}]", groups)]) if groups >= 0 else []
+    rooms = tuple((name + " " + codes.replace('"', "")).lower() for name, codes in ROOM.findall(html))
+    return Facts(float(stars.group(1)) if stars else None, frozenset(a.lower() for a in amenities), rooms)
+
+
+def page(hotel: dict[str, Any], cache: Path) -> str:
+    """HTML карточки; копия в .cache (в репозиторий и дамп не попадает), повторный прогон не ходит в сеть."""
+    path = cache / f"{hotel['master_id']}.html"
+    if not path.exists():
+        url = f"{SITE}/hotel/{hotel['slug']}/mid{hotel['master_id']}/{hotel['otahotel_id']}/"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_get(url).text, encoding="utf-8")
+    return path.read_text(encoding="utf-8")
+
+
+def facts(name: str, address: str | None, cache: Path) -> Facts | None:
+    hotel = find(name, address)
+    return parse_facts(page(hotel, cache)) if hotel else None

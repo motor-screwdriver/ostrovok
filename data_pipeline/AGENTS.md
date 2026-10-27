@@ -4,7 +4,7 @@
 Этапы идемпотентны (повторный запуск не дублирует строки). Кэш скачанного — `.cache/` (в git не попадает).
 
 Этапы: `download`, `clip`, `osm`, `trees`, `districts`, `hotels`, `flags`, `registry`, `describe`, `buildings`, `units`,
-`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `labels`, `eval`, `dump`,
+`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `noise_check`, `labels`, `eval`, `dump`,
 `tiles`. Группы: `load` (osm → districts →
 hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, media_nearby,
 labels, tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
@@ -45,10 +45,12 @@ PBF>` (клип её теряет — sidecar `data/demo/osm/barcelona.osm.json`
 
 ## Eval
 
-Метки (`labels.csv`, `labels_independent.csv`) имеют `origin`: `independent` (Wikidata P1101 — источник, которого система не
-использует), `same_source` (Catastro, реестр, карта шума — те же источники, что значения), `estimate`, `synthetic`. Точность —
+Метки (`labels.csv`, `labels_independent.csv`) имеют `origin`: `independent` (Wikidata P1101 и карточки Островка `ostrovok_card` —
+источники, которых система для значений не использует; unit `any` — «хотя бы один фасад»), `same_source` (Catastro, реестр, карта шума — те же источники, что значения), `estimate`, `synthetic`. Точность —
 только по `independent` (`odin_eval_accuracy_ratio{kind="independent"}`, NaN без таких меток); остальное — согласованность.
-`report.md` пишет размер независимой выборки, интервал Уилсона и причину, почему её мало.
+`report.md` пишет размер независимой выборки, интервал Уилсона и откуда независимые метки.
+`noise_check` сверяет карту шума с городскими датчиками (`noise_check.md`, `noise_check.prom`, точки `city_points`
+`noise_sensor`); кэш HTML карточек Островка — `.cache/ostrovok`.
 
 ## Что где лежит в БД
 
