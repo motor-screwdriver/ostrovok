@@ -9,7 +9,7 @@ score = Σ wᵢ·creditᵢ / Σ wᵢ ∈ [0, 1]:
 - основной порядок: количество совпадений, независимые подтверждения, важность, score.
 - альтернативы («бассейн или завтрак», одинаковый Condition.group) — одно условие с лучшим вкладом из группы;
 - даты поездки: сезонный признак (details.months) вне месяцев поездки — mismatch, частично — уверенность × доля.
-Признак фасада/этажа: берётся лучший юнит отеля (хотя бы один подходит — отель подходит).
+Признак фасада/этажа: лучший юнит отеля; несколько обязательных условий фасада — на одной стороне (same_side).
 """
 
 from odin_api.domain.labels import unit_label
@@ -25,6 +25,7 @@ from odin_api.domain.models import (
     UnitValue,
 )
 from odin_api.domain.ranking_rules import condition_groups, group_status, hard_allowed, importance, verified
+from odin_api.domain.same_side import same_side
 from odin_api.domain.trip import Trip, for_trip, season_share
 from odin_api.domain.unit_fit import unit_fit
 
@@ -161,6 +162,9 @@ def score_candidate(cand: Candidate, query: ParsedQuery, trip: Trip | None = Non
     """None — достоверно нарушено явно жёсткое условие; обычное must даёт вес, а не фильтр."""
     pairs = query.conditions()
     matches = tuple(best_match(c, req, list(cand.values), query.unit_filter, trip) for c, req in pairs)
+    matches = same_side(
+        pairs, matches, cand.values, query.unit_filter, lambda c, r, vs, uf: best_match(c, r, vs, uf, trip)
+    )
     groups = condition_groups(query)
     if not hard_allowed(query, matches, allow_unknown=True):
         return None
