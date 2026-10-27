@@ -21,9 +21,13 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "sant marti": ("сант март", "сан март"),
     "la barceloneta": ("барселонета",),
     "el raval": ("раваль",),
-    "el gotic": ("готический квартал", "готика"),
-    "el born": ("борн",),
-    "poblenou": ("побленоу",),
+    "el barri gotic": ("готический квартал", "готика"),
+    "sant pere, santa caterina i la ribera": ("борн", "рибера"),
+    "el poblenou": ("побленоу", "побле ноу"),
+    "el poble-sec": ("побле сек", "поблесек"),
+    "sant antoni": ("сант антони", "сан антони"),
+    "la vila olimpica del poblenou": ("олимпийская деревня", "вила олимпика"),
+    "pedralbes": ("педральбес",),
 }
 
 

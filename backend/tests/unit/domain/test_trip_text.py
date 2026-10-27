@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from odin_api.domain.trip_text import trip_in_text
+from odin_api.domain.trip_text import trip_in_text, without_trip_words
 
 TODAY = date(2026, 10, 27)
 
@@ -56,3 +56,8 @@ def test_english_months_and_seasons() -> None:
     assert may is not None and may.months() == (5,) and summer is not None and summer.months() == (6, 7, 8)
     assert trip_in_text("we may stay near the beach", TODAY) is None  # «may» без «in» — не месяц
     assert without_trip_words(["in may", "trip in the summer"]) == []
+
+
+def test_hotel_word_left_after_trip_words_is_not_unmapped():
+    assert without_trip_words(["отель летом", "отель в августе", "номер в июле"]) == []
+    assert without_trip_words(["тихий отель летом"]) == ["тихий отель"]

@@ -1,0 +1,83 @@
+"""Русские названия кварталов по реальным именам из БД и «этаж не ниже N» (число после слова «этаж»)."""
+
+from pathlib import Path
+
+import pytest
+from odin_common.catalog import load_catalog
+
+from odin_api.domain.districts import with_aliases
+from odin_api.domain.entries import to_entry
+from odin_api.domain.models import District
+from odin_api.domain.qu_rules import parse_rules
+
+CATALOG_DIR = next(p / "catalog" / "features" for p in Path(__file__).resolve().parents if (p / "catalog").is_dir())
+DISTRICTS = with_aliases(
+    [
+        District("b:002", "el Barri Gòtic"),
+        District("b:068", "el Poblenou"),
+        District("b:004", "Sant Pere, Santa Caterina i la Ribera"),
+        District("d:06", "Gràcia"),
+    ]
+)
+
+
+@pytest.fixture(scope="module")
+def entries() -> list:
+    codes = {"sea_view", "pool"}
+    return [to_entry(s.code, s.model_dump(mode="json")) for s in load_catalog(CATALOG_DIR) if s.code in codes]
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("отель в готическом квартале", "b:002"),
+        ("Готический квартал", "b:002"),
+        ("в районе Побленоу", "b:068"),
+        ("отель в Борне", "b:004"),
+        ("отель в Грасии", "d:06"),
+    ],
+)
+def test_russian_district_names_match_db_names(entries, text, code):
+    parsed = parse_rules(text, entries, DISTRICTS)
+
+    assert parsed.location == code
+    assert parsed.unmapped == []
+
+
+@pytest.mark.parametrize(
+    ("text", "lo", "hi"),
+    [("этаж не ниже 7", 7, None), ("этаж выше 5", 6, None), ("этаж до 3", None, 3), ("этаж от 4 с бассейном", 4, None)],
+)
+def test_number_after_the_word_floor(entries, text, lo, hi):
+    parsed = parse_rules(text, entries, [])
+
+    assert parsed.unit_filter is not None
+    assert (parsed.unit_filter.floor_from, parsed.unit_filter.floor_to) == (lo, hi)
+    assert parsed.unmapped == []
+
+
+@pytest.fixture(scope="module")
+def full() -> list:
+    return [to_entry(s.code, s.model_dump(mode="json")) for s in load_catalog(CATALOG_DIR)]
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("wifi быстрый", "wifi_speed"),
+        ("не хочу рядом с клубами", "quiet_side"),
+        ("доступ для инвалидов", "accessible_rooms"),
+        ("городской wifi", "city_wifi_nearby"),
+    ],
+)
+def test_catalog_synonyms_pick_the_right_feature(full, text, code):
+    parsed = parse_rules(text, full, [])
+
+    assert [c.feature_code for c in parsed.must] == [code]
+    assert parsed.unmapped == []
+
+
+def test_free_hotel_wifi_is_not_the_city_hotspot_feature(full):
+    parsed = parse_rules("бесплатный вайфай", full, [])
+
+    assert not parsed.must

@@ -7,6 +7,7 @@ import calendar
 import re
 from datetime import date
 
+from odin_api.domain.qu_rest import only_filler
 from odin_api.domain.trip import Trip
 
 _MONTHS = (
@@ -54,7 +55,9 @@ def without_trip_words(unmapped: list[str]) -> list[str]:
         rest = _TRIP_WORDS.sub(" ", phrase) if _WITH_PREP.search(phrase) else phrase
         rest = " ".join(_TRIP_VERBS.sub(" ", _SEASON.sub(" ", rest)).split()).strip(" ,.;")
         rest = re.sub(r"(?:^(?:и|или|а)\s+|\s+(?:и|или|а)$)", "", rest, flags=re.I).strip(" ,.;")
-        if re.search(r"\w{3,}", rest) and not set(rest.lower().split()) <= _LEFT_ALONE:  # «trip in the summer»
+        if (
+            re.search(r"\w{3,}", rest) and not set(rest.lower().split()) <= _LEFT_ALONE and not only_filler(rest)
+        ):  # «trip in the summer»
             out.append(rest)
     return out
 

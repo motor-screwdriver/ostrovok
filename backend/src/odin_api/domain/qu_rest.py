@@ -117,3 +117,11 @@ def leftover_fragments(tokens: list[Token], consumed: set[int], stop: frozenset[
         if text not in out:
             out.append(text)
     return out
+
+
+_PREPS = frozenset(["в", "во", "на", "с", "со", "для", "по", "к", "у", "in", "for", "a", "the"])
+
+
+def only_filler(phrase: str) -> bool:
+    """«отель в» после выреза дат поездки — служебные слова, а не заявка на признак."""
+    return all(w in _PREPS or stem(w) in _FILLER for w in phrase.lower().split())
