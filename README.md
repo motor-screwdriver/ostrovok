@@ -37,18 +37,3 @@ web и документации, граф маршрутов и дамп БД л
 | Документация | http://localhost:8081 |
 | Swagger API | http://localhost:8000/docs |
 | Grafana | http://localhost:3000 (на проде — `https://<DOMAIN>/grafana/`, по паролю) |
-
-Остальные порты и полная таблица — [infra/PORTS.md](infra/PORTS.md). Порты слушают только localhost
-(Postgres `odin/odin`, Grafana `admin/admin`); `BIND_ADDR=0.0.0.0` в `.env` откроет их в сеть.
-
-## Секреты и LLM
-
-Провайдер LLM — **Cloud.ru**, модель — **gpt-oss-120b** (`LLM_PROVIDER=cloudru`); запасные провайдеры —
-Groq, OpenRouter, Anthropic, Gemini. Все переменные и комментарии — в [.env.example](.env.example).
-
-- Открытый `.env` в git не лежит (`.gitignore`); для сдачи он зашифрован age-ключом организаторов
-  в `secrets.env.age` в корне репозитория.
-- Локально: `cp .env.example .env` и вписать свои ключи (`CLOUDRU_API_KEY`, `TMB_APP_ID`/`TMB_APP_KEY`, …).
-  Проект работает и без ключей — с детерминированными фолбэками.
-- Какие ключи нужны и откуда брать — [KEYS_TODO.md](KEYS_TODO.md).
-- Обновить шифровку после правки `.env`: `age -r <ключ_организаторов> -o secrets.env.age .env`.
