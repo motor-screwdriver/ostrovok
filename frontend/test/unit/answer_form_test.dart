@@ -41,11 +41,9 @@ Future<void> _checkForm(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  final button = find.widgetWithText(OutlinedButton, 'Сохранить ответ из формы');
-  expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-  await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Нет').last);
+  final button = find.widgetWithText(FilledButton, 'Сохранить ответ');
+  expect(button, findsNothing); // уточнения и кнопка — только после главного ответа
+  await tester.tap(find.widgetWithText(ChoiceChip, 'Нет'));
   await tester.pumpAndSettle();
   await _checkNumber(tester, button);
   await tester.ensureVisible(button);
@@ -58,11 +56,11 @@ Future<void> _checkForm(WidgetTester tester) async {
 Future<void> _checkNumber(WidgetTester tester, Finder button) async {
   await tester.enterText(find.byType(TextField).first, 'abc');
   await tester.pumpAndSettle();
-  expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+  expect(tester.widget<FilledButton>(button).onPressed, isNull);
   expect(find.text('Введите корректное число'), findsOneWidget);
   await tester.enterText(find.byType(TextField).first, '10');
   await tester.pumpAndSettle();
-  expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
+  expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
 }
 
 void main() {

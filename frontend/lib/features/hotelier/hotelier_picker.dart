@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
+import 'package:odin_app/features/hotelier/mini_chip.dart';
+import 'package:odin_app/widgets/hotel_photo.dart';
 import 'package:odin_app/widgets/panel.dart';
 import 'package:odin_app/widgets/states.dart';
 
@@ -35,19 +38,19 @@ class _HotelPickerState extends State<HotelPicker> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Кабинет отельера', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Text(
-              'Найдите свой отель: подтвердите или поправьте, что о нём собрали. Цифра рядом: сколько у нас к вам вопросов. Демо без входа.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 16),
+            const _Intro(),
+            const SizedBox(height: 24),
             TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: const InputDecoration(
-                hintText: 'Найти отель',
+                hintText: 'Название вашего отеля',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Сначала отели, где у нас больше всего вопросов · демо без входа',
+              style: sans(size: 12, color: Palette.ink3),
             ),
             const SizedBox(height: 12),
             if (shown.isEmpty)
@@ -101,19 +104,21 @@ class _HotelRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                const Icon(Icons.apartment_rounded, size: 24, color: Palette.ink2),
-                const SizedBox(width: 12),
+                HotelPhoto(url: hotel.hotel.photoUrl, width: 52, height: 52),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(hotel.hotel.name, style: Theme.of(context).textTheme.titleSmall),
+                      Text(hotel.hotel.name, style: sans(size: 15, weight: FontWeight.w600)),
                       if (hotel.hotel.district != null)
-                        Text(hotel.hotel.district!, style: Theme.of(context).textTheme.bodySmall),
+                        Text(hotel.hotel.district!, style: sans(size: 13, color: Palette.ink2)),
                     ],
                   ),
                 ),
                 _Count(n),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: Palette.ink3),
               ],
             ),
           ),
@@ -129,19 +134,69 @@ class _Count extends StatelessWidget {
   final int n;
 
   @override
-  Widget build(BuildContext context) => n > 0
-      ? Tooltip(
-          message: 'Вопросов к отелю: $n',
-          child: Badge(
-            label: Text('$n'),
-            backgroundColor: Palette.blue,
-            largeSize: 22,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: sans(size: 13, weight: FontWeight.w700, color: Colors.white),
-          ),
-        )
-      : const Tooltip(
-          message: 'Вопросов нет',
-          child: Icon(Icons.check_circle_rounded, size: 22, color: Palette.greenInk),
-        );
+  Widget build(BuildContext context) => MiniChip(
+    icon: n > 0 ? Icons.help_outline_rounded : Icons.check_rounded,
+    text: n == 0
+        ? 'всё заполнено'
+        : MediaQuery.widthOf(context) < 600
+        ? '$n' // на телефоне название важнее подписи
+        : plural(n, ('вопрос', 'вопроса', 'вопросов')),
+    ink: n > 0 ? Palette.blue : Palette.greenInk,
+    background: n > 0 ? Palette.blueTint : Palette.greenTint,
+  );
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Кабинет отельера', style: sans(size: 28, weight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      Text(
+        'Гости ищут то, чего мы о вашем отеле пока не знаем. '
+        'Ответьте на вопросы, и отель начнёт находиться по этим запросам.',
+        style: sans(size: 15, color: Palette.ink2, height: 1.45),
+      ),
+      const SizedBox(height: 20),
+      const _Steps(),
+    ],
+  );
+}
+
+/// Как это работает — три шага одной строкой: отельер сразу понимает, что от него нужно и зачем.
+class _Steps extends StatelessWidget {
+  const _Steps();
+
+  static const _items = [
+    'Найдите свой отель',
+    'Ответьте на вопросы гостей',
+    'Отель находят по новым запросам',
+  ];
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 20,
+    runSpacing: 10,
+    children: [
+      for (final (i, text) in _items.indexed)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 13,
+              backgroundColor: Palette.blueTint,
+              child: Text(
+                '${i + 1}',
+                style: sans(size: 12, weight: FontWeight.w700, color: Palette.blue),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(text, style: sans(size: 14, color: Palette.ink)),
+          ],
+        ),
+    ],
+  );
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/hotelier_token.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/hotelier/cabinet_header.dart';
 import 'package:odin_app/features/hotelier/conflicts_tab.dart';
 import 'package:odin_app/features/hotelier/facts_tab.dart';
 import 'package:odin_app/features/hotelier/hotelier_picker.dart';
@@ -91,7 +92,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
   Widget build(BuildContext context) {
     final hotelId = widget.hotelId;
     final hotels = ref.watch(hotelierHotelsProvider).asData?.value;
-    final name = hotels?.where((h) => h.hotel.id == hotelId).firstOrNull?.hotel.name;
+    final hotel = hotels?.where((h) => h.hotel.id == hotelId).firstOrNull?.hotel;
     final questions = ref.watch(questionsProvider(hotelId)).asData?.value;
     final facts = ref.watch(factsProvider(hotelId)).asData?.value;
     final passport = ref.watch(passportProvider(hotelId)).asData?.value;
@@ -101,7 +102,7 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
         constraints: const BoxConstraints(maxWidth: 880),
         child: Column(
           children: [
-            _Header(name: name ?? 'Кабинет отельера'),
+            CabinetHeader(hotelId: hotelId, hotel: hotel),
             _tabsBar(context, questions: questions, facts: facts, passport: passport),
             Expanded(
               child: TabBarView(
@@ -129,7 +130,9 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
     required HotelierPassport? passport,
   }) => TabBar(
     controller: _tabs,
-    isScrollable: MediaQuery.widthOf(context) < 520,
+    isScrollable: true,
+    tabAlignment: TabAlignment.start,
+    padding: const EdgeInsets.symmetric(horizontal: 8),
     tabs: [
       _tab('Вопросы', questions?.where(_isOpen).length),
       _tab('Расхождения', facts?.where((f) => f.hasConflict).length),
@@ -148,32 +151,24 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
         Text(text),
         if (count != null) ...[
           const SizedBox(width: 6),
-          Text(
-            '$count',
-            style: sans(size: 14, weight: FontWeight.w500, color: Palette.blue),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: count > 0 ? Palette.blueTint : Palette.page,
+              borderRadius: Radii.s,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              child: Text(
+                '$count',
+                style: sans(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: count > 0 ? Palette.blue : Palette.ink3,
+                ),
+              ),
+            ),
           ),
         ],
-      ],
-    ),
-  );
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
-    child: Row(
-      children: [
-        IconButton(
-          tooltip: 'Другой отель',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/hotelier'),
-        ),
-        Expanded(child: Text(name, style: Theme.of(context).textTheme.headlineSmall)),
       ],
     ),
   );
@@ -198,6 +193,13 @@ class _QuestionsTab extends ConsumerWidget {
                 title: 'Вопросов нет',
                 text: 'Всё нужное уже известно',
               )
-            : ListView(padding: const EdgeInsets.all(16), children: questionWidgets(list)),
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  CabinetImpact(questions: list),
+                  const SizedBox(height: 16),
+                  ...questionWidgets(list),
+                ],
+              ),
       );
 }

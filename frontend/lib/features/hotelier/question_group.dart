@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/icons.dart';
-import 'package:odin_app/features/hotelier/demand_badge.dart';
 import 'package:odin_app/features/hotelier/question_card.dart';
 
 /// Вопросы одного признака по разным юнитам (фасадам): один раскрываемый блок вместо N одинаковых карточек.
@@ -20,23 +20,22 @@ class QuestionGroup extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(color: Palette.surface, borderRadius: Radii.m),
       child: ExpansionTile(
-        leading: Icon(featureIcon(first.featureCode), color: Palette.blue),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: CircleAvatar(
+          radius: 18,
+          backgroundColor: Palette.blueTint,
+          child: Icon(featureIcon(first.featureCode), size: 20, color: Palette.blue),
+        ),
         title: Text(
           first.featureTitle ?? first.featureCode,
-          style: Theme.of(context).textTheme.titleSmall,
+          style: sans(size: 15, weight: FontWeight.w600),
         ),
-        subtitle: demand > 0
-            ? Align(
-                alignment: Alignment.centerLeft,
-                child: DemandBadge(demand: demand),
-              )
-            : null,
-        trailing: Tooltip(
-          message: open == 0 ? 'Все отвечены' : 'Без ответа: $open из ${questions.length}',
-          child: Badge(
-            label: Text('${open == 0 ? questions.length : open}'),
-            backgroundColor: open == 0 ? Palette.ink3 : Palette.blue,
-          ),
+        subtitle: Text(
+          [
+            if (open > 0) 'без ответа $open из ${questions.length}' else 'все отвечены',
+            if (demand > 0) 'гости искали ${plural(demand, ('раз', 'раза', 'раз'))}',
+          ].join(' · '),
+          style: sans(size: 13, color: Palette.ink2),
         ),
         shape: const Border(),
         collapsedShape: const Border(),
@@ -64,6 +63,7 @@ List<Widget> questionWidgets(List<HotelierQuestion> list) {
   }
   final seen = <String>{};
   final out = <Widget>[];
+  var first = true; // первый вопрос раскрыт: видно, как отвечать
   for (final q in sorted) {
     if (!seen.add(q.featureCode)) continue;
     final g = byCode[q.featureCode]!;
@@ -72,9 +72,14 @@ List<Widget> questionWidgets(List<HotelierQuestion> list) {
       ..add(
         g.length > 1 && withUnit == g.length
             ? QuestionGroup(questions: g)
-            : QuestionCard(key: ValueKey(q.id), question: q),
+            : QuestionCard(
+                key: ValueKey(q.id),
+                question: q,
+                expanded: first && q.status == HotelierQuestionStatusEnum.open,
+              ),
       )
       ..add(const SizedBox(height: 12));
+    first = false;
   }
   return out;
 }

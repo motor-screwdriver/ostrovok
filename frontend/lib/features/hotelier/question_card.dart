@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/errors.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/icons.dart';
 import 'package:odin_app/features/hotelier/answer_form.dart';
-import 'package:odin_app/features/hotelier/demand_badge.dart';
 import 'package:odin_app/features/hotelier/hotelier_providers.dart';
+import 'package:odin_app/features/hotelier/mini_chip.dart';
 import 'package:odin_app/features/hotelier/parsed_view.dart';
+import 'package:odin_app/features/hotelier/question_parts.dart';
 import 'package:odin_app/widgets/panel.dart';
 
 const _reasons = {
@@ -26,13 +28,17 @@ String? questionUnitLabel(HotelierQuestion q) {
   return q.unitLabel ?? RegExp('«([^»]+)»').firstMatch(q.question)?.group(1);
 }
 
-/// Вопрос агента: поле ответа, затем реплика отельера и разобранные поля.
+/// Вопрос агента карточкой-аккордеоном: в свёрнутом виде — что спрашиваем, сколько раз искали
+/// и почему спрашиваем; раскрытый — быстрый ответ кнопками и поле «своими словами».
 /// [flat] — внутри группы: без своей подложки, заголовок — только подпись юнита.
 class QuestionCard extends ConsumerStatefulWidget {
-  const QuestionCard({required this.question, super.key, this.flat = false});
+  const QuestionCard({required this.question, super.key, this.flat = false, this.expanded = false});
 
   final HotelierQuestion question;
   final bool flat;
+
+  /// Раскрыт сразу: так открыт первый вопрос — отельер видит, как отвечать, без лишнего клика.
+  final bool expanded;
 
   @override
   ConsumerState<QuestionCard> createState() => _QuestionCardState();
@@ -41,6 +47,7 @@ class QuestionCard extends ConsumerStatefulWidget {
 class _QuestionCardState extends ConsumerState<QuestionCard> {
   final _controller = TextEditingController();
   var _sent = '';
+  late var _open = widget.expanded || widget.flat;
 
   @override
   void dispose() {
@@ -66,11 +73,20 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title(context, q),
-        const SizedBox(height: 12),
-        Text(q.question, style: Theme.of(context).textTheme.bodyLarge),
-        const SizedBox(height: 12),
-        _body(q, flow),
+        InkWell(
+          borderRadius: Radii.m,
+          onTap: widget.flat ? null : () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: _title(context, q),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutQuart,
+          alignment: Alignment.topCenter,
+          child: _open ? _expanded(context, q, flow) : const SizedBox(width: double.infinity),
+        ),
       ],
     );
     return widget.flat
@@ -78,38 +94,71 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
         : Panel(child: content);
   }
 
-  /// Название признака (вне группы) и подпись юнита; причина вопроса — иконкой с подсказкой.
+  Widget _expanded(BuildContext context, HotelierQuestion q, AsyncValue<HotelierQuestion>? flow) =>
+      Padding(
+        padding: EdgeInsets.only(
+          top: 12,
+          left: widget.flat || MediaQuery.widthOf(context) < 600
+              ? 0
+              : 52, // на телефоне отступ съедает строку
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(q.question, style: sans(size: 16, height: 1.45)),
+            const SizedBox(height: 16),
+            _body(q, flow),
+          ],
+        ),
+      );
+
+  /// Иконка признака в круге, название и юнит; строкой ниже — спрос и причина; справа — статус.
   Widget _title(BuildContext context, HotelierQuestion q) {
-    final reason = _reasons[q.reason];
     final unit = questionUnitLabel(q);
-    final style = Theme.of(context).textTheme.titleSmall;
+    final answered = q.status != HotelierQuestionStatusEnum.open;
+    final title = widget.flat && unit != null
+        ? unit
+        : [q.featureTitle ?? q.featureCode, ?unit].join(' · ');
     return Row(
       children: [
-        Icon(
-          widget.flat ? Icons.explore_rounded : featureIcon(q.featureCode),
-          size: 20,
-          color: Palette.blue,
-        ),
-        const SizedBox(width: 8),
+        if (!widget.flat) ...[
+          QuestionBadge(icon: featureIcon(q.featureCode), done: answered),
+          const SizedBox(width: 16),
+        ],
         Expanded(
-          child: widget.flat && unit != null
-              ? Text(unit, style: style)
-              : Text.rich(
-                  TextSpan(
-                    text: q.featureTitle ?? q.featureCode,
-                    children: [if (unit != null) TextSpan(text: ' · $unit')],
-                  ),
-                  style: style,
-                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: sans(size: 15, weight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(_why(q), style: sans(size: 13, color: Palette.ink2)),
+            ],
+          ),
         ),
-        if ((q.demand ?? 0) > 0) ...[DemandBadge(demand: q.demand), const SizedBox(width: 8)],
-        if (reason != null)
-          Tooltip(
-            message: reason.$2,
-            child: Icon(reason.$1, size: 20, color: Palette.ink3, semanticLabel: reason.$2),
+        if (answered)
+          const MiniChip(
+            icon: Icons.check_rounded,
+            text: 'ответ есть',
+            ink: Palette.greenInk,
+            background: Palette.greenTint,
+          )
+        else if (!widget.flat)
+          AnimatedRotation(
+            turns: _open ? .5 : 0,
+            duration: const Duration(milliseconds: 220),
+            child: const Icon(Icons.expand_more_rounded, color: Palette.ink3),
           ),
       ],
     );
+  }
+
+  /// «Гости искали 43 раза · нет в открытых данных»: зачем отвечать — первым.
+  static String _why(HotelierQuestion q) {
+    final demand = q.demand ?? 0;
+    return [
+      if (demand > 0) 'Гости искали ${plural(demand, ('раз', 'раза', 'раз'))}',
+      ?_reasons[q.reason]?.$2,
+    ].join(' · ');
   }
 
   Widget _body(HotelierQuestion q, AsyncValue<HotelierQuestion>? flow) {
@@ -123,6 +172,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
             const SizedBox(height: 8),
           ],
           HotelierAnswerForm(featureCode: q.featureCode, onSubmit: _send),
+          const SizedBox(height: 12),
           _input(),
         ],
       );
@@ -131,9 +181,9 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        _Bubble(text: answerDisplay(text)),
+        AnswerBubble(text: answerDisplay(text)),
         const SizedBox(height: 8),
-        if (busy) const _Parsing() else ParsedView(question: q),
+        if (busy) const ParsingNote() else ParsedView(question: q),
       ],
     );
   }
@@ -146,10 +196,12 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
       builder: (context, _) => TextField(
         controller: _controller,
         maxLength: 2000,
+        minLines: 1,
+        maxLines: 4,
         textInputAction: TextInputAction.send,
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
-          hintText: 'Ответьте своими словами',
+          hintText: 'Или ответьте своими словами: агент разберёт',
           counterText: '',
           suffixIcon: IconButton(
             tooltip: 'Отправить',
@@ -158,45 +210,6 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
             onPressed: _controller.text.trim().isEmpty ? null : _submit,
           ),
         ),
-      ),
-    ),
-  );
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 520),
-    child: DecoratedBox(
-      decoration: const BoxDecoration(color: Palette.blueTint, borderRadius: Radii.m),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Text(text, style: sans()),
-      ),
-    ),
-  );
-}
-
-class _Parsing extends StatelessWidget {
-  const _Parsing();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    label: 'Разбираем ответ',
-    child: SizedBox(
-      width: 200,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ClipRRect(borderRadius: Radii.s, child: LinearProgressIndicator(minHeight: 4)),
-          const SizedBox(height: 6),
-          Text('Разбираем ответ', style: Theme.of(context).textTheme.bodySmall),
-        ],
       ),
     ),
   );

@@ -51,9 +51,9 @@ void _demand() {
       },
     );
 
-    expect(find.text('спрашивали 5 раз'), findsOneWidget);
-    expect(find.text('спрашивали 1 раз'), findsOneWidget);
-    expect(find.textContaining('спрашивали'), findsNWidgets(2));
+    expect(find.textContaining('Гости искали 5 раз'), findsOneWidget);
+    expect(find.textContaining('Гости искали 1 раз'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'Гости искали \d')), findsNWidgets(2));
     final top = [
       for (final t in ['Вид на море', 'Можно с питомцами', 'Тихая сторона'])
         tester.getTopLeft(find.text(t).first).dy,

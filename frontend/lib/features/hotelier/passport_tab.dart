@@ -175,15 +175,25 @@ class _MissedRow extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           // Строка не просто рассказывает об упущенном — ведёт закрыть пробел.
-          Row(
-            children: [
-              FilledButton.tonal(onPressed: () => go(0), child: const Text('Ответить гостям')),
-              const SizedBox(width: 8),
-              OutlinedButton(onPressed: () => go(2), child: const Text('Добавить факт')),
-            ],
-          ),
+          _actions(go),
         ],
       ),
     );
   }
+
+  Widget _actions(void Function(int tab) go) => Wrap(
+    spacing: 4,
+    children: [
+      TextButton.icon(
+        onPressed: () => go(0),
+        icon: const Icon(Icons.reply_rounded, size: 18),
+        label: const Text('Ответить гостям'),
+      ),
+      TextButton.icon(
+        onPressed: () => go(2),
+        icon: const Icon(Icons.add_rounded, size: 18),
+        label: const Text('Добавить факт'),
+      ),
+    ],
+  );
 }
