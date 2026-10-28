@@ -19,6 +19,17 @@ def _max_edits(word: str) -> int:
     return 1 if len(word) <= 5 else 2
 
 
+def _known_words(catalog: list[CatalogEntry], districts: list[District]) -> frozenset[str]:
+    """Слова и основы каталога (титулы, синонимы, описания, районы): такое слово — не опечатка.
+
+    «Рядом с портом» не превращается в «рядом с парком»: порт — осмысленное слово каталога
+    (описание круизных толп), хотя и лежит в двух правках от «парка»."""
+    texts = [f"{e.title} {' '.join(e.synonyms)} {e.description}" for e in catalog]
+    texts += [f"{d.name} {' '.join(d.aliases)}" for d in districts]
+    words = [t.text for text in texts for t in tokenize(text) if t.kind == "word"]
+    return frozenset(w for w in words if len(w) >= 4) | frozenset(stem(w) for w in words if len(w) >= 5)
+
+
 def correct_catalog_typos(text: str, catalog: list[CatalogEntry], districts: list[District]) -> str:
     """Исправляет лишь единственный однозначный близкий термин из каталога.
 
@@ -27,13 +38,14 @@ def correct_catalog_typos(text: str, catalog: list[CatalogEntry], districts: lis
     """
     phrases = _phrases(catalog, districts)
     terms = {term for phrase in phrases for term in phrase if len(term) >= 5}
+    known = _known_words(catalog, districts)
     words = list(_WORD.finditer(text))
-    replacements = _phrase_replacements(words, phrases)
+    replacements = _phrase_replacements(words, phrases, known)
     index = 0
 
     def replace(match: re.Match[str]) -> str:
         nonlocal index
-        replacement = replacements.get(index) or _correct_word(match.group(), terms)
+        replacement = replacements.get(index) or _correct_word(match.group(), terms, known)
         index += 1
         if replacement == match.group():
             return replacement
@@ -52,7 +64,9 @@ def _phrases(catalog: list[CatalogEntry], districts: list[District]) -> list[tup
     ]
 
 
-def _phrase_replacements(words: list[re.Match[str]], phrases: list[tuple[str, ...]]) -> dict[int, str]:
+def _phrase_replacements(
+    words: list[re.Match[str]], phrases: list[tuple[str, ...]], known: frozenset[str]
+) -> dict[int, str]:
     best: dict[int, tuple[int, str]] = {}
     normalized = [normalize(match.group()) for match in words]
     for phrase in phrases:
@@ -60,6 +74,8 @@ def _phrase_replacements(words: list[re.Match[str]], phrases: list[tuple[str, ..
             continue
         for start in range(len(words) - len(phrase) + 1):
             window = normalized[start : start + len(phrase)]
+            if any(_is_known(word, known) for word in window):
+                continue  # слово из словаря каталога — не опечатка: «рядом с портом» не «рядом с парком»
             distances = [_term_distance(word, term) for word, term in zip(window, phrase, strict=True)]
             too_far = any(d > _max_edits(word) for d, word in zip(distances, window, strict=True))
             if too_far or sum(distances) > len(phrase):
@@ -75,9 +91,13 @@ def _phrase_replacements(words: list[re.Match[str]], phrases: list[tuple[str, ..
     return {index: term for index, (_, term) in best.items()}
 
 
-def _correct_word(word: str, terms: set[str]) -> str:
+def _is_known(word: str, known: frozenset[str]) -> bool:
+    return word in known or (len(word) >= 5 and stem(word) in known)
+
+
+def _correct_word(word: str, terms: set[str], known: frozenset[str]) -> str:
     normalized = normalize(word)
-    if len(normalized) < 5 or normalized in terms:
+    if len(normalized) < 5 or normalized in terms or _is_known(normalized, known):
         return word
     ranked = sorted((_distance(normalized, term, 1), term) for term in terms)
     if not ranked:

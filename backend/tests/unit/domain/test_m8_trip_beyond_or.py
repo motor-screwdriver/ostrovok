@@ -43,7 +43,6 @@ def test_night_pharmacy_in_present_tense_and_any_word_order(full_catalog, distri
 
 def test_plain_pharmacy_stays_pharmacy_nearby(full_catalog, districts):
     parsed = parse_rules("аптека рядом", full_catalog, districts)
-
     assert [c.feature_code for c in parsed.must] == ["pharmacy_nearby"]
 
 
@@ -60,7 +59,6 @@ def test_not_by_the_road_maps_to_quiet_side(full_catalog, districts, text):
 @pytest.mark.parametrize("text", ["не у кладбища", "отель не рядом с вокзалом", "не у озера, тихо"])
 def test_unknown_negation_never_vanishes_silently(full_catalog, districts, text):
     parsed = parse_rules(text, full_catalog, districts)
-
     covered = " ".join([*(c.source_text or "" for c in parsed.must), *parsed.unmapped])
     assert all(w in covered for w in ("кладбища", "вокзалом", "озера") if w in text)
 
@@ -112,7 +110,6 @@ def test_or_group_needs_any_alternative_not_all():
     only_pool = Candidate("h1", "A", (uv("pool", True), uv("breakfast", False)))
     neither = Candidate("h2", "B", (uv("pool", False), uv("breakfast", False)))
     unknown = Candidate("h3", "C", (uv("pool", False), uv("breakfast", None, status="unknown")))
-
     ranked = {c.hotel_id: score_candidate(c, q) for c in (only_pool, neither, unknown)}
 
     assert ranked["h1"] is not None and ranked["h1"].score == 0.9
@@ -123,7 +120,6 @@ def test_or_group_needs_any_alternative_not_all():
 
 def test_and_of_same_conditions_still_requires_both():
     q = ParsedQuery(must=[cond("pool"), cond("breakfast")])
-
     assert score_candidate(Candidate("h1", "A", (uv("pool", True), uv("breakfast", False))), q).matched_count == 1
 
 
@@ -148,29 +144,12 @@ def test_beyond_radius_text_is_farther_than_one_and_half_km():
     assert format_beyond(1500, "m") == "дальше 1,5 км" and "дальше 1,5 км" in template([fact])[0]
 
 
-def test_map_layer_absent_value_is_not_shown_as_zero_db():
-    """«Слой досуга не выделяет фасад» — текстом, а не «0 дБ»: ноль — это отсутствие источника."""
-    fact = Fact(
-        "night_leisure_noise",
-        "Шум ночных заведений",
-        "match",
-        0,
-        "dB",
-        {"map_layer_absent": True},
-        None,
-        ("o1",),
-        ("bcn_noise_map",),
-    )
-
-    text = template([fact])[0]
-    assert "0 дБ" not in text and "заведения досуга не шумят на фасад" in text
-    assert "по официальной карте шума" in text
-    assert (
-        evaluate(
-            cond("night_leisure_noise", "lte", 45), uv("night_leisure_noise", 0, details={"map_layer_absent": True})
-        )
-        == "match"
-    )
+def test_map_layer_absent_is_match_and_far_from_port_means_zero():
+    """Слой досуги не выделяет фасад: 0 — совпадение «без ночных баров»; дальше порта — тоже 0, но это good."""
+    quiet = uv("night_leisure_noise", 0, details={"map_layer_absent": True})
+    far_port = uv("cruise_crowds", 0, details={"far_from_port": True})
+    assert evaluate(cond("night_leisure_noise", "lte", 45), quiet) == "match"
+    assert evaluate(cond("cruise_crowds", "lte", 200), far_port) == "match"
 
 
 # ---------- M6: даты поездки ----------

@@ -114,3 +114,21 @@ def test_template_bool_true_with_details_lists_only_details() -> None:
     f = fact(value=True, details={"distance_m": 120, "crosses_major_road": True})
 
     assert template([f])[0] == "Тихая сторона: 120 м, через магистраль."
+
+
+def test_template_map_layer_absent_is_worded_not_zero_db() -> None:
+    """«Слой досуга не выделяет фасад» — словами, а не «0 дБ»: ноль — отсутствие источника, не измерение."""
+    f = Fact(
+        "night_leisure_noise",
+        "Шум ночных заведений",
+        "match",
+        0,
+        "dB",
+        {"map_layer_absent": True},
+        None,
+        ("o1",),
+        ("bcn_noise_map",),
+    )
+
+    text = template([f])[0]
+    assert text == "Шум ночных заведений: заведения досуга не шумят на фасад по официальной карте шума."
