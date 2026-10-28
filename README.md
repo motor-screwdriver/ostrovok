@@ -41,7 +41,8 @@ Postgres 55433, OTP 8090 (`make demo-full`), API e2e 18000. Полная таб�
 4. «быстрый мобильный интернет, рядом работает круглосуточно, не душно ночью» — Speedtest by Ookla, перепись помещений
    BCN 2024, архив Open-Meteo.
 
-Городские слои грузит `python -m odin_data city_extra` (data_pipeline), фото сайта отеля/Openverse/Flickr — `media_extra`.
+Городские слои грузит `python -m odin_data city_extra` (data_pipeline), фото Островка/сайта отеля/Openverse/Flickr — `media_extra`,
+запасной «вид рядом» для отелей без фото — `media_nearby`.
 
 Кабинет отельера — вкладка «Отельеру»: вопросы агента, ответ свободным текстом, разбор по полям, расхождения источников.
 

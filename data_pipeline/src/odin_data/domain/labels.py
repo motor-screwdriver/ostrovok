@@ -12,7 +12,7 @@ ORIGIN_MEANING = {
 }
 # источник метки (label_source) -> происхождение; неизвестный источник считается самым слабым — same_source
 ORIGIN_BY_SOURCE = {
-    "wikidata_p1101": "independent",
+    "wikidata_p1101": "independent", "ostrovok_card": "independent",
     "catastro": "same_source", "osm_height": "same_source", "tourism_registry": "same_source",
     "bcn_noise_map_2017": "same_source",
     "estimate_orientation": "estimate", "estimate_straight_line": "estimate",

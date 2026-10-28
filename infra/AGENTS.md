@@ -8,6 +8,8 @@
 - `postgres/initdb/20-restore-demo.sh` — при первом старте пустого тома делает `pg_restore` из `data/demo/odin.dump`
   (нет дампа — пропускает; файл не `PGDMP`, например указатель Git LFS, — падает с понятной ошибкой). Затем `migrate` доводит схему до head. Образ `imresamu/postgis` (arm64; `postgis/postgis` только amd64).
   Сброс: `docker compose down -v`.
+- `postgres/refresh-prod-db.sh` — `make prod`: сменился `odin.dump` (sha в `.demo-dump.sha`) — данные заливаются из
+  него заново, а аудит LLM/API, геолокации IP и логи поиска/вопросов прода сохраняются.
 - `graphhopper/` — GraphHopper 11 (образ `israelhikingmap/graphhopper`, есть arm64). `config.yml`: профили foot (с высотами,
   custom model `foot_elevation`) и car, изохроны, encoded values для path details (`road_class`, `road_environment`).
   Граф строится из `data/demo/osm/barcelona.osm.pbf` при первом старте (~1 мин) в томе `gh-data`; смена PBF/конфига — пересборка

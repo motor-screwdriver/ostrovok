@@ -18,6 +18,7 @@ from odin_api.infrastructure.views import (
     media_and_sources,
     media_view,
     observation_view,
+    real_photos_first,
 )
 
 #: Фото в одном рилсе, пока отельер не загрузит больше.
@@ -150,7 +151,10 @@ async def _summaries(conn: AsyncConnection, ids: list[str]) -> dict[str, Json]:
 def _reel_media(rows: Any) -> dict[str, Json]:
     """Первое видео побеждает, фото — первые REEL_PHOTOS в порядке MEDIA_ORDER; остальное в ленту не попадает."""
     media: dict[str, Json] = {}
+    by_hotel: dict[Any, list[Any]] = {}
     for m in rows:
+        by_hotel.setdefault(m.hotel_id, []).append(m)
+    for m in (m for group in by_hotel.values() for m in real_photos_first(group)):
         reel = media.setdefault(str(m.hotel_id), {"video_url": None, "photos": []})
         if reel["video_url"] is None and m.url.split("?")[0].lower().endswith(VIDEO_EXT):
             reel["video_url"] = media_url(m.url, m.source)

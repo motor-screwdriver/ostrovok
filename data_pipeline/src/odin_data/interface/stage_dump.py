@@ -51,7 +51,7 @@ def clean_copy(s: Settings) -> None:
     _run(s, "psql", "-U", "odin", "-d", TMP_DB, "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM source_cache WHERE source IN ({sources})",
          "-c", JOBS_CLEANUP, "-c", "VACUUM FULL jobs",
-         "-c", "TRUNCATE llm_audit, request_audit")  # fmt: skip
+         "-c", "TRUNCATE llm_audit, request_audit, client_geo")  # fmt: skip
 
 
 def dump(s: Settings) -> None:

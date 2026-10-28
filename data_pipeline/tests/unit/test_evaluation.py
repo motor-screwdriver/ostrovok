@@ -89,7 +89,7 @@ def test_report_states_how_few_independent_labels_there_are() -> None:
 
     text = rep.report_md(ev.compute(items, 0, 1), ev.by_origin(items), ev.per_feature(items))
 
-    assert "Независимых меток: **1** из 10" in text and "Почему независимых меток мало" in text
+    assert "Независимых меток: **1** из 10" in text and "Откуда независимые метки" in text
 
 
 def test_report_without_independent_labels_says_accuracy_is_not_measured() -> None:

@@ -1,4 +1,6 @@
-from odin_data.domain.media_match import Photo, distance_m, pick, score
+from dataclasses import replace
+
+from odin_data.domain.media_match import Photo, distance_m, nearest, pick, score
 
 LAT, LON = 41.386, 2.1948
 
@@ -80,3 +82,13 @@ def test_pick_keeps_best_first_dedups_and_limits() -> None:
 
 def test_distance_is_none_without_coordinates() -> None:
     assert distance_m(photo("x", lat=None, lon=None), LAT, LON) is None
+
+
+def test_nearest_fallback_keeps_geotagged_thumbs_by_distance() -> None:
+    far = replace(photo("Street far", lat=LAT + 0.002), thumb_url="t1")
+    near = replace(photo("Street near", lat=LAT + 0.0005), thumb_url="t2")
+    no_thumb, video = photo("No thumb"), replace(photo("Clip"), url="https://x/clip.webm", thumb_url="t3")
+
+    portrait = replace(photo("Maria Josep Estanyol1", lat=LAT + 0.0001), thumb_url="t4", categories=("Portraits",))
+
+    assert nearest([far, no_thumb, video, near, near, portrait], LAT, LON) == [near, far]

@@ -90,5 +90,6 @@ def write_csv(rows: list[tuple[Any, ...]], dest: Path) -> int:
         w = csv.writer(fh)
         w.writerow(COLUMNS)
         for r in rows:
-            w.writerow([str(r[0]), *r[1:5], str(r[5]).lower(), lb.origin_of(r[4])])
+            truth = str(r[3]).lower() if isinstance(r[3], bool) else r[3]  # eval читает true/false
+            w.writerow([str(r[0]), r[1], r[2], truth, r[4], str(r[5]).lower(), lb.origin_of(r[4])])
     return len(rows)

@@ -9,7 +9,7 @@ from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from odin_api.domain.labels import unit_label
-from odin_api.domain.media import media_url
+from odin_api.domain.media import NEARBY_SOURCE, media_url
 from odin_api.infrastructure.common import iso, sid, uuids
 from odin_api.infrastructure.knowledge import snapshot, supporting
 
@@ -108,11 +108,24 @@ def _view(r: Any, obs: dict[Any, Json], questions: dict[tuple[str, str | None], 
     }
 
 
-#: Порядок фото: сайт отеля (точно этот отель), Commons, затем Flickr/Openverse; внутри источника — по url (стабильно).
+#: Порядок фото: галерея Островка, сайт отеля, Commons, Flickr/Openverse, вид рядом. Внутри источника — по url
+#: (стабильно), у Островка — по title «Ostrovok 01: …»: порядок его галереи, первое фото главное.
 MEDIA_ORDER = (
-    case((hotel_media.c.source == "hotel_website", 0), (hotel_media.c.source == "wikimedia_commons", 1), else_=2),
-    hotel_media.c.url,
+    case(
+        (hotel_media.c.source == "ostrovok", 0),
+        (hotel_media.c.source == "hotel_website", 1),
+        (hotel_media.c.source == "wikimedia_commons", 2),
+        (hotel_media.c.source == NEARBY_SOURCE, 4),
+        else_=3,
+    ),
+    case((hotel_media.c.source == "ostrovok", hotel_media.c.title), else_=hotel_media.c.url),
 )
+
+
+def real_photos_first(rows: list[Any]) -> list[Any]:
+    """Вид улицы рядом (NEARBY_SOURCE) — запасное фото: только если у отеля нет ни одного своего."""
+    own = [m for m in rows if m.source != NEARBY_SOURCE]
+    return own or rows
 
 
 def media_view(m: Any) -> Json:
@@ -122,12 +135,8 @@ def media_view(m: Any) -> Json:
 
 async def media_and_sources(conn: AsyncConnection, hotel_id: str) -> tuple[list[Json], list[Json]]:
     (hid,) = uuids([hotel_id])
-    media = [
-        media_view(m)
-        for m in (
-            await conn.execute(select(hotel_media).where(hotel_media.c.hotel_id == hid).order_by(*MEDIA_ORDER))
-        ).all()
-    ]
+    rows = (await conn.execute(select(hotel_media).where(hotel_media.c.hotel_id == hid).order_by(*MEDIA_ORDER))).all()
+    media = [media_view(m) for m in real_photos_first(list(rows))]
     links = hotel_source_links
     sources = [
         {

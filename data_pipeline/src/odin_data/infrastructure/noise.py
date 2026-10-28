@@ -40,3 +40,19 @@ def iter_rows(path: Path, mask: Any) -> Iterator[tuple[Any, ...]]:
             v = float(cols[field][i])
             if v > 0:
                 yield layer, period, round(v, 1), db_range(v), hexg
+
+
+def loudest_near(path: Path, x: float, y: float, radius: float) -> dict[str, float]:
+    """Самый громкий фасад слоя total в radius м от точки (EPSG:25831) по периодам: датчик висит на уличной стороне,
+    а ближайший по расстоянию отрезок бывает двором или торцом соседнего дома."""
+    meta, _, geoms, data = read(str(path), layer=LAYER, bbox=(x - radius, y - radius, x + radius, y + radius))
+    cols = dict(zip(meta["fields"], data, strict=True))
+    point = shapely.Point(x, y)
+    out: dict[str, float] = {}
+    for i, w in enumerate(geoms):
+        if shapely.from_wkb(w).distance(point) > radius:
+            continue
+        for layer, period, field in FIELDS:
+            if layer == "total" and (v := float(cols[field][i])) > 0:
+                out[period] = max(out.get(period, 0.0), round(v, 1))
+    return out

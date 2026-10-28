@@ -4,10 +4,10 @@
 Этапы идемпотентны (повторный запуск не дублирует строки). Кэш скачанного — `.cache/` (в git не попадает).
 
 Этапы: `download`, `clip`, `osm`, `trees`, `districts`, `hotels`, `flags`, `registry`, `describe`, `buildings`, `units`,
-`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `labels`, `eval`, `dump`,
+`noise`, `dsm`, `hgt`, `city`, `hut`, `city_extra`, `websites`, `overture`, `media`, `media_extra`, `media_nearby`, `noise_check`, `review_noise`, `labels`, `eval`, `dump`,
 `tiles`. Группы: `load` (osm → districts →
-hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, labels,
-tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
+hotels → flags → buildings → units → noise → city → overture → describe), `all` (download, clip, load, dsm, hgt, media, media_nearby,
+labels, tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — сколько отелей берётся; уже загруженные при росте лимита сохраняются;
 `BUFFER_M` (500) — радиус обрезки зданий вокруг отеля. Живая БД стека: `DATABASE_URL=postgresql://odin:odin@localhost:55433/odin`.
 
 Аддитивные этапы для живой БД (ничего не удаляют, идемпотентны): `trees` (osm_features kind=tree), `hut` (city_points hut),
@@ -17,8 +17,9 @@ tiles). `HOTEL_LIMIT` (по умолчанию 200 — демо-срез) — с
 `car_free_street` — улицы без машин, `beach_status` — флаги/медузы Generalitat по пляжам (и по месяцам),
 `ookla_mobile`/`ookla_fixed` — скорость интернета, `cruise_month` — круизные пассажиры Порта Барселоны по месяцам,
 `pollen_month` — пыльца CAMS по месяцам; оба несут `props.by_month` для дат поездки), `websites` (главная сайта сети →
-страница отеля из OSM/Overture), `media_extra` (фото с сайта отеля,
-Openverse, Flickr при `FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api).
+страница отеля из OSM/Overture), `media_extra` (галерея отеля на Островке, фото с сайта отеля, Openverse, Flickr при
+`FLICKR_API_KEY`; сайт отеля клиент видит через `/media/site` api), `media_nearby` (после `media_extra`: отелям без
+фото — ближайшие геофото улицы Commons, в выдаче последними).
 
 ## Воспроизведение демо-среза
 
@@ -44,10 +45,13 @@ PBF>` (клип её теряет — sidecar `data/demo/osm/barcelona.osm.json`
 
 ## Eval
 
-Метки (`labels.csv`, `labels_independent.csv`) имеют `origin`: `independent` (Wikidata P1101 — источник, которого система не
-использует), `same_source` (Catastro, реестр, карта шума — те же источники, что значения), `estimate`, `synthetic`. Точность —
+Метки (`labels.csv`, `labels_independent.csv`) имеют `origin`: `independent` (Wikidata P1101 и карточки Островка `ostrovok_card` —
+источники, которых система для значений не использует; unit `any` — «хотя бы один фасад»), `same_source` (Catastro, реестр, карта шума — те же источники, что значения), `estimate`, `synthetic`. Точность —
 только по `independent` (`odin_eval_accuracy_ratio{kind="independent"}`, NaN без таких меток); остальное — согласованность.
-`report.md` пишет размер независимой выборки, интервал Уилсона и причину, почему её мало.
+`report.md` пишет размер независимой выборки, интервал Уилсона и откуда независимые метки.
+`noise_check` сверяет карту шума с городскими датчиками (`noise_check.md`, `noise_check.prom`, точки `city_points`
+`noise_sensor`); `review_noise` — с жалобами гостей в отзывах Островка (`review_noise.md`, `.prom`, контроль —
+жалобы на соседей); кэш HTML карточек Островка — `.cache/ostrovok`.
 
 ## Что где лежит в БД
 

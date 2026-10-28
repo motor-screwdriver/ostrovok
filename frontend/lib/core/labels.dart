@@ -19,7 +19,36 @@ const _sources = {
   'eea_bathing': 'EEA: качество воды',
   'bicing_gbfs': 'Bicing',
   'hotel_website': 'Сайт отеля',
+  'ostrovok': 'Островок',
+  'wikimedia_nearby': 'Вид рядом с отелем (Commons)',
+  'wikimedia_commons': 'Wikimedia Commons',
   'llm_composite': 'Сочетание фактов',
+  'rules_composite': 'Сочетание фактов',
+  'dsm_raster': 'Модель высот зданий и рельефа',
+  'astral+dsm_raster': 'Солнце и модель высот',
+  'osm_noise_proxy': 'Оценка шума по OpenStreetMap',
+  'bcn_opendata': 'Open Data BCN',
+  'generalitat_beaches': 'Пляжи Каталонии (Generalitat)',
+  'hotel_website_keywords': 'Сайт отеля',
+  'hotel_website_quote': 'Сайт отеля',
+  'ookla': 'Ookla Speedtest',
+  'open_meteo_archive': 'Open-Meteo: архив погоды',
+  'open_meteo_marine': 'Open-Meteo: море',
+  'open_meteo_cams': 'Open-Meteo: воздух (CAMS)',
+  'otp': 'OpenTripPlanner',
+  'port_barcelona': 'Порт Барселоны',
+  'commons': 'Wikimedia Commons',
+};
+
+/// Как источник проверен независимо (data/labels/noise_check.md, review_noise.md, report.md).
+const _checks = {
+  'bcn_noise_map':
+      'Проверено: с датчиками шума города расходится в среднем на 3 дБ, '
+      'а у громких по карте отелей гости в 2,3 раза чаще жалуются на шум улицы',
+  'osm_noise_proxy':
+      'Грубая оценка: на датчиках города ошибается в среднем на 7 дБ, поэтому весит меньше карты',
+  'dsm_raster': 'Проверено: вид на море совпал с карточками Островка у 12 из 16 отелей',
+  'tourism_registry': 'Проверено: звёзды совпали с Островком у 162 из 164 отелей',
 };
 
 const _methods = {
@@ -66,6 +95,7 @@ String snake(String s) => s
     .replaceAll(RegExp(r'_$'), '');
 
 String sourceLabel(String code) => _sources[snake(code)] ?? code;
+String? sourceCheck(String code) => _checks[snake(code)];
 String methodLabel(String code) => _methods[snake(code)] ?? code;
 String groupLabel(String code) => _groups[snake(code)] ?? code;
 String sideLabel(String code) => _sides[code] ?? code;

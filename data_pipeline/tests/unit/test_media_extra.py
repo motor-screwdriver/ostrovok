@@ -1,5 +1,5 @@
 from odin_data.domain.media_match import Photo, pick, score
-from odin_data.infrastructure import flickr, openverse, site_images
+from odin_data.infrastructure import flickr, openverse, ostrovok, site_images
 from odin_data.interface.stage_media_extra import _replace_where
 
 HOTEL, LAT, LON = "Hotel Arts Barcelona", 41.3869, 2.1964
@@ -103,3 +103,30 @@ def test_replace_where_keeps_rows_of_hotels_without_new_photos() -> None:
     assert where == "source = ANY(%s) AND NOT ((source = %s AND hotel_id = ANY(%s)))"
     assert params == ["hotel_website", ["h1", "h2"]]
     assert _replace_where({"website": []}) == ("source = ANY(%s)", [])
+
+
+def test_ostrovok_gallery_keeps_order_sizes_and_is_trusted() -> None:
+    img = '{{"amenityId":0,"height":9,"width":6,"category":"{}","categoryEnum":6,"tmpl":"https://cdn.ostrovok.ru/t/{{size}}/content/{}.jpeg"}}'
+    page = "".join(img.format(c, h) for c, h in (("Exterior", "b2"), ("Lobby", "a1"), ("Exterior", "b2")))
+
+    photos = ostrovok.parse_gallery(page, "Островок: Arts")
+
+    assert [p.thumb_url for p in photos] == ["https://cdn.ostrovok.ru/t/640x400/content/b2.jpeg",
+                                             "https://cdn.ostrovok.ru/t/640x400/content/a1.jpeg"]  # fmt: skip
+    assert photos[0].url.endswith("/t/1024x768/content/b2.jpeg")
+    assert pick(photos, HOTEL, LAT, LON) == photos  # имя сверено при поиске; порядок галереи сохранён
+
+
+def test_ostrovok_match_needs_full_name_or_address() -> None:
+    def hit(name: str, address: str = "", region: str = "Barcelona") -> dict[str, str]:
+        return {"hotel_name": name, "hotel_address": address, "region_name_en": region}
+
+    assert ostrovok.matches("Catalonia Barcelona Beach", None, hit("Отель Сatalonia Barcelona Beach"))  # кириллица
+    assert ostrovok.matches("Hotel Brummel", "C Nou de la Rambla 174", hit("Hotel Brummell", "Nou de la Rambla 174"))
+    assert not ostrovok.matches("Hotel Brummel", None, hit("Hotel Brummell"))  # одно слово — только с адресом
+    assert not ostrovok.matches("Hotel NH Diagonal Center", "C Àlaba 94*96", hit("NH Barcelona Diagonal Poblenou",
+                                                                                  "Avinguda Diagonal 205"))  # fmt: skip
+    assert not ostrovok.matches("Hotel Arts Barcelona", None, hit("Hotel Arts Barcelona", region="Sitges"))
+    assert ostrovok.same_address("Av Paral·lel 57*59", "Avinguda del Paral.lel, 57-59, Барселона")
+    assert ostrovok.same_address("C Equador 20", "Carrer de l'Ecuador, 20") and ostrovok.same_address(
+        "Carrer la Rambla 44", "La Rambla, 44 - Colon, 2")  # fmt: skip

@@ -1,0 +1,81 @@
+# TYPE odin_noise_check_n gauge
+odin_noise_check_n{year="2017",period="ld"} 52
+odin_noise_check_n{year="2017",period="le"} 52
+odin_noise_check_n{year="2017",period="ln"} 52
+odin_noise_check_n{year="2017",period="lden"} 52
+odin_noise_check_n{year="2023",period="ld"} 115
+odin_noise_check_n{year="2023",period="le"} 115
+odin_noise_check_n{year="2023",period="ln"} 115
+odin_noise_check_n{year="2023",period="lden"} 115
+# TYPE odin_noise_check_bias_db gauge
+odin_noise_check_bias_db{year="2017",period="ld"} -0.83
+odin_noise_check_bias_db{year="2017",period="le"} -2.82
+odin_noise_check_bias_db{year="2017",period="ln"} -1.84
+odin_noise_check_bias_db{year="2017",period="lden"} -1.85
+odin_noise_check_bias_db{year="2023",period="ld"} -1.35
+odin_noise_check_bias_db{year="2023",period="le"} -3.16
+odin_noise_check_bias_db{year="2023",period="ln"} -1.65
+odin_noise_check_bias_db{year="2023",period="lden"} -1.97
+# TYPE odin_noise_check_mae_db gauge
+odin_noise_check_mae_db{year="2017",period="ld"} 2.99
+odin_noise_check_mae_db{year="2017",period="le"} 4.09
+odin_noise_check_mae_db{year="2017",period="ln"} 3.28
+odin_noise_check_mae_db{year="2017",period="lden"} 3.16
+odin_noise_check_mae_db{year="2023",period="ld"} 4.24
+odin_noise_check_mae_db{year="2023",period="le"} 5.17
+odin_noise_check_mae_db{year="2023",period="ln"} 3.87
+odin_noise_check_mae_db{year="2023",period="lden"} 3.84
+# TYPE odin_noise_check_baseline_mae_db gauge
+odin_noise_check_baseline_mae_db{year="2017",period="ld"} 2.8
+odin_noise_check_baseline_mae_db{year="2017",period="le"} 3.12
+odin_noise_check_baseline_mae_db{year="2017",period="ln"} 3.0
+odin_noise_check_baseline_mae_db{year="2017",period="lden"} 2.72
+odin_noise_check_baseline_mae_db{year="2023",period="ld"} 2.53
+odin_noise_check_baseline_mae_db{year="2023",period="le"} 2.95
+odin_noise_check_baseline_mae_db{year="2023",period="ln"} 3.33
+odin_noise_check_baseline_mae_db{year="2023",period="lden"} 2.88
+# TYPE odin_noise_check_sd_db gauge
+odin_noise_check_sd_db{year="2017",period="ld"} 3.86
+odin_noise_check_sd_db{year="2017",period="le"} 5.04
+odin_noise_check_sd_db{year="2017",period="ln"} 3.77
+odin_noise_check_sd_db{year="2017",period="lden"} 3.6
+odin_noise_check_sd_db{year="2023",period="ld"} 5.32
+odin_noise_check_sd_db{year="2023",period="le"} 6.06
+odin_noise_check_sd_db{year="2023",period="ln"} 5.63
+odin_noise_check_sd_db{year="2023",period="lden"} 5.16
+# TYPE odin_noise_check_pearson gauge
+odin_noise_check_pearson{year="2017",period="ld"} 0.644
+odin_noise_check_pearson{year="2017",period="le"} 0.291
+odin_noise_check_pearson{year="2017",period="ln"} 0.564
+odin_noise_check_pearson{year="2017",period="lden"} 0.528
+odin_noise_check_pearson{year="2023",period="ld"} 0.519
+odin_noise_check_pearson{year="2023",period="le"} 0.232
+odin_noise_check_pearson{year="2023",period="ln"} 0.415
+odin_noise_check_pearson{year="2023",period="lden"} 0.404
+# TYPE odin_noise_check_spearman gauge
+odin_noise_check_spearman{year="2017",period="ld"} 0.664
+odin_noise_check_spearman{year="2017",period="le"} 0.292
+odin_noise_check_spearman{year="2017",period="ln"} 0.534
+odin_noise_check_spearman{year="2017",period="lden"} 0.508
+odin_noise_check_spearman{year="2023",period="ld"} 0.522
+odin_noise_check_spearman{year="2023",period="le"} 0.256
+odin_noise_check_spearman{year="2023",period="ln"} 0.572
+odin_noise_check_spearman{year="2023",period="lden"} 0.515
+# TYPE odin_noise_check_map_quiet gauge
+odin_noise_check_map_quiet{year="2017",period="ld"} 0
+odin_noise_check_map_quiet{year="2017",period="le"} 0
+odin_noise_check_map_quiet{year="2017",period="ln"} 0
+odin_noise_check_map_quiet{year="2017",period="lden"} 0
+odin_noise_check_map_quiet{year="2023",period="ld"} 5
+odin_noise_check_map_quiet{year="2023",period="le"} 7
+odin_noise_check_map_quiet{year="2023",period="ln"} 5
+odin_noise_check_map_quiet{year="2023",period="lden"} 3
+# TYPE odin_noise_check_false_quiet gauge
+odin_noise_check_false_quiet{year="2017",period="ld"} 0
+odin_noise_check_false_quiet{year="2017",period="le"} 0
+odin_noise_check_false_quiet{year="2017",period="ln"} 0
+odin_noise_check_false_quiet{year="2017",period="lden"} 0
+odin_noise_check_false_quiet{year="2023",period="ld"} 5
+odin_noise_check_false_quiet{year="2023",period="le"} 7
+odin_noise_check_false_quiet{year="2023",period="ln"} 5
+odin_noise_check_false_quiet{year="2023",period="lden"} 3

@@ -6,14 +6,14 @@ from typing import Any
 
 import httpx
 
-from odin_data.domain.media_match import NEAR_M, Photo
+from odin_data.domain.media_match import NEAR_M, VIDEO, Photo
 from odin_data.infrastructure.http import UA, SourceUnavailable
 
 API = "https://commons.wikimedia.org/w/api.php"
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 PHOTO_EXT = (".jpg", ".jpeg", ".png")
 #: webm играет в Chrome/Android, но не в iOS Safari — рилс тогда показывает слайдшоу из фото.
-VIDEO_EXT = (".webm", ".ogv")
+VIDEO_EXT = VIDEO
 PROPS = {
     "prop": "imageinfo|coordinates|categories", "iiprop": "url|extmetadata", "iiurlwidth": 320,
     "iiextmetadatafilter": "ImageDescription|Artist|LicenseShortName", "cllimit": "max", "colimit": "max",
