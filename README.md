@@ -23,8 +23,8 @@
 ## Быстрый старт
 
 ```bash
-git lfs install && git lfs pull   # демо-данные data/demo лежат в Git LFS; без этого дамп БД — указатель и стек пустой
-cp .env.example .env && make demo # проверит данные, соберёт и поднимет стек, прогонит смоук-поиск
+git lfs install && git lfs pull
+cp .env.example .env && make demo 
 ```
 
 Нужны Docker и Git LFS, на диске несколько ГБ (образы и данные). Flutter, Node и Python на хосте не нужны: готовые сборки
