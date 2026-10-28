@@ -133,15 +133,11 @@ class _ListState extends ConsumerState<_List> {
   }
 
   /// «Нашли N отелей» с разобранными условиями и переключателем «Список/Лента».
-  Widget _header(SearchResponse r) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(child: ResultsHeader(response: r)),
-      if (r.results.isNotEmpty && queryUnderstood(r.parsed)) ...[
-        const SizedBox(width: 12),
-        ViewSwitch(reels: false, query: ref.watch(queryProvider)),
-      ],
-    ],
+  Widget _header(SearchResponse r) => ResultsHeader(
+    response: r,
+    trailing: r.results.isNotEmpty && queryUnderstood(r.parsed)
+        ? ViewSwitch(reels: false, query: ref.watch(queryProvider))
+        : null,
   );
 
   /// «Не поняли запрос»: примеры и сценарии под рукой, чтобы не оставлять пользователя с пустотой.

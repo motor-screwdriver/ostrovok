@@ -10,7 +10,7 @@ const exampleQueries = [
   'тихий номер с видом на закат недалеко от моря',
   'с собакой до 10 кг, рядом парк',
   'чтобы ночью работала аптека и был быстрый интернет',
-  'рядом зарядка для электромобиля',
+  'с видом на Саграду Фамилию',
   'с видом на море, чтобы дойти до пляжа за 10 минут',
 ];
 
@@ -20,6 +20,12 @@ class QueryNotifier extends Notifier<String?> {
   String? build() => null;
 
   void submit(String text) => state = text.trim().isEmpty ? null : text.trim();
+}
+
+/// На главную: поле пустое, выдача сброшена — снова приветствие с примерами.
+void resetSearch(WidgetRef ref) {
+  ref.read(queryDisplayProvider.notifier).text = '';
+  ref.read(queryProvider.notifier).submit('');
 }
 
 final NotifierProvider<QueryNotifier, String?> queryProvider =

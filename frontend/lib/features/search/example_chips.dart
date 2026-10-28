@@ -6,7 +6,7 @@ const _meta = [
   ('Закат и тишина', Icons.wb_twilight_rounded),
   ('С собакой, рядом парк', Icons.pets_rounded),
   ('Аптека ночью и Wi-Fi', Icons.local_pharmacy_rounded),
-  ('Зарядка для электромобиля', Icons.ev_station_rounded),
+  ('Вид на Саграду Фамилию', Icons.church_rounded),
   ('Море, пляж 10 мин', Icons.beach_access_rounded),
 ];
 

@@ -40,7 +40,7 @@ class ResultCard extends ConsumerWidget {
     final focused = ref.watch(focusedHotelProvider) == hotel.id;
     return LayoutBuilder(
       builder: (context, c) {
-        final photo = c.maxWidth < 480 ? 96.0 : 132.0;
+        final narrow = c.maxWidth < 480;
         return Material(
           color: Palette.surface,
           clipBehavior: Clip.antiAlias,
@@ -54,33 +54,53 @@ class ResultCard extends ConsumerWidget {
           child: InkWell(
             onTap: () => context.go('/hotel/${hotel.id}'),
             onHover: (h) => ref.read(focusedHotelProvider.notifier).focus(h ? hotel.id : null),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  HotelPhoto(url: hotel.photoUrl, width: photo, height: photo),
-                  const SizedBox(width: 12),
-                  Expanded(child: _body(c.maxWidth)),
-                ],
-              ),
-            ),
+            child: Padding(padding: const EdgeInsets.all(12), child: narrow ? _narrow() : _wide()),
           ),
         );
       },
     );
   }
 
-  Widget _body(double width) => _Body(
+  /// Телефон: фото и заголовок в первой строке, плашки и объяснение ниже на всю ширину карточки —
+  /// иначе они сжимаются в столбик по слову справа от фото.
+  Widget _narrow() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HotelPhoto(url: result.hotel.photoUrl, width: 88, height: 88),
+          const SizedBox(width: 12),
+          Expanded(child: _body(part: _Part.head)),
+        ],
+      ),
+      const SizedBox(height: 10),
+      _body(part: _Part.details),
+    ],
+  );
+
+  Widget _wide() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      HotelPhoto(url: result.hotel.photoUrl, width: 132, height: 132),
+      const SizedBox(width: 12),
+      Expanded(child: _body()),
+    ],
+  );
+
+  Widget _body({_Part? part}) => _Body(
     result: result,
     index: index,
     matches: result.matches.toList(),
     showUnit: showUnit,
-    inline: width >= 480,
     unmappedCount: unmappedCount,
     contrast: contrast,
+    part: part,
   );
 }
+
+/// Часть тела карточки: заголовок (название, оценка, «совпадает N из M») или подробности; null — всё.
+enum _Part { head, details }
 
 class _Body extends ConsumerWidget {
   const _Body({
@@ -88,18 +108,17 @@ class _Body extends ConsumerWidget {
     required this.index,
     required this.matches,
     required this.showUnit,
-    required this.inline,
     required this.unmappedCount,
     this.contrast,
+    this.part,
   });
 
+  final _Part? part;
   final SearchResult result;
   final int index;
   final List<FeatureMatch> matches;
   final bool showUnit;
 
-  /// Кнопка «Сравнить» в одной строке с объяснением (иначе под ним).
-  final bool inline;
   final int unmappedCount;
   final List<String>? contrast;
 
@@ -114,36 +133,43 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ResultTitle(hotel: hotel, index: index),
-            ),
-            const SizedBox(width: 8),
-            if (matches.isNotEmpty || unmappedCount > 0) _score(),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (result.totalConditions != null) _conditionsLine(context),
-        if (result.rooms != null) RoomsLine(rooms: result.rooms!),
-        if (contrast != null && contrast!.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 4), child: ContrastLine(contrast!)),
-        CardPills(hotelId: hotel.id, matches: pillMatches(result.matches), showUnit: showUnit),
-        AttentionPills(hotelId: hotel.id, warnings: result.attention?.toList() ?? const []),
-        ScenarioRows(matches: matches),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: _explanation(context)),
-            if (inline) toggle,
-          ],
-        ),
-        if (!inline) Align(alignment: Alignment.centerRight, child: toggle),
+        if (part != _Part.details) ..._head(context),
+        if (part != _Part.head) ..._details(context, hotel, toggle),
       ],
     );
   }
+
+  List<Widget> _head(BuildContext context) => [
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ResultTitle(hotel: result.hotel, index: index),
+        ),
+        const SizedBox(width: 8),
+        if (matches.isNotEmpty || unmappedCount > 0) _score(),
+      ],
+    ),
+    const SizedBox(height: 8),
+    if (result.totalConditions != null) _conditionsLine(context),
+  ];
+
+  List<Widget> _details(BuildContext context, HotelSummary hotel, Widget toggle) => [
+    if (result.rooms != null) RoomsLine(rooms: result.rooms!),
+    if (contrast != null && contrast!.isNotEmpty)
+      Padding(padding: const EdgeInsets.only(top: 4), child: ContrastLine(contrast!)),
+    CardPills(hotelId: hotel.id, matches: pillMatches(result.matches), showUnit: showUnit),
+    AttentionPills(hotelId: hotel.id, warnings: result.attention?.toList() ?? const []),
+    ScenarioRows(matches: matches),
+    const SizedBox(height: 8),
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: _explanation(context)),
+        toggle,
+      ],
+    ),
+  ];
 
   Widget _conditionsLine(BuildContext context) => Text(
     'Совпадает ${result.matchedCount ?? 0} из ${result.totalConditions} условий',

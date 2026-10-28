@@ -22,7 +22,7 @@ void _part1() {
 
     expect(find.text('Отели Барселоны по тому, что важно вам'), findsOneWidget);
     expect(find.byType(ActionChip), findsAtLeastNWidgets(5)); // примеры + сценарии из каталога
-    expect(find.text('Зарядка для электромобиля'), findsOneWidget);
+    expect(find.text('Вид на Саграду Фамилию'), findsOneWidget);
     expect(find.text('Спокойно с детьми'), findsOneWidget); // чип сценария из composite-признака
   });
 
