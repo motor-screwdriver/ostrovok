@@ -13,7 +13,7 @@ String valueText(FeatureValueView v) {
   final parts = detailParts(d);
   final head = hidesQuantity(d) ? null : formatValue(value, unit: v.valueUnit, code: v.featureCode);
   // Для «да/нет» подробности важнее, чем голое «да», но «нет» всегда оставляем.
-  return [if (head != null) head, ...parts].join(' · ');
+  return [?head, ...parts].join(' · ');
 }
 
 /// Уверенность 0 у «неизвестно» шкалой не рисуем.
