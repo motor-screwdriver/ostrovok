@@ -27,7 +27,8 @@ List<FacadeLine> facadeLines(Unit unit, Iterable<FeatureValueView> features) {
       'sea_view' => (text: v == true ? 'море${_floor(d)}' : 'моря не видно', accent: v == true),
       'sunset_view' => (text: v == true ? 'закат${_floor(d)}' : 'заката нет', accent: v == true),
       _ => (
-        text: '${featureTitle(f.title)}: ${hidesQuantity(d) ? 'заведения досуга не шумят' : formatValue(v, unit: f.valueUnit, code: f.featureCode)}',
+        text:
+            '${featureTitle(f.title)}: ${hidesQuantity(d) ? 'заведения досуга не шумят' : formatValue(v, unit: f.valueUnit, code: f.featureCode)}',
         accent: false,
       ),
     });
