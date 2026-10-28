@@ -56,15 +56,16 @@ void _actions() {
     await pumpApp(tester, location: '/reels?q=тихий номер');
 
     // двойной тап по медиа — лайк: сердце панели заливается (панель только у активного рилса;
-    // тапаем в фиксированную точку экрана — соседние страницы предзагружены и вне экрана)
-    await tester.tapAt(const Offset(400, 200));
+    // тапаем в центр экрана по горизонтали — там плеер 9:16; соседние страницы вне экрана)
+    final at = Offset(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2, 300);
+    await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 150));
-    await tester.tapAt(const Offset(400, 200));
+    await tester.tapAt(at);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Нравится'), findsOneWidget);
     expect(find.byIcon(Icons.favorite_rounded), findsWidgets); // вспыхнувшее + залитое
 
-    await tester.tap(find.byTooltip('Комментарий')); // окно агента по отелю
+    await tester.tap(find.byTooltip('Спросить')); // окно агента по отелю
     await tester.pumpAndSettle();
     expect(find.text('Агент по отелю'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10)); // закрываем шторку тапом по барьеру

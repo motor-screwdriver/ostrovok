@@ -1,25 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:odin_app/app/theme.dart';
 
-/// Круглая белая кнопка поверх тёмной ленты (назад, стрелки).
+/// Круглая кнопка ленты: белая поверх фото (назад) или тёмная на чёрном фоне (стрелки у края).
 class CircleButton extends StatelessWidget {
-  const CircleButton({required this.icon, required this.tooltip, required this.onTap, super.key});
+  const CircleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.dark = false,
+    super.key,
+  });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
     child: Material(
-      color: Colors.white,
-      elevation: 2, // кнопка висит над фото — тень отделяет от светлых кадров
+      color: dark ? const Color(0xFF272727) : Colors.white,
+      elevation: dark ? 0 : 2, // белая висит над фото — тень отделяет от светлых кадров
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox.square(dimension: 44, child: Icon(icon, size: 22, color: Palette.ink2)),
+        child: SizedBox.square(
+          dimension: dark ? 52 : 44,
+          child: Icon(icon, size: 24, color: dark ? Colors.white : Palette.ink2),
+        ),
       ),
     ),
   );

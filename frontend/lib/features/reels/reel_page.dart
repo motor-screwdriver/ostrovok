@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
-import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/reels/reel_actions.dart';
+import 'package:odin_app/features/reels/reel_caption.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
-import 'package:odin_app/features/search/attention_pills.dart';
-import 'package:odin_app/features/search/card_pills.dart';
 
-/// Один рилс — медиа на весь экран, поверх снизу подпись как у шортсов (название,
-/// совпавшие признаки, объяснение), справа панель действий: лайк, агент, шеринг.
-class ReelPage extends ConsumerWidget {
+/// Один рилс по образцу YouTube Shorts. Узкий экран — кадр на весь экран, действия поверх
+/// справа, подпись снизу. Широкий — плеер 9:16 по центру с круглыми углами, действия справа
+/// от плеера на тёмном фоне: кадр не растягивается на монитор и не режется пополам.
+class ReelPage extends StatelessWidget {
   const ReelPage({
     required this.reel,
     required this.index,
@@ -47,87 +44,77 @@ class ReelPage extends ConsumerWidget {
   final VoidCallback onLike;
   final VoidCallback onDoubleLike;
 
-  /// «Комментарий» открывает окно агента по отелю; шеринг — ключевое действие ленты.
+  /// «Спросить» открывает окно агента по отелю; шеринг — ключевое действие ленты.
   final VoidCallback onComment;
   final VoidCallback onShare;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hotel = reel.hotel;
+  Widget build(BuildContext context) {
+    final framed = MediaQuery.sizeOf(context).width >= shortsFramed;
     return Semantics(
-      label: 'Отель $index из $total: ${hotel.name}',
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ReelMedia(
-            videoUrl: reel.videoUrl,
-            photos: reel.photos,
-            active: active,
-            onDoubleTapLike: onDoubleLike,
-          ),
-          const _Scrim(),
-          Positioned(left: 0, right: 0, bottom: 0, child: _caption(hotel)),
-          if (active)
-            Positioned(
-              right: 8,
-              bottom: 24,
-              child: ReelActions(liked: liked, onLike: onLike, onAsk: onComment, onShare: onShare),
-            ),
-        ],
-      ),
+      label: 'Отель $index из $total: ${reel.hotel.name}',
+      child: framed ? _framed() : _player(overlayActions: true),
     );
   }
 
-  /// Подпись поверх фото: плашки признаков, название с баллом, объяснение и сравнение.
-  /// Справа оставляем место под панель действий — текст под кнопки не заворачиваем.
-  Widget _caption(HotelSummary hotel) => SafeArea(
-    top: false,
-    minimum: const EdgeInsets.fromLTRB(16, 0, 84, 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+  ReelActions _actions({required bool framed}) => ReelActions(
+    hotelId: reel.hotel.id,
+    liked: liked,
+    onLike: onLike,
+    onAsk: onComment,
+    onShare: onShare,
+    framed: framed,
+  );
+
+  /// Плеер 9:16 по центру, действия справа снизу — как Shorts на компьютере.
+  Widget _framed() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: CardPills(
-                hotelId: hotel.id,
-                matches: pillMatches(reel.matches),
-                showUnit: showUnit,
-              ),
-            ),
-            const SizedBox(width: 8),
-            AttentionPills(hotelId: hotel.id, warnings: reel.attention?.toList() ?? const []),
-          ],
+        const SizedBox(width: 72), // зеркально колонке действий: плеер ровно по центру
+        AspectRatio(
+          aspectRatio: 9 / 16,
+          child: ClipRRect(borderRadius: Radii.l, child: _player(overlayActions: false)),
         ),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Title(hotel: hotel, onOpenDetails: onOpenDetails),
-            ),
-            if (reel.matches.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              ScoreBox(
-                matches: distinctMatches(reel.matches),
-                matchedCount: reel.matchedCount,
-                totalConditions: reel.totalConditions,
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: _Explanation(reel: reel)),
-            const SizedBox(width: 8),
-            CompareChip(hotelId: hotel.id),
-          ],
+        SizedBox(
+          width: 72,
+          child: AnimatedOpacity(
+            opacity: active ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: _actions(framed: true),
+          ),
         ),
       ],
     ),
+  );
+
+  Widget _player({required bool overlayActions}) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ReelMedia(
+        videoUrl: reel.videoUrl,
+        photos: reel.photos,
+        active: active,
+        onDoubleTapLike: onDoubleLike,
+        topInset: overlayActions ? 64 : 12,
+      ),
+      const _Scrim(),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: SafeArea(
+          top: false,
+          // справа место под колонку действий: текст под кнопки не заворачиваем
+          minimum: EdgeInsets.fromLTRB(16, 0, overlayActions ? 76 : 16, 16),
+          child: ReelCaption(reel: reel, showUnit: showUnit, onOpenDetails: onOpenDetails),
+        ),
+      ),
+      if (overlayActions && active)
+        Positioned(right: 8, bottom: 16, child: SafeArea(child: _actions(framed: false))),
+    ],
   );
 }
 
@@ -142,105 +129,10 @@ class _Scrim extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
-          end: Alignment(0, -0.7),
-          colors: [Color(0xE6111111), Color(0x00111111)],
+          end: Alignment(0, -0.4),
+          colors: [Color(0xD9111111), Color(0x00111111)],
         ),
       ),
     ),
   );
-}
-
-class _Title extends StatelessWidget {
-  const _Title({required this.hotel, required this.onOpenDetails});
-
-  final HotelSummary hotel;
-  final VoidCallback onOpenDetails;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          link: true,
-          button: true,
-          label: 'Подробнее об отеле по запросу',
-          child: Tooltip(
-            message: 'Подробнее об отеле по запросу',
-            child: InkWell(
-              onTap: onOpenDetails,
-              child: Text(
-                hotel.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        _meta(context),
-      ],
-    );
-  }
-
-  /// Звёзды и район под названием.
-  Widget _meta(BuildContext context) {
-    final stars = hotel.stars?.round() ?? 0;
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        if (stars > 0)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < stars; i++)
-                const Icon(Icons.star_rounded, size: 16, color: Palette.sunset),
-            ],
-          ),
-        if (hotel.district != null)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.location_on_rounded, size: 16, color: Colors.white70),
-              const SizedBox(width: 2),
-              Text(
-                hotel.district!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-/// Нажатие на объяснение ведёт к наблюдениям первого предложения, как в карточке списка.
-class _Explanation extends StatelessWidget {
-  const _Explanation({required this.reel});
-
-  final Reel reel;
-
-  @override
-  Widget build(BuildContext context) {
-    final sentences = reel.explanation.sentences;
-    final ids = sentences.isEmpty ? const <String>[] : sentences.first.observationIds;
-    return Tooltip(
-      message: 'К странице отеля с доказательствами',
-      child: InkWell(
-        borderRadius: Radii.s,
-        onTap: () => context.go(hotelLink(reel.hotel.id, ids)),
-        child: Text(
-          firstSentence(reel.explanation.text),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-        ),
-      ),
-    );
-  }
 }

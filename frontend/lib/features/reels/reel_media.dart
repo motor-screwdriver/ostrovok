@@ -30,6 +30,7 @@ class ReelMedia extends StatefulWidget {
     required this.photos,
     required this.active,
     this.onDoubleTapLike,
+    this.topInset = 64,
     super.key,
   });
 
@@ -41,6 +42,9 @@ class ReelMedia extends StatefulWidget {
 
   /// Двойной тап по медиа: лайк отеля, сердце вспыхивает здесь же.
   final VoidCallback? onDoubleTapLike;
+
+  /// Отступ полосок слайдов сверху: на весь экран над кадром лежит панель «назад / Список·Лента».
+  final double topInset;
 
   @override
   State<ReelMedia> createState() => _ReelMediaState();
@@ -224,11 +228,10 @@ class _ReelMediaState extends State<ReelMedia> {
     ),
   );
 
-  // ниже панели «назад / Список·Лента» (она лежит поверх кадра, 8 + 44 px)
   Widget _progress() => Positioned(
     left: 12,
     right: 12,
-    top: 60,
+    top: widget.topInset,
     child: SlideBars(index: _slide, total: widget.photos.length),
   );
 
@@ -239,7 +242,7 @@ class _ReelMediaState extends State<ReelMedia> {
     final tip = credit.isEmpty ? m.source_ : credit;
     return Positioned(
       left: 12,
-      top: 70,
+      top: widget.topInset + 10,
       child: SlidePill(index: _slide, total: widget.photos.length, tooltip: tip),
     );
   }
