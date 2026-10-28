@@ -116,3 +116,16 @@ def test_question_and_away_words_are_not_feature_requests(full):
 
     parsed = parse_rules("насколько далеко до пляжа", full, [])
     assert parsed.unmapped == [] and [(c.feature_code, c.op) for c in parsed.must] == [("walk_to_beach", "lte")]
+
+
+def test_service_words_about_list_actions_are_not_feature_requests(full):
+    """«сравни отели», «рейтинг отелей» — действие со списком, а не заявка на новый признак."""
+    for text, code in [
+        ("сравни отели у моря", "walk_to_beach"),
+        ("рейтинг отелей у моря", "walk_to_beach"),
+        ("посоветуй тихий отель", "quiet_side"),
+        ("покажи отели с видом на море", "sea_view"),
+    ]:
+        parsed = parse_rules(text, full, [])
+
+        assert parsed.unmapped == [] and [c.feature_code for c in parsed.must] == [code], text
