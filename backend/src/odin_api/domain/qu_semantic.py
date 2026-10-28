@@ -10,7 +10,7 @@ from math import log
 
 from odin_api.domain.models import CatalogEntry
 from odin_api.domain.qu_negation import negated_context
-from odin_api.domain.qu_text import Hit, Token, tokenize
+from odin_api.domain.qu_text import NEGATIONS, Hit, Token, tokenize
 
 _BOILER = frozenset(
     (
@@ -111,6 +111,7 @@ def semantic_hits(
     docs = {entry.code: _vector(_document(entry)) for entry in candidates}
     if not docs:
         return []
+    negation_stems = {entry.code: _negation_stems(entry) for entry in candidates}
     out: list[Hit] = []
     for clause_id, positions in clauses.items():
         if clause_id in existing_clauses:
@@ -119,13 +120,25 @@ def semantic_hits(
             i for i in positions if i not in consumed and tokens[i].kind == "word" and tokens[i].text not in _BOILER
         ]
         hit = _semantic_hit(
-            tokens, words, candidates=candidates, docs=docs, existing_codes=existing_codes, clause=clause_id
+            tokens, words, candidates=candidates, docs=docs, existing_codes=existing_codes, clause=clause_id,
+            negation_stems=negation_stems,
         )
         if hit is not None:
             consumed.update(hit.positions)
             if hit.target.code not in existing_codes:
                 out.append(hit)
     return out
+
+
+def _negation_stems(entry: CatalogEntry) -> frozenset[str]:
+    """Основы синонимов-отрицаний («без ночных баров»): признак уже кодирует «нет плохого»,
+    и внешнее «не хочу шума от баров» не должно инвертировать его в «шумно»."""
+    out: set[str] = set()
+    for phrase in entry.synonyms:
+        words = [t for t in tokenize(phrase) if t.kind == "word"]
+        if words and words[0].text in NEGATIONS:
+            out.update(t.stem for t in words[1:])
+    return frozenset(out)
 
 
 def _semantic_hit(
@@ -136,6 +149,7 @@ def _semantic_hit(
     docs: dict[str, Counter[str]],
     existing_codes: set[str],
     clause: int,
+    negation_stems: dict[str, frozenset[str]] | None = None,
 ) -> Hit | None:
     if not words:
         return None
@@ -152,7 +166,9 @@ def _semantic_hit(
     rare_match = any(sum(tokens[i].stem in vector for vector in docs.values()) <= 2 for i in matched)
     if not _semantic_confident(known, rare_match, coverage, score, len(matched)):
         return None
-    return None if known else Hit(entry, matched, negated_context(tokens, min(matched)), clause)
+    baked = bool(negation_stems) and any(tokens[i].stem in negation_stems.get(entry.code, ()) for i in matched)
+    negated = negated_context(tokens, min(matched)) and not baked  # «нет шума от баров» уже содержит отрицание
+    return None if known else Hit(entry, matched, negated, clause)
 
 
 def _semantic_confident(known: bool, rare_match: bool, coverage: float, score: float, matched: int) -> bool:
