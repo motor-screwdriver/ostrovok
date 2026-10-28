@@ -20,4 +20,3 @@ frontend/build/
 frontend/android/build/
 frontend/android/.gradle/
 frontend/test/golden/failures/
-.demo-dump.sha

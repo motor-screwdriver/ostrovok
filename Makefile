@@ -50,6 +50,7 @@ demo-smoke: ## Автопроверка после запуска: поиск с
 
 demo: check-data web docs-site ## Поднять демо (включая воркер агентов); смоук-поиск, если включены LLM-фолбэки
 	@test -f .env || cp .env.example .env
+	COMPOSE="$(COMPOSE)" infra/postgres/refresh-db.sh  # старый том после git pull: новый дамп → данные
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection up -d --build --wait
 	@$(MAKE) --no-print-directory demo-smoke
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
@@ -57,6 +58,7 @@ demo: check-data web docs-site ## Поднять демо (включая вор
 
 demo-full: check-data web docs-site ## То же + OpenTripPlanner
 	@test -f .env || cp .env.example .env
+	COMPOSE="$(COMPOSE)" infra/postgres/refresh-db.sh  # старый том после git pull: новый дамп → данные
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection --profile full up -d --build --wait
 
 down: ## Остановить
@@ -65,7 +67,7 @@ down: ## Остановить
 prod: ## Деплой на сервер: собрать и поднять прод-стек за Caddy (нужен .env с DOMAIN)
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
 	@docker info >/dev/null 2>&1 || { echo "docker не доступен"; exit 1; }
-	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/postgres/refresh-prod-db.sh  # новый дамп → данные, аудит сохраняется
+	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/postgres/refresh-db.sh  # новый дамп → данные, аудит сохраняется
 	WEB_TARGET=built WEB_DIST=frontend/build/web $(COMPOSE) $(PROD_FILES) --profile core up -d --build --wait $(PROD_SERVICES)
 	$(COMPOSE) $(PROD_FILES) exec -T caddy caddy reload --config /etc/caddy/Caddyfile  # новый Caddyfile без простоя
 	COMPOSE="$(COMPOSE) $(PROD_FILES)" infra/warm.sh  # фото и тайлы в кэш шлюза до первого пользователя

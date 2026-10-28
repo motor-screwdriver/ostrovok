@@ -27,4 +27,5 @@ pg_restore -U "$POSTGRES_USER" -d "$DB" --no-owner --no-privileges -j 4 "$DUMP" 
 
 psql -U "$POSTGRES_USER" -d "$DB" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS postgis"
 version=$(psql -U "$POSTGRES_USER" -d "$DB" -tAc "SELECT version_num FROM alembic_version" 2>/dev/null || true)
+sha256sum "$DUMP" | cut -d' ' -f1 > "$PGDATA/demo-dump.sha"  # refresh-db.sh: этот дамп уже залит
 echo "restore-demo: готово, alembic_version=${version:-нет} (migrate догонит до head)"
