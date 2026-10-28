@@ -30,7 +30,6 @@ async def test_search_vertical_slice_ranks_sunset_hotel_first_and_names_the_unit
 
 async def test_search_known_mismatch_excludes_and_unknown_is_separate(client):
     body = await search(client, "тихая сторона")
-
     assert H3 not in ids(body)  # шумный: значение известно и не подходит
     scores = {r["hotel"]["id"]: r["score"] for r in body["results"]}
     assert set(scores) == {H1, H2}
@@ -39,7 +38,6 @@ async def test_search_known_mismatch_excludes_and_unknown_is_separate(client):
 
 async def test_search_unit_level_feature_matches_when_any_unit_matches(client):
     body = await search(client, "тихая сторона")
-
     h1 = next(r for r in body["results"] if r["hotel"]["id"] == H1)
     quiet = h1["matches"][0]
     assert quiet["status"] == "match" and quiet["unit_label"] == "западный фасад"  # восточный шумный, западный — нет
@@ -66,7 +64,6 @@ async def test_search_detail_condition_filters_by_pet_weight(client):
 )
 async def test_search_location_filters_hotels(client, query, expected):
     body = await search(client, query)
-
     assert set(ids(body)) == expected
 
 
@@ -75,6 +72,15 @@ async def test_search_district_only_query_explains_by_district(client):
     body = await search(client, "отель в Грасии")
     assert body["parsed"]["location"] == "d:06" and set(ids(body)) == {H2, H4, H5}
     assert "Грасия" in body["results"][0]["explanation"]["text"]
+
+
+async def test_search_by_hotel_name_finds_the_hotel(client):
+    """«Casa Conflicts» — запрос по названию: отель найден, заявки на новый признак нет."""
+    body = await search(client, "Casa Conflicts")
+    assert ids(body) == [H4] and not body["needs_verification"]
+    assert body["parsed"]["must"] == [] and body["parsed"]["unmapped"] == []
+    assert body["results"][0]["explanation"]["text"] == "Отель найден по названию."
+    assert body["pending_features"] == []
 
 
 async def test_search_limit_cuts_results_after_ranking(client):
@@ -107,7 +113,6 @@ async def test_search_by_default_only_proposes_unmapped_and_enqueues_nothing(cli
 
 async def test_search_create_missing_features_false_only_proposes(client, seeded):
     body = await search(client, "рядом парк", create_missing_features=False)
-
     assert body["pending_features"][0]["status"] == "proposed" and body["needs_verification"]
     async with seeded.connect() as conn:
         assert (await conn.execute(select(func.count()).select_from(jobs))).scalar_one() == 0
@@ -133,10 +138,7 @@ async def test_search_writes_search_log_with_query_id(client, seeded):
 async def test_search_empty_hotel_table_returns_empty_results(client, seeded):
     async with seeded.begin() as conn:
         await conn.execute(text("DELETE FROM hotels"))
-
-    body = await search(client, "тихая сторона")
-
-    assert body["results"] == []
+    assert (await search(client, "тихая сторона"))["results"] == []
 
 
 QU_ANSWER = {
@@ -150,24 +152,18 @@ QU_ANSWER = {
 async def test_search_uses_llm_understanding_when_available(make_client):
     llm = FakeLLM({"query_understanding": QU_ANSWER})
     client = make_client(llm=llm, search_mode="llm")
-
     body = await search(client, "тихо, желательно море, в Грасии, пляжный волейбол", create_missing_features=False)
 
     assert body["parsed"]["parsed_by"] == "llm" and body["parsed"]["location"] == "d:06"
-    assert (
-        set(ids(body)) == {H2}
-        and {r["hotel"]["id"] for r in body["needs_verification"]} == {H4, H5}
-        and body["parsed"]["unmapped"] == ["пляжный волейбол"]
-    )
+    assert set(ids(body)) == {H2} and body["parsed"]["unmapped"] == ["пляжный волейбол"]
+    assert {r["hotel"]["id"] for r in body["needs_verification"]} == {H4, H5}
 
 
 async def test_search_second_identical_query_is_served_from_redis(make_client):
     llm = FakeLLM({"query_understanding": QU_ANSWER})
     client = make_client(llm=llm, search_mode="llm")
-
     await search(client, "Тихо в Грасии", create_missing_features=False)
     await search(client, "тихо  в грасии", create_missing_features=False)
-
     assert [r.purpose for r in llm.requests].count("query_understanding") == 1
 
 

@@ -43,6 +43,11 @@ class SearchRepo:
             rows = (await conn.execute(select(districts.c.code, districts.c.name).order_by(districts.c.code))).all()
         return with_aliases([District(r.code, r.name) for r in rows])
 
+    async def hotel_names(self) -> list[tuple[str, str]]:
+        """Названия всех показываемых отелей: запрос по названию («W Barcelona») — не по признакам."""
+        rows = await self._rows(select(hotels.c.id, hotels.c.name).where(listed()).order_by(hotels.c.name))
+        return [(str(r.id), r.name) for r in rows]
+
     async def candidates(
         self, codes: list[str], location: str | None, *, hotel_ids: list[str] | None = None
     ) -> list[Candidate]:

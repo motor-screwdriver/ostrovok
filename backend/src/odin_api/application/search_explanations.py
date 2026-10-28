@@ -22,7 +22,7 @@ async def explain_results(
     unmapped: list[str],
     refresh: bool,
     timeout_s: float = EXPLAIN_TIMEOUT_S,
-    location_name: str | None = None,
+    note: tuple[str | None, str | None] | None = None,
 ) -> list[dict[str, Any]]:
     started = time.perf_counter()
     explanations = await _make_explanations(
@@ -38,11 +38,22 @@ async def explain_results(
     if unmapped and isinstance(explainer, FactExplainer):
         for explanation in explanations:
             explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
-    if location_name:
+    if note:
         for explanation in explanations:
-            _name_location(explanation, location_name)
+            _name_note(explanation, note)
     EXPLAIN_LATENCY.observe(time.perf_counter() - started)
     return explanations
+
+
+def _name_note(explanation: dict[str, Any], note: tuple[str | None, str | None]) -> None:
+    """Запрос только с районом или названием отеля: объясняем, за что отель попал в выдачу."""
+    if explanation.get("sentences"):
+        return  # уже есть проверенные факты
+    prefix, instead_empty = note
+    if instead_empty and explanation["text"] in _GENERIC:
+        explanation["text"] = instead_empty
+    elif prefix:
+        explanation["text"] = f"{prefix} {explanation['text']}"
 
 
 def district_title(code: str | None, districts: list[District]) -> str | None:
@@ -60,16 +71,6 @@ _GENERIC = (
     "В запросе не нашлось условий из каталога — отели показаны по алфавиту.",
     "Пока нет подтверждённых данных по условиям запроса.",
 )
-
-
-def _name_location(explanation: dict[str, Any], name: str) -> None:
-    """Запрос только с районом («отель в Грасии»): объясняем, за что отель попал в выдачу."""
-    if explanation.get("sentences"):
-        return  # уже есть проверенные факты
-    if explanation["text"] in _GENERIC:
-        explanation["text"] = f"Отель в районе {name} — других условий в запросе не было, показаны по алфавиту."
-    else:
-        explanation["text"] = f"Отель в районе {name}. {explanation['text']}"
 
 
 async def _make_explanations(
