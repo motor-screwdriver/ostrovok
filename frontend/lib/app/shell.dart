@@ -29,7 +29,14 @@ class AppShell extends StatelessWidget {
         toolbarHeight: 56,
         titleSpacing: 16,
         automaticallyImplyLeading: false,
-        title: const _Logo(),
+        title: Tooltip(
+          message: 'На главную',
+          child: InkWell(
+            onTap: () => context.go('/'),
+            borderRadius: Radii.s,
+            child: const SizedBox(height: 44, child: Center(widthFactor: 1, child: _Logo())),
+          ),
+        ),
         actions: [
           if (wide)
             for (final (i, t) in _tabs.indexed)

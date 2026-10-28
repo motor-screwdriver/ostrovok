@@ -34,6 +34,7 @@ class NetImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.semanticLabel,
+    this.errorFallback,
   });
 
   final List<String> urls;
@@ -42,10 +43,11 @@ class NetImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final String? semanticLabel;
+  final Widget? errorFallback;
 
   @override
   Widget build(BuildContext context) {
-    if (urls.isEmpty) return fallback;
+    if (urls.isEmpty) return errorFallback ?? fallback;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, box) {
@@ -66,6 +68,7 @@ class NetImage extends StatelessWidget {
             height: height,
             fit: fit,
             semanticLabel: semanticLabel,
+            errorFallback: errorFallback,
           ),
         );
         return semanticLabel == null

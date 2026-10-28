@@ -27,7 +27,7 @@ async def sync(settings: CommonSettings) -> dict[str, list[str]]:
     engine = make_engine(settings.database_url, pool_size=1)
     try:
         async with engine.begin() as conn:
-            return await sync_catalog(conn, settings.catalog_dir / "features")
+            return await sync_catalog(conn, settings.catalog_dir / "features", enqueue_new=True)
     finally:
         await engine.dispose()
 

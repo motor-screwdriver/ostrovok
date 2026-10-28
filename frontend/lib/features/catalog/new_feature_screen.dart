@@ -73,7 +73,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Нет нужного условия в поиске? Опишите его, мы найдём данные и посчитает для всех отелей. Потом ищите по нему.',
+      'Нет нужного условия в поиске? Опишите его, мы найдём данные и посчитаем для всех отелей. Потом ищите по нему.',
       style: Theme.of(context).textTheme.bodySmall,
     ),
     const SizedBox(height: 16),

@@ -89,6 +89,13 @@ void _details() {
     await tester.pumpAndSettle();
 
     expect(find.text('По вашему запросу'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Почему этот отель'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(ReelDetails), matching: find.byType(Scrollable))
+          .first,
+    );
     expect(find.text('Почему этот отель'), findsOneWidget);
     expect(find.text('Всё об отеле'), findsOneWidget);
     await disposeApp(tester);

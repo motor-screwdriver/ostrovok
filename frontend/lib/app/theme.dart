@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 /// Палитра Островка (токены из CSS ostrovok.ru): зелёный «мохито» — бренд, ультрамарин — действие.
 abstract final class Palette {
-  /// Тёплая бумага с зелёным подтоном — вместо мёртвого серого.
   static const page = Color(0xFFF6F8F4);
   static const surface = Color(0xFFFFFFFF);
   static const line = Color(0xFFE8E8E8);
@@ -11,18 +10,14 @@ abstract final class Palette {
 
   /// Только иконки, рамки, плейсхолдеры: для текста контраст ниже AA.
   static const ink3 = Color(0xFF8A8D91);
-
   static const blue = Color(0xFF0A4FEC);
   static const blueDark = Color(0xFF0236C7);
   static const blueTint = Color(0xFFEAF2FF);
-
   static const green = Color(0xFFACEF81);
   static const greenTint = Color(0xFFE3FAD5);
   static const greenInk = Color(0xFF237A16);
-
   static const red = Color(0xFFCE2121);
   static const redTint = Color(0xFFFBE7E7);
-
   static const amber = Color(0xFFB86E00);
   static const amberTint = Color(0xFFFFF1D6);
 
@@ -59,7 +54,6 @@ TextStyle numeric({
   color: color,
 ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-/// Старое имя: моноширинного шрифта больше нет.
 TextStyle mono({
   double size = 13,
   FontWeight weight = FontWeight.w400,
@@ -72,7 +66,6 @@ abstract final class Radii {
   static const l = BorderRadius.all(Radius.circular(20));
 }
 
-/// Единственная тень приложения: белые карточки чуть приподняты над бумагой.
 const softShadow = [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 2))];
 
 const radius = Radii.s;
@@ -188,8 +181,15 @@ ThemeData _base() {
   );
 }
 
-/// Темы компонентов Material 3 (чипы, навигация, вкладки, подсказки, шторка).
 ThemeData _overlays(ThemeData t) => t.copyWith(
+  scrollbarTheme: const ScrollbarThemeData(
+    thickness: WidgetStatePropertyAll(4),
+    radius: Radius.circular(4),
+    crossAxisMargin: 2,
+    mainAxisMargin: 4,
+    minThumbLength: 28,
+    thumbColor: WidgetStatePropertyAll(Palette.ink3),
+  ),
   cardTheme: const CardThemeData(
     color: Palette.surface,
     elevation: 0,

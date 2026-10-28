@@ -60,6 +60,11 @@ class _HotelMapState extends ConsumerState<HotelMap> {
         options: MapOptions(
           initialCenter: emptyMapCenter,
           initialZoom: 13,
+          minZoom: 10,
+          maxZoom: 19,
+          cameraConstraint: CameraConstraint.containCenter(
+            bounds: LatLngBounds(const LatLng(41.20, 1.90), const LatLng(41.60, 2.40)),
+          ),
           initialCameraFit: points.length > 1
               ? CameraFit.coordinates(
                   coordinates: points,

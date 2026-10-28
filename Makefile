@@ -52,6 +52,7 @@ demo: check-data web docs-site ## Поднять демо (включая вор
 	@test -f .env || cp .env.example .env
 	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection up -d --build --wait
 	@$(MAKE) --no-print-directory demo-smoke
+	@WARM_TILES=0 infra/warm.sh
 	@echo "Приложение: http://localhost:8080  Документация: http://localhost:8081"
 	@echo "Swagger: http://localhost:8000/docs  Grafana: http://localhost:3000"
 

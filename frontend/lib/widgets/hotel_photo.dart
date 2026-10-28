@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_app/app/theme.dart';
+import 'package:odin_app/features/hotel/hotel_providers.dart';
 import 'package:odin_app/widgets/net_image.dart';
 import 'package:odin_app/widgets/status_mark.dart';
 
 /// Фото отеля; нет фото или не загрузилось — штриховка (как «неизвестно»), без декоративных картинок.
 class HotelPhoto extends StatelessWidget {
-  const HotelPhoto({required this.url, required this.width, required this.height, super.key});
+  const HotelPhoto({
+    required this.url,
+    required this.width,
+    required this.height,
+    this.hotelId,
+    super.key,
+  });
 
   final String? url;
+  final String? hotelId;
   final double width;
   final double height;
 
@@ -25,7 +34,45 @@ class HotelPhoto extends StatelessWidget {
               height: height,
               semanticLabel: 'Фото отеля',
               fallback: placeholder,
+              errorFallback: hotelId == null
+                  ? null
+                  : _AlternativePhoto(
+                      hotelId: hotelId!,
+                      failedUrl: u,
+                      width: width,
+                      height: height,
+                    ),
             ),
+    );
+  }
+}
+
+/// Галерею запрашиваем только после ошибки главного фото, а не для всей выдачи.
+class _AlternativePhoto extends ConsumerWidget {
+  const _AlternativePhoto({
+    required this.hotelId,
+    required this.failedUrl,
+    required this.width,
+    required this.height,
+  });
+
+  final String hotelId;
+  final String failedUrl;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final media = ref.watch(hotelProvider(hotelId)).asData?.value.media;
+    final urls = media == null
+        ? <String>[]
+        : [for (final m in media) ...photoUrls(m).where((url) => url != failedUrl)];
+    return NetImage(
+      urls.toSet().toList(),
+      width: width,
+      height: height,
+      semanticLabel: 'Фото отеля',
+      fallback: HatchBox(width: width, height: height),
     );
   }
 }

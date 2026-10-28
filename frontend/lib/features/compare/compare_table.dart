@@ -110,7 +110,7 @@ class _Head extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  HotelPhoto(url: h.photoUrl, width: 120, height: 80),
+                  HotelPhoto(url: h.photoUrl, hotelId: h.id, width: 120, height: 80),
                   const SizedBox(height: 8),
                   Semantics(
                     link: true,

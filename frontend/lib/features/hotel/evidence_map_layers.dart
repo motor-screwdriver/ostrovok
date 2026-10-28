@@ -38,6 +38,8 @@ class EvidenceLayers extends StatelessWidget {
     options: MapOptions(
       initialCenter: geometry.center,
       initialZoom: 15,
+      minZoom: 10,
+      maxZoom: 19,
       initialCameraFit: _fit(),
       backgroundColor: Palette.page,
     ),

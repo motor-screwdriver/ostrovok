@@ -5,13 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
-import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/reels/agent_sheet.dart';
 import 'package:odin_app/features/reels/reel_controls.dart';
 import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_page.dart';
 import 'package:odin_app/features/reels/reel_share.dart';
 import 'package:odin_app/features/reels/reels_providers.dart';
+import 'package:odin_app/features/reels/reels_stage.dart';
 import 'package:odin_app/features/search/compare_tray.dart';
 import 'package:odin_app/features/search/example_chips.dart';
 import 'package:odin_app/features/search/results_header.dart' show queryUnderstood;
@@ -134,8 +134,11 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     final n = reels.results.length;
     _controller ??= PageController(initialPage: n * _loops ~/ 2);
     final wide = MediaQuery.sizeOf(context).width >= _wideDetails;
-    return ColoredBox(
-      color: Palette.ink,
+    return ReelsStage(
+      toolbar: _topBar(reels),
+      onPrevious: () => _page(-1),
+      onNext: () => _page(1),
+      details: wide && _detailsOpen ? _detailsPanel(reels) : null,
       child: Stack(
         children: [
           PageView.builder(
@@ -147,7 +150,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
             onPageChanged: (i) => _onPage(reels, i),
             itemBuilder: (context, i) => _item(reels, i % n),
           ),
-          Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
           if (!_swiped && n > 1)
             Positioned(
               top: 70,
@@ -155,8 +157,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
               right: 0,
               child: Center(child: SwipeHint(more: n - 1)),
             ),
-          if (wide && _detailsOpen)
-            Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
           // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
           const Positioned(
             left: 0,

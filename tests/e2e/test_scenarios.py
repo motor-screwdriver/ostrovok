@@ -29,7 +29,7 @@ def test_1_sunset_query_when_searched_then_top_hotels_explained_with_real_observ
 
 
 def test_2_unknown_feature_when_requested_then_created_computed_and_used(api: httpx.Client) -> None:
-    body = search(api, "рядом зарядка для электромобиля")
+    body = search(api, "рядом спортзал")
     proposed = [p for p in body["pending_features"] if p["status"] == "proposed"]
     if proposed:  # поиск только предлагает; создаёт кнопка «Добавить признак» — POST /catalog/features
         resp = api.post("/api/v1/catalog/features", json={"text": proposed[0]["text"]})
@@ -43,10 +43,10 @@ def test_2_unknown_feature_when_requested_then_created_computed_and_used(api: ht
 
         progress = wait_for(ready, timeout=300)
         assert progress["done"] > 0
-    again = search(api, "рядом зарядка для электромобиля")
+    again = search(api, "рядом спортзал")
     codes = {c["feature_code"] for c in again["parsed"]["must"] + again["parsed"]["nice"]}
-    assert "ev_charging_nearby" in codes
-    assert any(m["feature_code"] == "ev_charging_nearby" for r in again["results"] for m in r["matches"])
+    assert "gym_nearby" in codes
+    assert any(m["feature_code"] == "gym_nearby" for r in again["results"] for m in r["matches"])
 
 
 def test_3_hotelier_answer_when_submitted_then_value_updated_and_search_uses_it(api: httpx.Client) -> None:

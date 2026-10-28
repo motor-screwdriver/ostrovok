@@ -1,4 +1,4 @@
-"""Прокси фото официальных сайтов отелей. Адрес обязан быть в hotel_media (source=hotel_website), иначе None.
+"""Прокси фото сайтов отелей, Островка и Openverse. Адрес обязан быть в hotel_media, иначе None.
 
 Не открытый прокси: произвольный URL не скачивается. Отдаём только image/* не больше MAX_BYTES; nginx кэширует ответ.
 """
@@ -8,9 +8,10 @@ from odin_common.db.tables import hotel_media
 from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from odin_api.domain.media import SITE_SOURCES
+
 MAX_BYTES = 8 * 1024 * 1024
 UA = {"User-Agent": "OdinStepHackathonBot/0.1 (hackathon prototype; https://github.com/motor-screwdriver/ostrovok)"}
-SOURCE = "hotel_website"
 
 
 class SitePhotoProxy:
@@ -21,7 +22,8 @@ class SitePhotoProxy:
     async def known(self, url: str) -> bool:
         listed = or_(hotel_media.c.url == url, hotel_media.c.thumb_url == url)
         async with self.engine.connect() as conn:
-            return bool((await conn.execute(select(exists().where(hotel_media.c.source == SOURCE, listed)))).scalar())
+            query = select(exists().where(hotel_media.c.source.in_(SITE_SOURCES), listed))
+            return bool((await conn.execute(query)).scalar())
 
     async def fetch(self, url: str) -> tuple[bytes, str] | None:
         if not url.startswith(("http://", "https://")) or not await self.known(url):

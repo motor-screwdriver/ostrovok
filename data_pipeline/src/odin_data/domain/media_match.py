@@ -74,9 +74,14 @@ def _local(photo: Photo, lat: float, lon: float) -> bool:
     return "barcelona" in f"{photo.title} {' '.join(photo.categories)}".lower()
 
 
-def _text_only(photo: Photo, need: set[str]) -> float:
+def _text_only(photo: Photo, hotel: str) -> float:
     """Без геометки (Openverse): все слова имени, «hotel» и Barcelona в заголовке или тегах."""
     text = f"{photo.title} {' '.join(photo.categories)}"
+    need = name_tokens(hotel)
+    # Артикль — часть имени: La Pau не совпадает с улицей Pau Claris или Sant Pau.
+    names = re.findall(r"\b(?:la|el|los|les)\s+\w+", hotel.lower())
+    if any(re.search(r"\b" + re.escape(name) + r"\b", text, re.IGNORECASE) is None for name in names):
+        return 0.0
     if not need or _ratio(need, text) < 1 or "barcelona" not in text.lower():
         return 0.0
     return 1.5 if HOTEL_RE.search(text) else 0.0
@@ -87,7 +92,7 @@ def score(photo: Photo, hotel: str, lat: float, lon: float) -> float:
     if photo.via in {"website", "ostrovok"}:  # сайт этого отеля (не сети) или его галерея на Островке
         return 3.0
     if photo.via == "openverse":
-        return _text_only(photo, name_tokens(hotel))
+        return _text_only(photo, hotel)
     return _commons_score(photo, hotel, lat, lon)
 
 

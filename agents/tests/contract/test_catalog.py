@@ -74,7 +74,14 @@ def test_lexicon_every_entry_is_found_by_its_first_phrase(entry) -> None:
 
 
 def test_lexicon_new_feature_demo_is_not_in_seed_catalog() -> None:
-    assert "ev_charging_nearby" not in BY_CODE
+    assert "gym_nearby" not in BY_CODE
+
+
+def test_charging_search_example_is_ready_in_seed_catalog() -> None:
+    spec = BY_CODE["ev_charging_nearby"]
+    assert spec.query.default_op == "lte" and spec.query.default_value == 500
+    assert "зарядка для электромобиля" in spec.query.synonyms_ru
+    assert spec.tool_hints[0].args["filter"]["tags"] == {"amenity": "charging_station"}
 
 
 def test_trust_yaml_covers_all_methods_and_is_consistent() -> None:

@@ -59,7 +59,7 @@ class ResultCard extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  HotelPhoto(url: hotel.photoUrl, width: photo, height: photo),
+                  HotelPhoto(url: hotel.photoUrl, hotelId: hotel.id, width: photo, height: photo),
                   const SizedBox(width: 12),
                   Expanded(child: _body(c.maxWidth)),
                 ],
