@@ -169,9 +169,9 @@
 |---|---|---|
 | OpenCellID | нужен ключ | `mobile_coverage` честно `unknown` |
 | OpenAQ | нужен ключ | XVPCA + Open-Meteo CAMS |
-| Mapillary | нужен ключ | фото Wikimedia Commons (205 шт.), `facade_photos` по Commons в 25 м |
-| TMB GTFS | нужен ключ | OTP с FGC + Rodalies; `airport_transfer` — верхняя граница |
-| Open Charge Map | нужен ключ (опционально) | только OSM |
+| Mapillary | нужен ключ | фото у всех отелей: галерея Островка, сайт отеля, Commons; `facade_photos` по Commons в 25 м |
+| TMB GTFS | нужен ключ; загрузка с ключом в коде не сделана | OTP с FGC + Rodalies; `airport_transfer` — верхняя граница |
+| Open Charge Map | нужен ключ; в коде не подключён | только OSM |
 | ICGC LiDAR 50 см | не успел | DSM: Copernicus GLO-30 + высоты зданий Catastro, 2 м |
 | Inside Airbnb | не успел | реестр HUT Open Data BCN |
 
