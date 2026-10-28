@@ -22,7 +22,7 @@ stamp=infra/bundles/$name.sha
 
 # Пути и содержимое всех файлов исходников (кроме игнорируемых git: build/, node_modules/). Без git — пусто (не совпадёт).
 hash() {
-  # LC_ALL=C и quotepath=off: одинаковый порядок и имена на любой машине (иначе хэш у жюри не совпадёт)
+  # LC_ALL=C и quotepath=off: одинаковый порядок и имена на любой машине (иначе хэш не совпадёт)
   git -c core.quotepath=off ls-files -co --exclude-standard -- $src 2>/dev/null | LC_ALL=C sort | while read -r f; do [ -f "$f" ] && echo "$f"; done \
     > "${TMPDIR:-/tmp}/odin-bundle-$name" || true
   [ -s "${TMPDIR:-/tmp}/odin-bundle-$name" ] || { echo none; return; }
@@ -48,7 +48,7 @@ case $cmd in
     [ -f "$bundle" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$h" ] && { echo "bundle: $name актуален"; exit 0; }
     mkdir -p infra/bundles
     # *.symbols — отладочные символы CanvasKit, в браузер не грузятся
-    # macOS bsdtar без xattr/AppleDouble: GNU tar у жюри не должен ругаться на заголовки
+    # macOS bsdtar без xattr/AppleDouble: GNU tar не должен ругаться на заголовки
     mac=$(tar --version | grep -q bsdtar && echo "--no-mac-metadata --no-xattrs" || true)
     COPYFILE_DISABLE=1 tar $mac -czf "$bundle" -C "$out" --exclude='*.symbols' --exclude=.src-hash .
     echo "$h" > "$stamp" && echo "$h" > "$out/.src-hash"

@@ -5,82 +5,50 @@
 воздух из трёх источников. Каждое значение хранится с источником, уверенностью и датой; противоречия
 видны и уходят вопросом отельеру. Поиск свободным текстом объясняет, почему отель подошёл.
 
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL%20%2B%20PostGIS-336791?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy%20%2B%20Alembic-D97C18?logo=sqlalchemy&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP%20tools%20×8-6B46C1)
+![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?logo=docker&logoColor=white)
+![Caddy](https://img.shields.io/badge/Caddy-2C2C2C?logo=caddy&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white)
+![Docusaurus](https://img.shields.io/badge/Docusaurus-3E5056?logo=docusaurus&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
+![LLM](https://img.shields.io/badge/LLM-Cloud.ru%20gpt--oss--120b-05B5E6)
+
 ## Быстрый старт
 
 ```bash
 git lfs install && git lfs pull   # демо-данные data/demo лежат в Git LFS; без этого дамп БД — указатель и стек пустой
-cp .env.example .env && make demo  # проверит данные, соберёт и поднимет стек, прогонит смоук-поиск
+cp .env.example .env && make demo # проверит данные, соберёт и поднимет стек, прогонит смоук-поиск
 ```
 
 Нужны Docker и Git LFS, на диске несколько ГБ (образы и данные). Flutter, Node и Python на хосте не нужны: готовые сборки
-web и документации, граф маршрутов и дамп БД лежат в Git LFS и подключаются за секунды; собираются только три Python-образа
-(общий кэш колёс). Холодный старт упирается в скачивание образов, повторный `make demo` — секунды.
+web и документации, граф маршрутов и дамп БД лежат в Git LFS и подключаются за секунды. Без единого ключа демо работает
+в режиме `LLM_MODE=replay` (ответы LLM из кассеты); ключи — в следующем разделе.
 
 | Что | Адрес |
 |---|---|
 | Приложение | http://localhost:8080 |
 | Документация | http://localhost:8081 |
 | Swagger API | http://localhost:8000/docs |
-| Grafana (5 дашбордов, в т.ч. «LLM: использование и пользователи») | http://localhost:3000 (на проде — `https://<DOMAIN>/grafana/`, по паролю) |
+| Grafana | http://localhost:3000 (на проде — `https://<DOMAIN>/grafana/`, по паролю) |
 
-Остальные порты: MCP-инструменты 8100, GraphHopper 8989, тайлы 8082, подложка карты 8083, Prometheus 9090,
-Postgres 55433, OTP 8090 (`make demo-full`), API e2e 18000. Полная таблица — [infra/PORTS.md](infra/PORTS.md).
-Порты слушают только localhost (Postgres `odin/odin`, Grafana `admin/admin`); `BIND_ADDR=0.0.0.0` в `.env` откроет их в сеть.
+Остальные порты и полная таблица — [infra/PORTS.md](infra/PORTS.md). Порты слушают только localhost
+(Postgres `odin/odin`, Grafana `admin/admin`); `BIND_ADDR=0.0.0.0` в `.env` откроет их в сеть.
 
-Демо-данные лежат в `data/demo` (дамп БД, растры высот, граф маршрутов), подъём занимает минуты и не требует сети.
-Воркер при актуализации (раз в `REFRESH_INTERVAL_SECONDS`) может ходить за свежими данными в Open-Meteo и на сайты отелей,
-`REFRESH_INTERVAL_SECONDS=0` это выключает — см. «Запуск и эксплуатация» в документации.
+## Секреты и LLM
 
-## Что попробовать
+Провайдер LLM — **Cloud.ru**, модель — **gpt-oss-120b** (`LLM_PROVIDER=cloudru`); запасные провайдеры —
+Groq, OpenRouter, Anthropic, Gemini. Все переменные и комментарии — в [.env.example](.env.example).
 
-1. «тихий номер с видом на закат недалеко от моря» — выдача с объяснением: закат из окон западного фасада
-   с N-го этажа, ночной шум по официальной карте, минуты пешком до пляжа.
-2. «с собакой до 10 кг, рядом парк» — признак, который знает только отельер: агент спросил, симулятор отельера ответил.
-3. «рядом зарядка для электромобиля» — такого признака нет в каталоге: агент описывает его, считает по всем
-   отелям и сразу использует в выдаче.
-4. «быстрый мобильный интернет, рядом работает круглосуточно, не душно ночью» — Speedtest by Ookla, перепись помещений
-   BCN 2024, архив Open-Meteo.
-
-Городские слои грузит `python -m odin_data city_extra` (data_pipeline), фото Островка/сайта отеля/Openverse/Flickr — `media_extra`,
-запасной «вид рядом» для отелей без фото — `media_nearby`.
-
-Кабинет отельера — вкладка «Отельеру»: вопросы агента, ответ свободным текстом, разбор по полям, расхождения источников.
-
-## Поиск без обязательного API
-
-По умолчанию `SEARCH_MODE=hybrid`: известные условия разбираются по каталогу, объяснения строятся
-из фактов (`EXPLANATION_MODE=facts`). Для полностью неразобранного запроса возможно LLM-уточнение
-до 2 секунд; отсутствие ключа, квота и таймаут не блокируют выдачу. Непроверенные условия видны отдельно.
-Новые признаки добавляются через существующий экран или YAML. В кабинете отельера есть форма по полям
-признака и свободный текст. Подробнее: [поиск и расширение каталога](docs/content/hybrid-search.md).
-
-## Ключи
-
-Ни один ключ не обязателен. Без ключа выбранного провайдера (`CLOUDRU_API_KEY` в `.env.example`) система работает в `LLM_MODE=replay` и использует
-детерминированные правила: разбор запроса по синонимам каталога, планы сбора из `tool_hints` признака, разбор
-ответа отельера по шаблонам, объяснения по шаблону со ссылками на наблюдения. Кассета `data/demo/llm_cassette`
-пуста: ключа при разработке не было. С ключом `LLM_MODE=record` один раз заполняет её, `LLM_MODE=live` ходит в
-API. Для текстов сайтов без LLM используются ограниченные keyword-правила (`text.extract`). LLM по умолчанию — gpt-oss-120b в Cloud.ru (`LLM_PROVIDER=cloudru`): серверы в РФ, работает и из России, и с сервера
-в ЕС; ~0,08 ₽ за вызов. Groq, OpenRouter и Gemini из России отвечают 403 и остаются альтернативой для сервера за рубежом:
-[Groq](docs/content/groq.md), [OpenRouter](docs/content/openrouter.md).
-Остальные ключи (TMB,
-OpenAQ, OpenCellID, Mapillary) добавляют источники — см. [KEYS_TODO.md](KEYS_TODO.md).
-
-## Разработка
-
-**Push только с зелёным гейтом.** `.githooks/pre-push` гоняет `lint` + unit/integration/contract тех модулей, что меняет
-push (frontend — `make -C frontend lint test`), и включается сам при любом `make`. CI (`.github/workflows/ci.yml`)
-гоняет `make lint test` целиком на push в main и PR. Обход хука — `git push --no-verify`, только в аварии.
-
-`make lint`, `make test` (unit + integration + contract), `make test-e2e` (на своей копии стека:
-БД `odin_e2e` из демо-дампа, свой Redis, `api-e2e` на :18000, `worker-e2e`, `mcp-tools-e2e`; демо-данные не трогает,
-после прогона всё удаляется), `make eval` (точность против разметки `data/labels`), `make data` (полный пайплайн из сети).
-При `LLM_FALLBACK_ENABLED=0` команда `make demo` ждёт готовности контейнеров и пропускает
-автоматические поисковые запросы: ошибка или лимит внешней LLM не означают сбой запуска.
-Для отдельной проверки поиска выполните `make smoke`; она расходует квоту и завершается ошибкой при 503.
-
-Web-сборка: при установленном `flutter` `make demo` собирает `frontend/build/web` локально (быстро); без него web
-собирается в образе `infra/web/Dockerfile`.
-
-Подробно — в документации: архитектура, агенты, каталог признаков, источники и лицензии, модель
-достоверности, метрики качества, эксплуатация.
+- Открытый `.env` в git не лежит (`.gitignore`); для сдачи он зашифрован age-ключом организаторов
+  в `secrets.env.age` в корне репозитория.
+- Локально: `cp .env.example .env` и вписать свои ключи (`CLOUDRU_API_KEY`, `TMB_APP_ID`/`TMB_APP_KEY`, …).
+  Проект работает и без ключей — с детерминированными фолбэками.
+- Какие ключи нужны и откуда брать — [KEYS_TODO.md](KEYS_TODO.md).
+- Обновить шифровку после правки `.env`: `age -r <ключ_организаторов> -o secrets.env.age .env`.

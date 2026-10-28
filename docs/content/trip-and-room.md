@@ -26,7 +26,7 @@ title: Поездка, номер, отельер
 **Пример.** Для юго-западной стороны с видом на море с 3-го этажа текст на английском: «Hello! Could we please have a
 room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!» (шаблон из `room_phrases.py`).
 
-**Для жюри.** `GET /api/v1/hotels/{hotel_id}/room-request`, схема `RoomRequest` в `contracts/openapi.yaml`.
+**Где смотреть.** `GET /api/v1/hotels/{hotel_id}/room-request`, схема `RoomRequest` в `contracts/openapi.yaml`.
 
 ## Карта-доказательство
 
@@ -47,7 +47,7 @@ room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!�
 **Честные границы.** Высоты зданий равны `этажи × 3.2 м` по Catastro, деревьев в модели нет. Заслон точен до этажа,
 а не до метра ([источники](sources#как-данные-попадают-в-систему)). С нулевого этажа заслонов нет по построению.
 
-**Для жюри.** Инструменты `view.visibility` и `route.isochrone` в `contracts/mcp-tools.yaml`; поля `evidence` приходят
+**Где смотреть.** Инструменты `view.visibility` и `route.isochrone` в `contracts/mcp-tools.yaml`; поля `evidence` приходят
 в `GET /api/v1/hotels/{hotel_id}/observations`.
 
 ## Вид на любой ориентир
@@ -72,7 +72,7 @@ room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!�
 
 **Пример.** «Номер с видом на Torre Glòries, тихо». В демо-БД такой признак уже создан: `view_torre_glories_922fc1`.
 
-**Для жюри.** `POST /api/v1/search`; инструмент `view.visibility` с `target: landmark` в `contracts/mcp-tools.yaml`.
+**Где смотреть.** `POST /api/v1/search`; инструмент `view.visibility` с `target: landmark` в `contracts/mcp-tools.yaml`.
 
 ## Даты поездки
 
@@ -111,7 +111,7 @@ room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!�
 
 **Пример.** «Тихий отель у моря в августе без медуз».
 
-**Для жюри.** `POST /api/v1/search` с `date_from` и `date_to` или текст с месяцем; в ответе у признака `details.by_month`
+**Где смотреть.** `POST /api/v1/search` с `date_from` и `date_to` или текст с месяцем; в ответе у признака `details.by_month`
 и `details.trip_months`.
 
 ## Отельер: вопросы по спросу и вход по ссылке
@@ -132,7 +132,7 @@ room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!�
 отзыв только сменой секрета (все ссылки сразу), апгрейд описан в `# ponytail` в коде. Спрос считается по журналу
 поисков, а не по бронированиям.
 
-**Для жюри.** Заголовок `X-Hotelier-Token` описан в `contracts/openapi.yaml`. Когда секрет задан, 403 без токена
+**Где смотреть.** Заголовок `X-Hotelier-Token` описан в `contracts/openapi.yaml`. Когда секрет задан, 403 без токена
 отдают запросы к отелю и его вопросам, включая `rooms`.
 
 ## Номера
@@ -161,4 +161,4 @@ room facing south-west, with a sea view, on the 3rd floor or higher? Thank you!�
 **Пример.** Отельер вносит «501–510» для юго-западной стороны, запрос «закат из номера» показывает у отеля
 подходящие номера в поле `rooms`.
 
-**Для жюри.** `GET` и `POST /api/v1/hotelier/{hotel_id}/rooms`; поле `rooms` в `POST /api/v1/search` и `GET /api/v1/compare`.
+**Где смотреть.** `GET` и `POST /api/v1/hotelier/{hotel_id}/rooms`; поле `rooms` в `POST /api/v1/search` и `GET /api/v1/compare`.

@@ -110,7 +110,7 @@ llm_audit = Table(
     Index("ix_llm_audit_created", "created_at"),
 )
 
-# Аудит HTTP-запросов к API (действия пользователей и жюри): IP, UA, маршрут, тело запроса, статус, задержка.
+# Аудит HTTP-запросов к API (действия пользователей): IP, UA, маршрут, тело запроса, статус, задержка.
 request_audit = Table(
     "request_audit",
     metadata,

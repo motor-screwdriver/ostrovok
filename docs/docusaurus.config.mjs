@@ -30,7 +30,7 @@ const config = {
         {href: 'http://localhost:8000/docs', label: 'Swagger', position: 'right'},
       ],
     },
-    footer: {style: 'light', copyright: 'О!дин шаг — прототип для хакатона Островка. Регион: Барселона.'},
+    footer: {style: 'light', copyright: 'О!дин шаг — агентная система характеристик отелей. Регион: Барселона.'},
     colorMode: {respectPrefersColorScheme: true},
     mermaid: {theme: {light: 'neutral', dark: 'dark'}},
     tableOfContents: {maxHeadingLevel: 3},
