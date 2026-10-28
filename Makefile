@@ -2,6 +2,8 @@
 PY_MODULES := libs/pycommon backend agents mcp_tools data_pipeline
 COMPOSE := docker compose
 PROD_FILES := -f docker-compose.yml -f docker-compose.prod.yml
+# OTP с метро/автобусами TMB — только если infra/otp/fetch-gtfs.sh скачал GTFS по ключу developer.tmb.cat
+OTP_FILES := $(if $(wildcard infra/.cache/gtfs/tmb.zip),-f docker-compose.yml -f docker-compose.tmb.yml)
 # Прод-стек: приложение + prometheus/grafana для аудита (без docs/otp — тяжело и не нужно гостям).
 # graphhopper нужен гео-фишкам (прогулки/изохроны); caddy — единственный публичный вход (80/443).
 PROD_SERVICES := postgres redis api worker mcp-tools graphhopper tiles basemap web prometheus grafana caddy
@@ -57,10 +59,10 @@ demo: check-data web docs-site ## Поднять демо (включая вор
 
 demo-full: check-data web docs-site ## То же + OpenTripPlanner
 	@test -f .env || cp .env.example .env
-	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) --profile core --profile collection --profile full up -d --build --wait
+	WEB_TARGET=$(WEB_TARGET) WEB_DIST=$(WEB_DIST) $(COMPOSE) $(OTP_FILES) --profile core --profile collection --profile full up -d --build --wait
 
 down: ## Остановить
-	$(COMPOSE) --profile core --profile collection --profile full down
+	$(COMPOSE) $(OTP_FILES) --profile core --profile collection --profile full down
 
 prod: ## Деплой на сервер: собрать и поднять прод-стек за Caddy (нужен .env с DOMAIN)
 	@test -f .env || (echo "Нет .env: cp .env.example .env и заполните DOMAIN/ACME_EMAIL"; exit 1)
@@ -84,7 +86,7 @@ prod-logs: ## Логи прода (caddy + web + api)
 	$(COMPOSE) $(PROD_FILES) logs -f --tail=100 caddy web api
 
 clean: ## Остановить и удалить тома
-	$(COMPOSE) --profile core --profile collection --profile full down -v
+	$(COMPOSE) $(OTP_FILES) --profile core --profile collection --profile full down -v
 
 logs:
 	$(COMPOSE) logs -f --tail=100

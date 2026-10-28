@@ -103,8 +103,9 @@
   средняя по городу (иначе «высокая» почти у всех). Нет слоя — `source_unavailable`, а не значение.
 - **Высоты маршрутов** — Copernicus GLO-30 (два тайла в `data/demo/graphhopper/skadi`, LFS). Паромы вырезаны из
   клипа OSM: иначе GraphHopper качал бы тайлы по всему Средиземноморью и офлайн не стартовал.
-- **Трансфер из аэропорта** — OTP (`make demo-full`) с GTFS FGC и Rodalies (вырезка Renfe по району,
-  `infra/otp/clip_gtfs.py`, R2 Nord). Метро TMB без ключа нет, поэтому время — верхняя граница. Значения в дампе
+- **Трансфер из аэропорта** — OTP (`make demo-full`) с GTFS FGC, Rodalies (вырезка Renfe по району,
+  `infra/otp/clip_gtfs.py`, R2 Nord) и, при ключе `TMB_APP_ID`/`TMB_APP_KEY`, метро и автобусами TMB (L9 Sud до терминалов;
+  без TMB время — верхняя граница). Значения в дампе
   собраны с OTP; в профиле `core` OTP нет, пересбор этого признака там даст `source_unavailable`.
 - **Исключённые отели** не удаляются из БД (`hotel_source_links.raw.exclude`), а скрываются из списков и поиска.
 - **Web-образ** имеет две цели: готовая сборка (`prebuilt`) или Flutter в образе (`built`), `make demo` выбирает сам.
@@ -170,8 +171,8 @@
 | OpenCellID | нужен ключ | `mobile_coverage` честно `unknown` |
 | OpenAQ | нужен ключ | XVPCA + Open-Meteo CAMS |
 | Mapillary | нужен ключ | фото у всех отелей: галерея Островка, сайт отеля, Commons; `facade_photos` по Commons в 25 м |
-| TMB GTFS | нужен ключ; загрузка с ключом в коде не сделана | OTP с FGC + Rodalies; `airport_transfer` — верхняя граница |
-| Open Charge Map | нужен ключ; в коде не подключён | только OSM |
+| TMB GTFS | нужен бесплатный ключ (подключено: `fetch-gtfs.sh` + `docker-compose.tmb.yml`) | без ключа — OTP с FGC + Rodalies; `airport_transfer` — верхняя граница |
+| Open Charge Map | нужен бесплатный ключ (подключено: `city.ev_chargers`) | без ключа — только OSM |
 | ICGC LiDAR 50 см | не успел | DSM: Copernicus GLO-30 + высоты зданий Catastro, 2 м |
 | Inside Airbnb | не успел | реестр HUT Open Data BCN |
 
