@@ -160,8 +160,9 @@ servers:
         output:
           required: [minutes, distance_m, ascend_m, crosses_major_road]
           properties:
-            minutes: {type: number}
-            distance_m: {type: number}
+            minutes: {type: [number, "null"], description: null — цель дальше радиуса поиска (5 км)}
+            distance_m: {type: [number, "null"]}
+            beyond_radius_m: {type: [number, "null"], description: радиус поиска, если цели в нём не оказалось}
             ascend_m: {type: number}
             descend_m: {type: number}
             crosses_major_road: {type: boolean}

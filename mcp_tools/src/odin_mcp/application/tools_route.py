@@ -38,10 +38,12 @@ async def _route(d: Deps, a: tuple[float, float], b: tuple[float, float]) -> dic
     return {**paths[0], "_stale": got.stale, "_version": got.version}
 
 
-async def _nearest_route(d: Deps, u: UnitContext, flt: dict[str, Any]) -> tuple[dict[str, Any], Feature, int]:
+async def _nearest_route(d: Deps, u: UnitContext, flt: dict[str, Any]) -> tuple[dict[str, Any], Feature | None, int]:
     cands = await d.store.features(flt, u.x, u.y, NEAREST_RADIUS_M, CANDIDATES)
     if not cands:
-        raise ToolFailure("not_found", f"нет объектов фильтра в {NEAREST_RADIUS_M:.0f} м")
+        # Цели нет в радиусе — это не отказ источника, а «дальше N м»: отдаём пустой маршрут,
+        # признак решает через if_none (как found=false у geo.nearest), а не ретраится вхолостую.
+        return {"time": None, "beyond": NEAREST_RADIUS_M}, None, 0
     results = await asyncio.gather(*(_route(d, (u.lat, u.lon), (c.lat, c.lon)) for c in cands), return_exceptions=True)
     ok = [(r, c) for r, c in zip(results, cands, strict=True) if isinstance(r, dict)]
     if not ok:
@@ -60,18 +62,20 @@ async def walk_route(d: Deps, args: dict[str, Any]) -> Envelope:
         path = await _route(d, (u.lat, u.lon), (args["to"]["lat"], args["to"]["lon"]))
     else:
         path, cand, tried = await _nearest_route(d, u, dict(args["to_nearest"]))
-        name = cand.name
+        name = cand.name if cand else None
     coords = [(c[0], c[1]) for c in path.get("points", {}).get("coordinates", [])]
     classes = {c for _, _, c in path.get("details", {}).get("road_class", []) if c.replace("_link", "") in MAJOR}
     crossed = set(await d.store.major_roads_crossed(coords)) if coords else set()
     roads = sorted({c.replace("_link", "") for c in classes} | crossed)
+    beyond = path.get("beyond")
     result = {
-        "minutes": round(path["time"] / 60000.0, 1),
-        "distance_m": round(path["distance"], 1),
-        "ascend_m": round(path.get("ascend", 0.0), 1),
-        "descend_m": round(path.get("descend", 0.0), 1),
-        "crosses_major_road": bool(roads),
-        "major_roads": roads,
+        "minutes": None if beyond else round(path["time"] / 60000.0, 1),
+        "distance_m": beyond if beyond else round(path["distance"], 1),
+        "beyond_radius_m": beyond,
+        "ascend_m": 0.0 if beyond else round(path.get("ascend", 0.0), 1),
+        "descend_m": 0.0 if beyond else round(path.get("descend", 0.0), 1),
+        "crosses_major_road": False if beyond else bool(roads),
+        "major_roads": [] if beyond else roads,
         "target_name": name,
     }
     evidence = {
@@ -80,8 +84,8 @@ async def walk_route(d: Deps, args: dict[str, Any]) -> Envelope:
         "url": _route_url(d, u, coords),
         "profile": "foot",
         "candidates_routed": tried,
-        "stale_cache": path["_stale"],
-        "graphhopper": path["_version"],
+        "stale_cache": path.get("_stale", False),
+        "graphhopper": path.get("_version"),
     }
     return envelope(result, "graphhopper", await d.store.source_version("osm", "graphhopper"), "geo_compute", evidence)
 
