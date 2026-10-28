@@ -44,8 +44,6 @@ class NewFeatureFlow extends Notifier<AsyncValue<NewFeatureAccepted>?> {
 final NotifierProvider<NewFeatureFlow, AsyncValue<NewFeatureAccepted>?> newFeatureFlowProvider =
     NotifierProvider<NewFeatureFlow, AsyncValue<NewFeatureAccepted>?>(NewFeatureFlow.new);
 
-/// Для кого показывать прогресс: id из адреса или только что созданный запрос.
-String? activeRequestId(String? fromUrl, AsyncValue<NewFeatureAccepted>? flow) {
-  final accepted = flow?.asData?.value;
-  return accepted != null && !accepted.reused ? accepted.requestId : fromUrl;
-}
+/// Для кого показывать прогресс: только что созданный (или найденный в каталоге) запрос, иначе id из адреса.
+String? activeRequestId(String? fromUrl, AsyncValue<NewFeatureAccepted>? flow) =>
+    flow?.asData?.value.requestId ?? fromUrl;

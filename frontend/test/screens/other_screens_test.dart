@@ -194,7 +194,7 @@ void _newFeature() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('считаем'), findsOneWidget);
-    expect(find.text('158 из 412 отелей'), findsOneWidget);
+    expect(find.text('Проверено 158 из 412'), findsOneWidget);
     expect(find.text('Уже есть'), findsOneWidget);
     await disposeApp(tester);
   });

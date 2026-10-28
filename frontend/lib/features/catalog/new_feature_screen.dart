@@ -6,7 +6,6 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/catalog/catalog_providers.dart';
 import 'package:odin_app/features/catalog/feature_catalog.dart';
 import 'package:odin_app/features/catalog/feature_progress_panel.dart';
-import 'package:odin_app/features/hotelier/mini_chip.dart';
 
 /// Новый признак: описание словами -> прогресс расчёта по отелям и покрытие. Ниже — «Уже есть».
 class NewFeatureScreen extends ConsumerStatefulWidget {
@@ -32,37 +31,21 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
   Widget build(BuildContext context) {
     final flow = ref.watch(newFeatureFlowProvider);
     final id = activeRequestId(widget.requestId, flow);
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ..._intro(context),
-            _form(flow),
-            if (flow is AsyncError) ...[
-              const SizedBox(height: 8),
-              Text(userMessage(flow!.error!), style: sans(color: Palette.red)),
-            ],
-            if (flow?.asData?.value.reused ?? false) ...[
-              const SizedBox(height: 12),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: MiniChip(
-                  icon: Icons.check_circle_rounded,
-                  text: 'Такое условие уже есть',
-                  ink: Palette.greenInk,
-                  background: Palette.greenTint,
-                ),
-              ),
-            ],
-            if (id != null) ...[const SizedBox(height: 16), FeatureProgressPanel(requestId: id)],
-            const SizedBox(height: 24),
-            const FeatureCatalog(),
-          ],
-        ),
-      ),
+    // Колонка 760 по центру, а прокрутка на всю ширину: ползунок у края окна, а не посреди страницы.
+    final side = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(16.0, double.infinity);
+    return ListView(
+      padding: EdgeInsets.fromLTRB(side, 24, side, 32),
+      children: [
+        ..._intro(context),
+        _form(flow),
+        if (flow is AsyncError) ...[
+          const SizedBox(height: 8),
+          Text(userMessage(flow!.error!), style: sans(color: Palette.red)),
+        ],
+        if (id != null) ...[const SizedBox(height: 16), FeatureProgressPanel(requestId: id)],
+        const SizedBox(height: 24),
+        const FeatureCatalog(),
+      ],
     );
   }
 
@@ -73,7 +56,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Нет нужного условия в поиске? Опишите его, мы найдём данные и посчитает для всех отелей. Потом ищите по нему.',
+      'Нет нужного условия в поиске? Опишите его словами: найдём открытые данные и проверим отели. Потом ищите по нему.',
       style: Theme.of(context).textTheme.bodySmall,
     ),
     const SizedBox(height: 16),

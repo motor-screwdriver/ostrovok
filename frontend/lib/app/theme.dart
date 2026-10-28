@@ -59,13 +59,6 @@ TextStyle numeric({
   color: color,
 ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-/// Старое имя: моноширинного шрифта больше нет.
-TextStyle mono({
-  double size = 13,
-  FontWeight weight = FontWeight.w400,
-  Color color = Palette.ink,
-}) => numeric(size: size, weight: weight, color: color);
-
 abstract final class Radii {
   static const s = BorderRadius.all(Radius.circular(10));
   static const m = BorderRadius.all(Radius.circular(16));
@@ -242,6 +235,13 @@ ThemeData _overlays(ThemeData t) => t.copyWith(
   bottomSheetTheme: const BottomSheetThemeData(
     backgroundColor: Palette.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+  ),
+  // Тонкий ползунок: показывает позицию, а не лежит толстой полосой поверх контента; толще — под курсором.
+  scrollbarTheme: ScrollbarThemeData(
+    thickness: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.hovered) ? 8 : 4),
+    radius: const Radius.circular(4),
+    thumbColor: WidgetStatePropertyAll(Palette.ink3.withValues(alpha: 0.6)),
+    minThumbLength: 40,
   ),
   progressIndicatorTheme: const ProgressIndicatorThemeData(
     color: Palette.blue,
