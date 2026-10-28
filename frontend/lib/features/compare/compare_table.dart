@@ -7,6 +7,7 @@ import 'package:odin_app/core/labels.dart';
 import 'package:odin_app/features/catalog/catalog_providers.dart';
 import 'package:odin_app/features/compare/compare_cell.dart';
 import 'package:odin_app/features/compare/compare_head.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 
 /// С этой ширины подпись строки — колонкой слева; уже — строкой над значениями (как в мобильных сравнениях).
 const _sideLabels = 720.0;
@@ -41,7 +42,10 @@ class CompareTable extends ConsumerWidget {
         );
         return Column(
           children: [
-            _head(best, layout, compact: !side),
+            TourTarget(
+              id: 'compare_heads',
+              child: _head(best, layout, compact: !side),
+            ),
             const Divider(height: 1),
             Expanded(child: _rows(specs, best, layout)),
           ],
@@ -55,7 +59,7 @@ class CompareTable extends ConsumerWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (layout.label > 0) SizedBox(width: layout.label, child: const _Legend()),
+        if (layout.label > 0) SizedBox(width: layout.label, child: const CompareLegend()),
         for (final h in hotels)
           SizedBox(
             width: layout.col,
@@ -77,15 +81,19 @@ class CompareTable extends ConsumerWidget {
       ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final (group, list) in _grouped(specs)) ...[
+          for (final (g, (group, list)) in _grouped(specs).indexed) ...[
             if (group != null) _GroupTitle(group),
-            for (final r in list)
-              _Row(
-                row: r,
-                hotels: hotels,
-                layout: layout,
-                best: best[r.featureCode]!,
-                attention: specs[r.featureCode]?.attention ?? false,
+            for (final (i, r) in list.indexed)
+              TourTarget(
+                id: 'compare_rows',
+                enabled: g == 0 && i == 0,
+                child: _Row(
+                  row: r,
+                  hotels: hotels,
+                  layout: layout,
+                  best: best[r.featureCode]!,
+                  attention: specs[r.featureCode]?.attention ?? false,
+                ),
               ),
           ],
         ],
@@ -112,28 +120,6 @@ class _Layout {
 
   final double label;
   final double col;
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4, right: 16),
-    child: Row(
-      children: [
-        Container(
-          width: 14,
-          height: 14,
-          decoration: const BoxDecoration(color: Palette.greenTint, borderRadius: Radii.s),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text('лучший ответ в строке', style: sans(size: 12, color: Palette.ink2)),
-        ),
-      ],
-    ),
-  );
 }
 
 class _GroupTitle extends StatelessWidget {

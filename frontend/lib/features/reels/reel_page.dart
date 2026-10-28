@@ -4,6 +4,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_caption.dart';
 import 'package:odin_app/features/reels/reel_media.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 
 /// Один рилс по образцу YouTube Shorts. Узкий экран — кадр на весь экран, действия поверх
 /// справа, подпись снизу. Широкий — плеер 9:16 по центру с круглыми углами, действия справа
@@ -14,6 +15,7 @@ class ReelPage extends StatelessWidget {
     required this.index,
     required this.total,
     required this.active,
+    required this.tour,
     required this.showUnit,
     required this.onOpenDetails,
     required this.liked,
@@ -32,6 +34,9 @@ class ReelPage extends StatelessWidget {
 
   /// Страница видна: у видимого рилса играет видео и показана панель действий.
   final bool active;
+
+  /// Эту страницу подсвечивает гайд: в «бесконечной» ленте один отель построен на нескольких страницах.
+  final bool tour;
 
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
   final bool showUnit;
@@ -57,13 +62,17 @@ class ReelPage extends StatelessWidget {
     );
   }
 
-  ReelActions _actions({required bool framed}) => ReelActions(
-    hotelId: reel.hotel.id,
-    liked: liked,
-    onLike: onLike,
-    onAsk: onComment,
-    onShare: onShare,
-    framed: framed,
+  Widget _actions({required bool framed}) => TourTarget(
+    id: 'reel_actions',
+    enabled: tour,
+    child: ReelActions(
+      hotelId: reel.hotel.id,
+      liked: liked,
+      onLike: onLike,
+      onAsk: onComment,
+      onShare: onShare,
+      framed: framed,
+    ),
   );
 
   /// Плеер 9:16 по центру, действия справа снизу — как Shorts на компьютере.
@@ -109,7 +118,11 @@ class ReelPage extends StatelessWidget {
           top: false,
           // справа место под колонку действий: текст под кнопки не заворачиваем
           minimum: EdgeInsets.fromLTRB(16, 0, overlayActions ? 76 : 16, 16),
-          child: ReelCaption(reel: reel, showUnit: showUnit, onOpenDetails: onOpenDetails),
+          child: TourTarget(
+            id: 'reel_caption',
+            enabled: tour,
+            child: ReelCaption(reel: reel, showUnit: showUnit, onOpenDetails: onOpenDetails),
+          ),
         ),
       ),
       if (overlayActions && active)

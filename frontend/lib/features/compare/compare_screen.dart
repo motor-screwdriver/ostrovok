@@ -8,6 +8,7 @@ import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/compare/compare_cell.dart';
 import 'package:odin_app/features/compare/compare_table.dart';
 import 'package:odin_app/features/search/search_providers.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/states.dart';
 
 final compareProvider = FutureProvider.family<CompareResponse, String>((ref, ids) async {
@@ -150,7 +151,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
     );
   }
 
-  Widget _toggle(int diff, int all) => SegmentedButton<bool>(
+  Widget _toggle(int diff, int all) =>
+      TourTarget(id: 'compare_toggle', child: _segments(diff, all));
+
+  Widget _segments(int diff, int all) => SegmentedButton<bool>(
     showSelectedIcon: false,
     style: const ButtonStyle(visualDensity: VisualDensity.compact),
     segments: [

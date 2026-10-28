@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:odin_app/features/tour/tour_bubble.dart';
 import 'package:odin_app/features/tour/tour_controller.dart';
+import 'package:odin_app/features/tour/tour_pages.dart';
 import 'package:odin_app/features/tour/tour_spotlight.dart';
 import 'package:odin_app/features/tour/tour_steps.dart';
 import 'package:odin_app/features/tour/tour_target.dart';
@@ -17,6 +17,7 @@ import 'package:odin_app/features/tour/tour_target.dart';
 class TourLayer extends ConsumerStatefulWidget {
   const TourLayer({required this.location, super.key});
 
+  /// Адрес страницы: по нему выбирается гайд (`tourFor`).
   final String location;
 
   @override
@@ -24,10 +25,15 @@ class TourLayer extends ConsumerStatefulWidget {
 }
 
 class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((_) => _track());
+  late final Ticker _ticker = createTicker(_track);
   Rect? _hole;
   VoidCallback? _primary; // главная кнопка текущей реплики: её жмут Enter и →
-  int? _revealed; // шаг, к элементу которого уже прокрутили
+  String? _revealed; // шаг («гайд/шаг»), к элементу которого уже прокрутили
+  String? _stepShown; // шаг и с какого момента: элемента нет дольше [_missing] — шаг пропускаем
+  var _stepSince = Duration.zero;
+  var _loading = false;
+
+  static const _missing = Duration(milliseconds: 1500);
 
   @override
   void initState() {
@@ -37,36 +43,56 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
   }
 
   @override
+  void didUpdateWidget(TourLayer old) {
+    super.didUpdateWidget(old);
+    if (old.location == widget.location) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => mounted ? ref.read(tourProvider.notifier).enter(tourFor(widget.location)) : null,
+    );
+  }
+
+  @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _ticker.dispose();
     super.dispose();
   }
 
-  /// `?tour=1` в адресе — сразу гайд (ссылка для жюри и демо); иначе приглашение новичку на главной.
+  /// `?tour=1` в адресе — сразу гайд страницы (ссылка для жюри и демо); иначе приглашение при первом заходе.
   void _boot() {
-    final forced = kIsWeb && Uri.base.queryParameters['tour'] == '1';
-    if (forced) return _start();
-    if (widget.location == '/') unawaited(ref.read(tourProvider.notifier).offerIfNew());
-  }
-
-  void _start() {
-    if (widget.location != '/') context.go('/');
-    ref.read(tourProvider.notifier).start();
+    final page = tourFor(widget.location);
+    final tour = ref.read(tourProvider.notifier)..enter(page);
+    if (page != null && kIsWeb && Uri.base.queryParameters['tour'] == '1') tour.start(page);
   }
 
   /// Каждый кадр, пока идёт гайд: где сейчас элемент шага (выдача грузится, список едет).
-  void _track() {
-    final step = ref.read(tourProvider).step;
+  void _track(Duration now) {
+    final tour = ref.read(tourProvider);
+    final step = tour.step;
     if (step == null || !mounted) return;
-    final target = tourSteps[step].target;
-    final rect = tourTargetRect(target, context.findRenderObject());
-    if (rect != null && _revealed != step) {
-      _revealed = step;
+    final s = tour.steps[step];
+    final rect = tourTargetRect(s.target, context.findRenderObject());
+    final id = '${tour.tour}/$step';
+    final loading = rect == null && !_anyShown(tour.steps);
+    if (_stepShown != id || loading) {
+      _stepShown = id;
+      _stepSince = now;
+    }
+    if (loading != _loading) setState(() => _loading = loading);
+    if (rect == null && s.waiting == null && now - _stepSince > _missing) {
+      return ref.read(tourProvider.notifier).next();
+    }
+    final target = s.target;
+    if (rect != null && _revealed != id) {
+      _revealed = id;
       revealTourTarget(target);
     }
     if (_moved(rect)) setState(() => _hole = rect);
   }
+
+  /// Страница ещё грузится: ни одного элемента гайда на экране — шаги не пропускаем, гид ждёт.
+  bool _anyShown(List<TourStep> steps) =>
+      steps.any((t) => tourTargetRect(t.target, context.findRenderObject()) != null);
 
   bool _moved(Rect? r) {
     final h = _hole;
@@ -95,10 +121,13 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
   Widget build(BuildContext context) {
     ref.listen(tourProvider, (_, s) {
       if (s.active && !_ticker.isActive) _ticker.start();
-      if (!s.active && _ticker.isActive) _ticker.stop();
+      if (!s.active && _ticker.isActive) {
+        _ticker.stop(); // время тикера начнётся с нуля: забываем, когда показан шаг
+        _stepShown = _revealed = null;
+      }
     });
     final tour = ref.watch(tourProvider);
-    if (tour.offer) return _offer();
+    if (tour.offer) return _offer(tour.tour!);
     final step = tour.step;
     if (step == null) return const SizedBox.shrink();
     return Stack(
@@ -113,18 +142,18 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
         ),
         Positioned.fill(
           child: CustomSingleChildLayout(
-            delegate: _BubbleLayout(_hole),
-            child: _swap(step, _bubble(step)),
+            delegate: TourBubbleLayout(_hole),
+            child: _swap('${tour.tour}/$step', _bubble(tour.steps, step)),
           ),
         ),
       ],
     );
   }
 
-  Widget _bubble(int step) {
-    final s = tourSteps[step];
+  Widget _bubble(List<TourStep> steps, int step) {
+    final s = steps[step];
     final tour = ref.read(tourProvider.notifier);
-    final waiting = _hole == null && s.waiting != null;
+    final waiting = _hole == null && (s.waiting != null || _loading);
     final last = s.action == TourAction.finish;
     _primary = waiting
         ? null
@@ -134,11 +163,11 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
             TourAction.finish => tour.finish,
           };
     return TourBubble(
-      text: waiting ? s.waiting! : s.text,
+      text: waiting ? s.waiting ?? 'Секунду, страница загружается…' : s.text,
       button: s.button,
       waiting: waiting,
-      step: last ? null : step,
-      total: tourCounted,
+      step: step,
+      total: steps.length,
       skip: last ? '' : 'Пропустить',
       onSkip: tour.finish,
       onPrimary: _primary ?? () {},
@@ -160,7 +189,7 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
   );
 
   /// Приглашение: облачко в углу, страница доступна — решает человек.
-  Widget _offer() {
+  Widget _offer(String id) {
     final tour = ref.read(tourProvider.notifier);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 720;
@@ -173,6 +202,7 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
           bottom: bottom,
           width: wide ? 400 : null,
           child: TweenAnimationBuilder<double>(
+            key: ValueKey(id),
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 500),
             curve: Curves.easeOutQuart,
@@ -181,12 +211,10 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
               child: Transform.translate(offset: Offset(0, 24 * (1 - t)), child: child),
             ),
             child: TourBubble(
-              text:
-                  'Привет! Я найду отель в Барселоне по вашим словам и покажу, '
-                  'откуда знаю каждое «да». Показать, как это работает? Это минута.',
+              text: tours[id]!.offer,
               button: 'Покажите',
               skip: 'Сам разберусь',
-              onPrimary: _start,
+              onPrimary: () => tour.start(id),
               onSkip: tour.finish,
             ),
           ),
@@ -194,33 +222,4 @@ class _TourLayerState extends ConsumerState<TourLayer> with TickerProviderStateM
       ],
     );
   }
-}
-
-/// Где встать реплике: под элементом, если влезает; иначе над ним; иначе у нижнего края. Нет элемента — по центру.
-class _BubbleLayout extends SingleChildLayoutDelegate {
-  const _BubbleLayout(this.hole);
-
-  final Rect? hole;
-
-  static const _gap = 16.0;
-  static const _edge = 12.0;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) =>
-      BoxConstraints(maxWidth: (c.maxWidth - 2 * _edge).clamp(0, 440), maxHeight: c.maxHeight);
-
-  @override
-  Offset getPositionForChild(Size size, Size child) {
-    final h = hole;
-    if (h == null) return Offset((size.width - child.width) / 2, (size.height - child.height) / 2);
-    final x = h.left.clamp(_edge, size.width - child.width - _edge);
-    final below = h.bottom + _gap;
-    if (below + child.height <= size.height - _edge) return Offset(x, below);
-    final above = h.top - _gap - child.height;
-    if (above >= _edge) return Offset(x, above);
-    return Offset(x, size.height - child.height - _edge);
-  }
-
-  @override
-  bool shouldRelayout(_BubbleLayout old) => old.hole != hole;
 }

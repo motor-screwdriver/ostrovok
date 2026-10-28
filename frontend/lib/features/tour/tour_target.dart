@@ -6,20 +6,24 @@ final _targets = <String, GlobalKey>{};
 
 /// Помечает элемент интерфейса для гайда; на вёрстку не влияет.
 class TourTarget extends StatelessWidget {
-  const TourTarget({required this.id, required this.child, super.key});
+  const TourTarget({required this.id, required this.child, super.key, this.enabled = true});
 
   final String id;
   final Widget child;
 
+  /// Из нескольких одинаковых элементов (страницы ленты) помечаем один: ключ на id единственный.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) =>
-      KeyedSubtree(key: _targets.putIfAbsent(id, GlobalKey.new), child: child);
+      KeyedSubtree(key: enabled ? _targets.putIfAbsent(id, GlobalKey.new) : null, child: child);
 }
 
-/// Где элемент на экране сейчас (в координатах [ancestor]); null — элемент не построен.
+/// Где элемент на экране сейчас (в координатах [ancestor]); null — элемент не построен или пуст
+/// (панель без данных рисует пустое место — подсвечивать нечего).
 Rect? tourTargetRect(String id, RenderObject? ancestor) {
   final box = _targets[id]?.currentContext?.findRenderObject();
-  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+  if (box is! RenderBox || !box.attached || !box.hasSize || box.size.shortestSide < 4) return null;
   return box.localToGlobal(Offset.zero, ancestor: ancestor) & box.size;
 }
 

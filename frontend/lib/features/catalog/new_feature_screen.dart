@@ -6,6 +6,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/catalog/catalog_providers.dart';
 import 'package:odin_app/features/catalog/feature_catalog.dart';
 import 'package:odin_app/features/catalog/feature_progress_panel.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 
 /// Новый признак: описание словами -> прогресс расчёта по отелям и покрытие. Ниже — «Уже есть».
 class NewFeatureScreen extends ConsumerStatefulWidget {
@@ -44,7 +45,7 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
         ],
         if (id != null) ...[const SizedBox(height: 16), FeatureProgressPanel(requestId: id)],
         const SizedBox(height: 24),
-        const FeatureCatalog(),
+        const TourTarget(id: 'feature_catalog', child: FeatureCatalog()),
       ],
     );
   }
@@ -67,28 +68,34 @@ class _NewFeatureScreenState extends ConsumerState<NewFeatureScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          textField: true,
-          label: 'Описание нового условия',
-          child: TextField(
-            controller: _controller,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 300,
-            decoration: const InputDecoration(
-              hintText: 'Например: рядом зарядка для электромобиля',
-              counterText: '',
+        TourTarget(
+          id: 'feature_input',
+          child: Semantics(
+            textField: true,
+            label: 'Описание нового условия',
+            child: TextField(
+              controller: _controller,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 300,
+              decoration: const InputDecoration(
+                hintText: 'Например: рядом зарядка для электромобиля',
+                counterText: '',
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-            onChanged: (_) => setState(() {}),
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: text.length < 3 || flow is AsyncLoading
-              ? null
-              : () => ref.read(newFeatureFlowProvider.notifier).submit(text),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Создать'),
+        TourTarget(
+          id: 'feature_create',
+          child: FilledButton.icon(
+            onPressed: text.length < 3 || flow is AsyncLoading
+                ? null
+                : () => ref.read(newFeatureFlowProvider.notifier).submit(text),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Создать'),
+          ),
         ),
       ],
     );

@@ -6,6 +6,7 @@ import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/status/status_indicator.dart';
 import 'package:odin_app/features/tour/tour_controller.dart';
 import 'package:odin_app/features/tour/tour_layer.dart';
+import 'package:odin_app/features/tour/tour_pages.dart';
 import 'package:odin_app/features/tour/tour_target.dart';
 
 const _tabs = [
@@ -68,7 +69,7 @@ class AppShell extends StatelessWidget {
           ),
         ),
       ],
-      const TourTarget(id: 'help', child: _HelpButton()),
+      TourTarget(id: 'help', child: _HelpButton(location)),
       const StatusIndicator(),
       const SizedBox(width: 8),
     ],
@@ -100,16 +101,20 @@ class AppShell extends StatelessWidget {
 }
 
 /// «Как это работает»: гайд заново, с главной и чистого поиска.
+/// Гайд текущей страницы; у страницы без гайда — гайд поиска с главной.
 class _HelpButton extends ConsumerWidget {
-  const _HelpButton();
+  const _HelpButton(this.location);
+
+  final String location;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
     tooltip: 'Как это работает',
     icon: const Icon(Icons.help_outline_rounded, color: Palette.ink2),
     onPressed: () {
-      context.go('/');
-      ref.read(tourProvider.notifier).start();
+      final page = tourFor(location);
+      if (page == null) context.go('/');
+      ref.read(tourProvider.notifier).start(page ?? 'search');
     },
   );
 }

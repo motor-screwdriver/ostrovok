@@ -4,6 +4,7 @@ import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/features/hotelier/mini_chip.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 import 'package:odin_app/widgets/panel.dart';
 import 'package:odin_app/widgets/states.dart';
@@ -40,11 +41,14 @@ class _HotelPickerState extends State<HotelPicker> {
           children: [
             const _Intro(),
             const SizedBox(height: 24),
-            TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                hintText: 'Название вашего отеля',
-                prefixIcon: Icon(Icons.search_rounded),
+            TourTarget(
+              id: 'hotelier_search',
+              child: TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: const InputDecoration(
+                  hintText: 'Название вашего отеля',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -76,7 +80,11 @@ class _HotelList extends StatelessWidget {
       children: [
         for (var i = 0; i < hotels.length; i++) ...[
           if (i > 0) const Divider(),
-          _HotelRow(hotel: hotels[i]),
+          TourTarget(
+            id: 'hotelier_list',
+            enabled: i == 0,
+            child: _HotelRow(hotel: hotels[i]),
+          ),
         ],
       ],
     ),

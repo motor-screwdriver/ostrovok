@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/core/format.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 
 /// Шапка кабинета: чей это кабинет (фото, название, район) и ссылка «как вас видят гости».
@@ -29,18 +30,20 @@ class CabinetHeader extends StatelessWidget {
           HotelPhoto(url: h?.photoUrl, width: narrow ? 44 : 56, height: narrow ? 44 : 56),
           const SizedBox(width: 14),
           Expanded(child: _name(h, narrow: narrow)),
-          if (narrow)
-            IconButton(
-              tooltip: 'Как вас видят гости',
-              icon: const Icon(Icons.visibility_outlined),
-              onPressed: () => context.go('/hotel/$hotelId'),
-            )
-          else
-            OutlinedButton.icon(
-              onPressed: () => context.go('/hotel/$hotelId'),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
-              label: const Text('Как вас видят гости'),
-            ),
+          TourTarget(
+            id: 'cabinet_preview',
+            child: narrow
+                ? IconButton(
+                    tooltip: 'Как вас видят гости',
+                    icon: const Icon(Icons.visibility_outlined),
+                    onPressed: () => context.go('/hotel/$hotelId'),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: () => context.go('/hotel/$hotelId'),
+                    icon: const Icon(Icons.visibility_outlined, size: 18),
+                    label: const Text('Как вас видят гости'),
+                  ),
+          ),
         ],
       ),
     );

@@ -12,6 +12,7 @@ import 'package:odin_app/features/hotelier/hotelier_providers.dart';
 import 'package:odin_app/features/hotelier/passport_tab.dart';
 import 'package:odin_app/features/hotelier/question_group.dart';
 import 'package:odin_app/features/hotelier/rooms_form.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/states.dart';
 
 /// Кабинет отельера: выбор отеля (демо без логина) -> вопросы, конфликты, данные.
@@ -103,7 +104,10 @@ class _CabinetState extends ConsumerState<_Cabinet> with SingleTickerProviderSta
         child: Column(
           children: [
             CabinetHeader(hotelId: hotelId, hotel: hotel),
-            _tabsBar(context, questions: questions, facts: facts, passport: passport),
+            TourTarget(
+              id: 'cabinet_tabs',
+              child: _tabsBar(context, questions: questions, facts: facts, passport: passport),
+            ),
             Expanded(
               child: TabBarView(
                 controller: _tabs,
@@ -196,9 +200,13 @@ class _QuestionsTab extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  CabinetImpact(questions: list),
+                  TourTarget(
+                    id: 'cabinet_impact',
+                    child: CabinetImpact(questions: list),
+                  ),
                   const SizedBox(height: 16),
-                  ...questionWidgets(list),
+                  for (final (i, q) in questionWidgets(list).indexed)
+                    TourTarget(id: 'cabinet_question', enabled: i == 0, child: q),
                 ],
               ),
       );

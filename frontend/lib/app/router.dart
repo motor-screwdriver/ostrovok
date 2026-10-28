@@ -16,7 +16,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     ShellRoute(
-      builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
+      builder: (context, state, child) => AppShell(location: state.uri.toString(), child: child),
       routes: [
         GoRoute(
           path: '/',

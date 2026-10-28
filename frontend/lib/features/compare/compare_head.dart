@@ -166,3 +166,26 @@ class _Wins extends StatelessWidget {
     );
   }
 }
+
+/// Легенда над колонкой подписей: что значит зелёная подложка ячейки.
+class CompareLegend extends StatelessWidget {
+  const CompareLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, right: 16),
+    child: Row(
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: const BoxDecoration(color: Palette.greenTint, borderRadius: Radii.s),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('лучший ответ в строке', style: sans(size: 12, color: Palette.ink2)),
+        ),
+      ],
+    ),
+  );
+}

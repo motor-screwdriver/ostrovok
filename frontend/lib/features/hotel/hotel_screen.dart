@@ -20,6 +20,7 @@ import 'package:odin_app/features/hotel/scenario_panel.dart';
 import 'package:odin_app/features/hotel/sources_panel.dart';
 import 'package:odin_app/features/hotel/summary_strip.dart';
 import 'package:odin_app/features/hotel/unknown_summary.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/panel.dart';
 import 'package:odin_app/widgets/states.dart';
 
@@ -61,16 +62,7 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final (attention, features) = splitAttention(detail.features.toList(), catalog);
-    final evidence = evidenceGeometry(detail);
-    final left = [
-      HotelHeader(detail: detail, wide: wide),
-      SummaryStrip(features: features),
-      ScenarioPanel(features: features, catalog: catalog),
-      HotelPassport(features: detail.features.toList(), catalog: catalog),
-      FacadeCompass(units: detail.units.toList(), features: features),
-      RoomRequestPanel(hotelId: detail.hotel.id),
-      if (!evidence.isEmpty) EvidenceMap(geometry: evidence),
-    ];
+    final left = _left(features, wide: wide);
     final right = _right(features, attention);
     return Align(
       alignment: Alignment.topCenter,
@@ -91,6 +83,28 @@ class _Body extends StatelessWidget {
     );
   }
 
+  List<Widget> _left(List<FeatureValueView> features, {required bool wide}) {
+    final evidence = evidenceGeometry(detail);
+    return [
+      HotelHeader(detail: detail, wide: wide),
+      TourTarget(
+        id: 'hotel_main',
+        child: SummaryStrip(features: features),
+      ),
+      ScenarioPanel(features: features, catalog: catalog),
+      HotelPassport(features: detail.features.toList(), catalog: catalog),
+      TourTarget(
+        id: 'hotel_compass',
+        child: FacadeCompass(units: detail.units.toList(), features: features),
+      ),
+      TourTarget(
+        id: 'hotel_room',
+        child: RoomRequestPanel(hotelId: detail.hotel.id),
+      ),
+      if (!evidence.isEmpty) EvidenceMap(geometry: evidence),
+    ];
+  }
+
   Widget _columns(bool wide, List<Widget> left, Widget right) => wide
       ? Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,9 +119,15 @@ class _Body extends StatelessWidget {
   Widget _right(List<FeatureValueView> features, List<FeatureValueView> attention) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AttentionPanel(features: attention),
+      TourTarget(
+        id: 'hotel_attention',
+        child: AttentionPanel(features: attention),
+      ),
       _Groups(features: features, units: {for (final u in detail.units) u.id: u}),
-      SourcesPanel(sources: detail.sources.toList()),
+      TourTarget(
+        id: 'hotel_sources',
+        child: SourcesPanel(sources: detail.sources.toList()),
+      ),
     ],
   );
 
@@ -170,25 +190,27 @@ class _Groups extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final g in order) ...[
-          Panel(
-            title: groupLabel(g),
-            icon: groupIcon(g),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Column(
-              children: [
-                for (final (i, b) in groupRows(byGroup[g]!, units: units).indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  b,
-                ],
-              ],
-            ),
-          ),
+        for (final (n, g) in order.indexed) ...[
+          TourTarget(id: 'hotel_groups', enabled: n == 0, child: _panel(g, byGroup[g]!)),
           const SizedBox(height: 16),
         ],
       ],
     );
   }
+
+  Widget _panel(String group, List<FeatureValueView> views) => Panel(
+    title: groupLabel(group),
+    icon: groupIcon(group),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Column(
+      children: [
+        for (final (i, b) in groupRows(views, units: units).indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          b,
+        ],
+      ],
+    ),
+  );
 }
 
 /// Строки группы: признаки с данными по одной, без данных (от трёх) — одной сводкой.

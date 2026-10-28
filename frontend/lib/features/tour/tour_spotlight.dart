@@ -108,3 +108,34 @@ class _SpotlightPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SpotlightPainter old) => old.hole != hole || old.pulse != pulse;
 }
+
+/// Где встать реплике: под элементом, если влезает; иначе над ним; иначе у нижнего края. Нет элемента — по центру.
+class TourBubbleLayout extends SingleChildLayoutDelegate {
+  const TourBubbleLayout(this.hole);
+
+  final Rect? hole;
+
+  static const _gap = 16.0;
+  static const _edge = 12.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints(
+    maxWidth: (constraints.maxWidth - 2 * _edge).clamp(0, 440),
+    maxHeight: constraints.maxHeight,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final (h, w, ch) = (hole, childSize.width, childSize.height);
+    if (h == null) return Offset((size.width - w) / 2, (size.height - ch) / 2);
+    final x = h.left.clamp(_edge, size.width - w - _edge);
+    final below = h.bottom + _gap;
+    if (below + ch <= size.height - _edge) return Offset(x, below);
+    final above = h.top - _gap - ch;
+    if (above >= _edge) return Offset(x, above);
+    return Offset(x, size.height - ch - _edge);
+  }
+
+  @override
+  bool shouldRelayout(TourBubbleLayout old) => old.hole != hole;
+}

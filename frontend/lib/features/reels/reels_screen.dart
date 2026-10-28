@@ -33,6 +33,7 @@ class ReelsScreen extends ConsumerStatefulWidget {
 class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   PageController? _controller; // создаётся с выдачей: старт из середины «бесконечной» ленты
   var _current = 0;
+  var _shownPage = 0; // видимая страница: отель в ленте повторяется, гайд подсвечивает эту
   var _detailsOpen = false;
   var _swiped = false; // подсказку «листайте вверх» показываем до первого свайпа
   final _liked = <String>{}; // лайки живут в сессии: бекенда пока нет
@@ -103,7 +104,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   /// справка открывается колонкой справа (лента сдвигается, а не прячется). Узкий: лента на весь экран.
   Widget _pages(ReelsResponse reels) {
     final n = reels.results.length;
-    _controller ??= PageController(initialPage: n * _loops ~/ 2);
+    _controller ??= PageController(initialPage: _shownPage = n * _loops ~/ 2);
     final width = MediaQuery.sizeOf(context).width;
     final framed = width >= shortsFramed;
     return ColoredBox(
@@ -128,7 +129,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           allowImplicitScrolling: true, // соседние страницы живы — переход без провала в штриховку
           itemCount: n * _loops,
           onPageChanged: (i) => _onPage(reels, i),
-          itemBuilder: (context, i) => _item(reels, i % n),
+          itemBuilder: (context, i) => _item(reels, i % n, tour: i == _shownPage),
         ),
         Positioned(left: 0, right: 0, top: 0, child: SafeArea(child: _topBar(reels))),
         if (framed && n > 1)
@@ -176,17 +177,19 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   void _onPage(ReelsResponse reels, int i) {
     setState(() {
       _current = i % reels.results.length;
+      _shownPage = i;
       _swiped = true;
     });
   }
 
-  Widget _item(ReelsResponse reels, int hotel) {
+  Widget _item(ReelsResponse reels, int hotel, {required bool tour}) {
     final reel = reels.results[hotel];
     return ReelPage(
       reel: reel,
       index: hotel + 1,
       total: reels.results.length,
       active: hotel == _current,
+      tour: tour,
       showUnit: reels.parsed.unitFilter != null,
       onOpenDetails: () => _openDetails(reel),
       liked: _liked.contains(reel.hotel.id),
