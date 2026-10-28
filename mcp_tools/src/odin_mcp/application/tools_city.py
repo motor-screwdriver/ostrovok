@@ -1,4 +1,4 @@
-"""city-mcp: Open Data BCN (слои city_points), Bicing (GBFS), OpenCellID."""
+"""city-mcp: Open Data BCN (слои city_points), Bicing (GBFS), OpenCellID, Open Charge Map."""
 
 import math
 from datetime import date, datetime, timedelta
@@ -6,6 +6,7 @@ from typing import Any
 
 from odin_mcp.application.common import envelope, number
 from odin_mcp.application.ports import Deps, Handler
+from odin_mcp.application.tools_charging import ev_chargers
 from odin_mcp.domain import parse_knowledge as pk
 from odin_mcp.domain.model import Envelope, Feature, ToolFailure
 
@@ -162,4 +163,5 @@ TOOLS: dict[str, Handler] = {
     "city.wifi_hotspots": wifi_hotspots,
     "city.bike_share": bike_share,
     "city.cell_coverage": cell_coverage,
+    "city.ev_chargers": ev_chargers,
 }

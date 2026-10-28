@@ -2,8 +2,8 @@ code: airport_transfer
 title_ru: Дорога из аэропорта
 description_ru: >-
   Сколько минут ехать из аэропорта Эль-Прат (станция Rodalies у терминала T2) до отеля на общественном транспорте, сколько
-  пересадок и ходит ли транспорт ночью. Расчёт по расписанию OpenTripPlanner на открытых GTFS Rodalies (Renfe) и FGC;
-  метро и автобусов TMB нет (их GTFS только с ключом), поэтому время — верхняя оценка.
+  пересадок и ходит ли транспорт ночью. Расчёт по расписанию OpenTripPlanner на GTFS Rodalies (Renfe), FGC и, при ключе
+  developer.tmb.cat, метро и автобусов TMB (L9 Sud до терминалов); без TMB время — верхняя оценка.
 group: access
 level: hotel
 ttl_days: 180

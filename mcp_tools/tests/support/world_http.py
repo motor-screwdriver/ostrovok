@@ -135,6 +135,19 @@ HOSTS = {
     "barcelona.publicbikesystem.net": lambda _: _json(
         {"data": {"stations": [{"station_id": "1", "lat": 41.3866, "lon": 2.1706}]}}
     ),
+    "api.openchargemap.io": lambda request: _json(
+        [
+            {
+                "StatusTypeID": 50,
+                "NumberOfPoints": 2,
+                "AddressInfo": {
+                    "Title": "Parking Test",
+                    "Latitude": float(request.url.params["latitude"]) + 0.001,
+                    "Longitude": float(request.url.params["longitude"]),
+                },
+            }
+        ]
+    ),
     "opencellid.org": lambda _: _json({"count": 3, "cells": [{"radio": "LTE"}, {"radio": "LTE"}, {"radio": "NR"}]}),
     "graph.mapillary.com": lambda _: _json(
         {"data": [{"id": "1", "thumb_1024_url": "https://img.test/1.jpg", "captured_at": 1, "compass_angle": 90}]}

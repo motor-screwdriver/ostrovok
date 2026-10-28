@@ -44,13 +44,16 @@ def test_spec_from_entry_builds_distance_feature_with_threshold_in_query() -> No
     spec = spec_from_entry(entry)
 
     h = spec.tool_hints[0]
-    assert (h.tool, h.value_path, h.args["filter"]["tags"]) == (
+    assert (h.tool, h.value_path) == ("city.ev_chargers", "result.nearest_m")  # OSM + Open Charge Map в одном
+    assert h.if_none is not None and h.if_none.value == 2000
+    assert (spec.query.default_op, spec.query.default_value, spec.value_schema.unit) == ("lte", 500, "m")
+    assert "зарядка для электромобиля" in spec.query.synonyms_ru and "Open Charge Map" in spec.description_ru
+    pharmacy = spec_from_entry(next(e for e in LEX if e["code"] == "pharmacy_nearby")).tool_hints[0]
+    assert (pharmacy.tool, pharmacy.value_path, pharmacy.args["filter"]["tags"]) == (
         "geo.nearest",
         "result.distance_m",
-        {"amenity": "charging_station"},
+        {"amenity": "pharmacy"},
     )
-    assert (spec.query.default_op, spec.query.default_value, spec.value_schema.unit) == ("lte", 500, "m")
-    assert "зарядка для электромобиля" in spec.query.synonyms_ru
 
 
 def test_find_duplicate_by_code_filter_or_synonym() -> None:

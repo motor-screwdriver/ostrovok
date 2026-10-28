@@ -412,6 +412,11 @@ servers:
         output:
           required: [lte, nr]
           properties: {lte: {type: integer}, nr: {type: integer}}
+      ev_chargers:
+        description: EV-зарядка рядом (OSM+OCM)
+        method: geo_compute
+        input: {required: [unit_id], properties: {unit_id: {$ref: unit_id}}}
+        output: {required: [nearest_m], properties: {nearest_m: {type: [number, "null"]}}}
 
   knowledge:
     description: Здание и отель (Catastro, теги OSM, реестр туризма, Wikidata, фото)

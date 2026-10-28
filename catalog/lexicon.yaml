@@ -2,9 +2,11 @@
 # Для каждой записи агент строит признак «расстояние до ближайшего, м» (geo.nearest, радиус 2000 м),
 # в поиске по умолчанию — «не дальше threshold_m». Совпадение — по основам слов (см. application/lexicon.py).
 # Поля: code, title_ru, phrases (любая из них), tags (OSM-теги фильтра), threshold_m;
-# необязательно: layer (osm), tool (geo.nearest | geo.nearest_open), at (для nearest_open), group (access).
+# необязательно: layer (osm), tool (geo.nearest | geo.nearest_open | city.ev_chargers — OSM + Open Charge Map),
+# at (для nearest_open), group (access).
 # Удобства самого отеля — kind: amenity (см. конец файла).
 - {code: ev_charging_nearby, title_ru: Рядом зарядка для электромобиля, tags: {amenity: charging_station}, threshold_m: 500,
+   tool: city.ev_chargers,
    phrases: [зарядка для электромобиля, зарядная станция, зарядка электрокара, зарядка для электрокара, электрозаправка, ev charging, charging station, зарядить электромобиль]}
 - {code: pharmacy_nearby, title_ru: Рядом аптека, tags: {amenity: pharmacy}, threshold_m: 300,
    phrases: [аптека, аптеку, pharmacy, farmacia]}

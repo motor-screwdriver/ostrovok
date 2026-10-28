@@ -35,6 +35,7 @@ LIMITS = {
     "commons": (5.0, 10.0),
     "hotel_site": (1.0, 2.0),
     "openaq": (2.0, 4.0),
+    "openchargemap": (2.0, 4.0),
     "graphhopper": (50.0, 100.0),
 }
 
@@ -53,7 +54,12 @@ def _deps(
     clock = SystemClock(s.clock_offset)
     sources = SourceClient(http, RedisCache(redis), PgCache(engine), RateLimiter(LIMITS, redis), now=clock.now)
     rasters = FileRasters(Path(os.environ.get("DATA_DIR", "../data")) / "demo" / "rasters")
-    key_vars = {"openaq": "OPENAQ_API_KEY", "opencellid": "OPENCELLID_API_KEY", "mapillary": "MAPILLARY_CLIENT_TOKEN"}
+    key_vars = {
+        "openaq": "OPENAQ_API_KEY",
+        "opencellid": "OPENCELLID_API_KEY",
+        "mapillary": "MAPILLARY_CLIENT_TOKEN",
+        "openchargemap": "OPENCHARGEMAP_API_KEY",
+    }
     store = PgStore(engine)
     deps = Deps(
         store=store,

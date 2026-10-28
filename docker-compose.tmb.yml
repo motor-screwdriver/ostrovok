@@ -1,0 +1,6 @@
+# Метро/автобусы TMB в OpenTripPlanner: подключается Makefile-целью demo-full, только если infra/otp/fetch-gtfs.sh
+# скачал infra/.cache/gtfs/tmb.zip (нужен ключ developer.tmb.cat). Без файла OTP строится на FGC + Rodalies.
+services:
+  otp:
+    volumes:
+      - ./infra/.cache/gtfs/tmb.zip:/var/opentripplanner/tmb-gtfs.zip:ro

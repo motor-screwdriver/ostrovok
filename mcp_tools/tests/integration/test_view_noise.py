@@ -190,3 +190,24 @@ async def test_landmark_by_name_is_resolved_in_wikidata(server):
     r = env["result"]
     assert r["visible"] and r["facade_side"] == "E" and r["from_floor"] > 0  # нижние этажи закрывает стена
     assert env["evidence"]["landmark_qid"] == "Q999" and env["evidence"]["landmark_top_m"] == 100.0
+
+
+async def test_ev_chargers_nearest_from_osm_and_open_charge_map(server):
+    env = await run(server.deps, "city.ev_chargers", unit_id=UNIT_HOTEL)
+    r, ev = env["result"], env["evidence"]
+
+    assert 100 < ev["ocm_nearest_m"] < 125 and ev["osm_nearest_m"] is not None  # «Parking Test» в фейке OCM
+    assert r["nearest_m"] == min(ev["osm_nearest_m"], ev["ocm_nearest_m"])
+    assert r["found_by"] == ("osm" if ev["osm_nearest_m"] <= ev["ocm_nearest_m"] else "openchargemap")
+    assert env["source"] == "osm+openchargemap" and ev["ocm_count"] == 1 and ev["ocm_skipped"] is None
+
+
+async def test_ev_chargers_without_key_answers_by_osm_only(server):
+    deps = copy.copy(server.deps)
+    deps.keys = {}
+
+    env = await run(deps, "city.ev_chargers", unit_id=UNIT_HOTEL)
+
+    assert env["source"] == "osm" and env["evidence"]["ocm_skipped"] == "нет ключа OPENCHARGEMAP_API_KEY"
+    r = env["result"]
+    assert (r["found_by"], r["nearest_m"]) == ("osm", env["evidence"]["osm_nearest_m"]) and r["count"] == 1
