@@ -27,7 +27,7 @@
 | `commons` | 0.7 |
 | `mapillary` | 0.7 |
 | `graphhopper` | 0.85 |
-| `open_meteo` | 0.8 |
+| `open_meteo` | 0.5 |
 | `openaq` | 0.8 |
 | `wikidata` | 0.8 |
 | `osm` | 0.75 |
