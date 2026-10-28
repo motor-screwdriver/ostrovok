@@ -25,7 +25,7 @@ void _compare() {
     expect(find.byKey(const ValueKey('diff-quiet_side')), findsOneWidget);
     expect(find.byKey(const ValueKey('same-sea_view')), findsNothing);
 
-    await tester.tap(find.text('Только различия'));
+    await tester.tap(find.textContaining('Все ·'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('same-sea_view')), findsOneWidget);
