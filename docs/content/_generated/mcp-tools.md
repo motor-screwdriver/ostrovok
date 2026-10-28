@@ -27,6 +27,7 @@
 | `city.wifi_hotspots` | `official_dataset` | Точки городского Wi-Fi рядом |
 | `city.bike_share` | `official_dataset` | Станции Bicing рядом (GBFS) |
 | `city.cell_coverage` | `official_dataset` | Вышки 4G/5G рядом (OpenCellID, нужен ключ; без ключа — source_unavailable) |
+| `city.ev_chargers` | `geo_compute` | EV-зарядка рядом (OSM+OCM) |
 | `knowledge.building_facts` | `official_dataset` | Этажность, год постройки, высота (Catastro; source=osm — из тегов building:levels) |
 | `knowledge.hotel_tags` | `osm_tag` | Теги отеля в OSM (stars, wheelchair, internet_access, dog, swimming_pool, ...) |
 | `knowledge.registry_record` | `official_dataset` | Запись реестра туризма Каталонии (официальная категория, число мест) |
