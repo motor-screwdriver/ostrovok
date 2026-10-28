@@ -53,13 +53,13 @@ odin_noise_check_pearson{year="2023",period="le"} 0.232
 odin_noise_check_pearson{year="2023",period="ln"} 0.415
 odin_noise_check_pearson{year="2023",period="lden"} 0.404
 # TYPE odin_noise_check_spearman gauge
-odin_noise_check_spearman{year="2017",period="ld"} 0.664
-odin_noise_check_spearman{year="2017",period="le"} 0.292
-odin_noise_check_spearman{year="2017",period="ln"} 0.534
-odin_noise_check_spearman{year="2017",period="lden"} 0.508
-odin_noise_check_spearman{year="2023",period="ld"} 0.522
+odin_noise_check_spearman{year="2017",period="ld"} 0.665
+odin_noise_check_spearman{year="2017",period="le"} 0.299
+odin_noise_check_spearman{year="2017",period="ln"} 0.532
+odin_noise_check_spearman{year="2017",period="lden"} 0.512
+odin_noise_check_spearman{year="2023",period="ld"} 0.521
 odin_noise_check_spearman{year="2023",period="le"} 0.256
-odin_noise_check_spearman{year="2023",period="ln"} 0.572
+odin_noise_check_spearman{year="2023",period="ln"} 0.571
 odin_noise_check_spearman{year="2023",period="lden"} 0.515
 # TYPE odin_noise_check_map_quiet gauge
 odin_noise_check_map_quiet{year="2017",period="ld"} 0

@@ -1,26 +1,26 @@
 # TYPE odin_review_noise_ratio gauge
-odin_review_noise_ratio{kind="street"} 2.3401681100356595
-odin_review_noise_ratio{kind="inner"} 1.0225944682508767
+odin_review_noise_ratio{kind="street"} 2.3125783011776497
+odin_review_noise_ratio{kind="inner"} 0.9543973941368078
 # TYPE odin_review_noise_ci_low gauge
-odin_review_noise_ci_low{kind="street"} 1.2336842105263157
-odin_review_noise_ci_low{kind="inner"} 0.3146853146853147
+odin_review_noise_ci_low{kind="street"} 1.2298747763864042
+odin_review_noise_ci_low{kind="inner"} 0.29135572139303484
 # TYPE odin_review_noise_ci_high gauge
-odin_review_noise_ci_high{kind="street"} 4.231991525423729
-odin_review_noise_ci_high{kind="inner"} 2.4365079365079363
+odin_review_noise_ci_high{kind="street"} 4.207818930041152
+odin_review_noise_ci_high{kind="inner"} 2.2655172413793103
 # TYPE odin_review_noise_p_value gauge
-odin_review_noise_p_value{kind="street"} 0.00424893776555861
-odin_review_noise_p_value{kind="inner"} 0.45638590352411895
+odin_review_noise_p_value{kind="street"} 0.0034991252186953262
+odin_review_noise_p_value{kind="inner"} 0.5186203449137715
 # TYPE odin_review_noise_loud_rate gauge
-odin_review_noise_loud_rate{kind="street"} 0.0695364238410596
-odin_review_noise_loud_rate{kind="inner"} 0.019867549668874173
+odin_review_noise_loud_rate{kind="street"} 0.06840390879478828
+odin_review_noise_loud_rate{kind="inner"} 0.019543973941368076
 # TYPE odin_review_noise_quiet_rate gauge
-odin_review_noise_quiet_rate{kind="street"} 0.029714285714285714
-odin_review_noise_quiet_rate{kind="inner"} 0.019428571428571427
+odin_review_noise_quiet_rate{kind="street"} 0.02957906712172924
+odin_review_noise_quiet_rate{kind="inner"} 0.020477815699658702
 # TYPE odin_review_noise_complaints gauge
 odin_review_noise_complaints{kind="street"} 47
-odin_review_noise_complaints{kind="inner"} 23
+odin_review_noise_complaints{kind="inner"} 24
 # TYPE odin_review_noise_band_rate gauge
-odin_review_noise_band_rate{band="0–55"} 0.016
+odin_review_noise_band_rate{band="0–55"} 0.022388059701492536
 odin_review_noise_band_rate{band="55–60"} 0.03902439024390244
-odin_review_noise_band_rate{band="60–65"} 0.029357798165137616
-odin_review_noise_band_rate{band="≥65"} 0.0695364238410596
+odin_review_noise_band_rate{band="60–65"} 0.027777777777777776
+odin_review_noise_band_rate{band="≥65"} 0.06840390879478828
