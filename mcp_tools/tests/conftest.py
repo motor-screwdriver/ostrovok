@@ -51,7 +51,7 @@ async def server(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Serv
         now=lambda: NOW,
         urls={"graphhopper": "http://gh.test", "otp": "http://otp.test"},
         features={f.code: f for f in load_catalog(CATALOG)},
-        keys={"openaq": "k", "opencellid": "k", "mapillary": "k"},
+        keys={"openaq": "k", "opencellid": "k", "mapillary": "k", "openchargemap": "k"},
     )
 
     async def health() -> dict[str, str]:

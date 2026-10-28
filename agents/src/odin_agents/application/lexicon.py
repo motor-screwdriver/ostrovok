@@ -63,9 +63,15 @@ def spec_from_entry(entry: dict[str, Any]) -> FeatureSpec:
     return _amenity_spec(entry) if entry.get("kind") == "amenity" else _nearby_spec(entry)
 
 
-def _nearby_spec(entry: dict[str, Any]) -> FeatureSpec:
-    title = entry["title_ru"]
+# Инструменты «ближайший объект» со своим источником: результат в nearest_m, фильтр зашит в инструмент
+MERGED_NEAREST = {"city.ev_chargers": "OSM и Open Charge Map (с ключом OPENCHARGEMAP_API_KEY), ближайшая из двух"}
+
+
+def _nearby_hint(entry: dict[str, Any]) -> dict[str, Any]:
     tool = entry.get("tool", "geo.nearest")
+    beyond = {"value": 2000, "details": {"beyond_radius": True}}  # в радиусе пусто: «дальше 2000 м»
+    if tool in MERGED_NEAREST:
+        return {"tool": tool, "args": {"unit_id": "{unit_id}"}, "value_path": "result.nearest_m", "if_none": beyond}
     args: dict[str, Any] = {
         "unit_id": "{unit_id}",
         "filter": {"layer": entry.get("layer", "osm"), "tags": entry["tags"]},
@@ -73,25 +79,24 @@ def _nearby_spec(entry: dict[str, Any]) -> FeatureSpec:
     }
     if tool == "geo.nearest_open":
         args["at"] = entry.get("at", "02:00")
+    return {"tool": tool, "args": args, "value_path": "result.distance_m", "if_none": beyond,
+            "details_paths": {"name": "result.name"}}  # fmt: skip
+
+
+def _nearby_spec(entry: dict[str, Any]) -> FeatureSpec:
+    title = entry["title_ru"]
+    source = MERGED_NEAREST.get(entry.get("tool", ""), "OSM")
     return FeatureSpec.model_validate(
         {
             "code": entry["code"],
             "title_ru": title,
-            "description_ru": f"{title}: расстояние по прямой от отеля до ближайшего такого объекта (OSM), в метрах. "
-            "Считается геометрически, без угадывания по тексту.",
+            "description_ru": f"{title}: расстояние по прямой от отеля до ближайшего такого объекта ({source}), "
+            "в метрах. Считается геометрически, без угадывания по тексту.",
             "group": entry.get("group", "access"),
             "level": "hotel",
             "ttl_days": 365,
             "value_schema": {"type": "number", "unit": "m", "tolerance": 50, "higher_is_better": False},
-            "tool_hints": [
-                {
-                    "tool": tool,
-                    "args": args,
-                    "value_path": "result.distance_m",
-                    "if_none": {"value": 2000, "details": {"beyond_radius": True}},  # в радиусе пусто: «дальше 2000 м»
-                    "details_paths": {"name": "result.name"},
-                }
-            ],
+            "tool_hints": [_nearby_hint(entry)],
             "query": {
                 "synonyms_ru": _synonyms(entry),
                 "default_op": "lte",

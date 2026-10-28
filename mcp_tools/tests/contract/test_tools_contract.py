@@ -41,6 +41,7 @@ SAMPLES: dict[str, dict[str, Any]] = {
     "city.wifi_hotspots": {"unit_id": UNIT_HOTEL},
     "city.bike_share": {"unit_id": UNIT_HOTEL, "radius_m": 5000},
     "city.cell_coverage": {"unit_id": UNIT_HOTEL},
+    "city.ev_chargers": {"unit_id": UNIT_HOTEL},
     "knowledge.building_facts": {"unit_id": UNIT_HOTEL},
     "knowledge.hotel_tags": {"unit_id": UNIT_HOTEL, "keys": ["stars", "dog"]},
     "knowledge.registry_record": {"unit_id": UNIT_HOTEL},

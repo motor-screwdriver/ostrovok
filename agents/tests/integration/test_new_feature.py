@@ -8,6 +8,8 @@ from sqlalchemy import select
 from odin_agents.infrastructure.repo import PgRepo
 
 NEAREST = env({"found": True, "distance_m": 120.0, "name": "Endesa X"}, source="osm")
+# зарядка EV — city.ev_chargers (OSM + Open Charge Map в одном инструменте)
+EV = env({"nearest_m": 120.0, "found_by": "osm", "name": "Endesa X", "count": 1}, source="osm")
 
 
 async def submit(app, text: str, rid: str = "r1") -> dict:
@@ -20,7 +22,7 @@ async def submit(app, text: str, rid: str = "r1") -> dict:
 async def test_new_feature_from_lexicon_is_saved_experimental_and_computed_for_all_hotels(engine, clock) -> None:
     await put_specs(engine, "sea_view")
     _, units = await put_hotel(engine)
-    app = make_app(engine, FakeMcp({"geo.nearest": NEAREST}), clock)
+    app = make_app(engine, FakeMcp({"geo.nearest": NEAREST, "city.ev_chargers": EV}), clock)
 
     result = await submit(app, "рядом зарядка для электромобиля")
 
@@ -30,11 +32,7 @@ async def test_new_feature_from_lexicon_is_saved_experimental_and_computed_for_a
         f = (await conn.execute(select(t.features).where(t.features.c.code == "ev_charging_nearby"))).one()
     assert (f.created_by, f.status) == ("agent", "experimental")
     v = await value_row(engine, units["hotel"], "ev_charging_nearby")
-    assert (v.value, v.status, v.details) == (
-        120.0,
-        "known",
-        {"name": "Endesa X", "verification_status": "independently_verified"},
-    )
+    assert (v.value, v.status, v.details) == (120.0, "known", {"verification_status": "independently_verified"})
 
 
 async def test_new_feature_duplicate_of_existing_is_reused_without_creating(engine, clock) -> None:
