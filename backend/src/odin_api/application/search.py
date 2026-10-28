@@ -18,7 +18,6 @@ from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, explain_
 from odin_api.application.search_views import result_views
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
-from odin_api.domain.qu_correction import correct_catalog_typos
 from odin_api.domain.qu_rules import parse_rules
 from odin_api.domain.query_safety import unsafe_query
 from odin_api.domain.scoring import partition_rank
@@ -84,7 +83,6 @@ class SearchService:
         districts = await self.store.districts()
         decision = "rejected" if unsafe_query(query) else search_request_decision(query)
         if decision == "allowed":
-            query = correct_catalog_typos(query, entries, districts)
             parsed, degraded = await self.qu.parse(query, entries, districts)
             return query, parsed, degraded, decision
         query = "Недопустимый запрос" if decision == "rejected" else query
