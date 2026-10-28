@@ -13,6 +13,7 @@ import psycopg
 import structlog
 
 from odin_data.bootstrap import Settings
+from odin_data.domain.chain_pages import hotel_page
 from odin_data.domain.descriptions import describe
 from odin_data.domain.hotel_quality import Entry, find_flags
 from odin_data.domain.matching import address_key
@@ -123,7 +124,10 @@ def websites(s: Settings) -> None:
         shared = shared_domains(w for _, _, w in hotels)
         changed = 0
         for hid, name, website in hotels:
-            new = pick_website([website, *alts[hid]], name, shared)
+            new = pick_website([website, *alts[hid]], name, shared) or website
+            built = hotel_page(new, name, shared)
+            if built and built != new:
+                new = built  # страница отеля сети по шаблону имени: промах даёт 404 и безвреден
             if new and new != website:
                 conn.execute("UPDATE hotels SET website = %s WHERE id = %s", (new, hid))
                 changed += 1

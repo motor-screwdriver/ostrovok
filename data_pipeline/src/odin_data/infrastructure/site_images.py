@@ -24,6 +24,9 @@ META_IMAGE = re.compile(
 CONTENT = re.compile(r"""content\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
 IMAGE = re.compile(r"\.(?:jpe?g|webp)(?:\?|$)", re.IGNORECASE)  # png на сайтах отелей — почти всегда логотипы
+# Scene7 CDN сетей (IHG, Marriott): адрес без расширения, фото узнаём по суффиксу кропа «-2x1»/«-original»
+S7 = re.compile(r"^https?://[^/]+/is/image/.+-(?:original|\d+x\d+)$", re.IGNORECASE)
+S7_CROP = re.compile(r"-(?:original|\d+x\d+)$", re.IGNORECASE)
 NOT_PHOTO = re.compile(
     r"logo|icon|favicon|sprite|placeholder|avatar|badge|award|tripadvisor|booking|[-_/]maps?[-_./]|mapa|flag|bandera"
     r"|visa|mastercard|paypal|cookie|whatsapp|instagram|facebook|twitter|qr[-_.]",
@@ -32,7 +35,7 @@ NOT_PHOTO = re.compile(
 HREF = re.compile(r"""<a\b[^>]*?href\s*=\s*["']([^"'#]+)["']""", re.IGNORECASE)
 GALLERY = re.compile(r"galer|gallery|fotos|photos|imagenes|imatges", re.IGNORECASE)
 IMG_ATTR = re.compile(
-    r"""(?:src|data-src|data-lazy-src|data-original|data-bg|href)\s*=\s*["']([^"'\s]+?\.(?:jpe?g|webp)(?:\?[^"'\s]*)?)["']""",
+    r"""(?:src|data-src|data-lazy-src|data-original|data-bg|href)\s*=\s*["']([^"'\s]+?(?:\.(?:jpe?g|webp)(?:\?[^"'\s]*)?|/is/image/[^"'\s]+))["']""",
     re.IGNORECASE,
 )
 SRCSET = re.compile(r"""(?:data-)?srcset\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
@@ -57,14 +60,34 @@ def _ld_images(node: Any, out: list[str]) -> None:
                 _ld_images(value, out)
 
 
+def _photo_url(url: str) -> bool:
+    path = url.split("?", maxsplit=1)[0]
+    if S7.match(path):
+        return "fmt=png" not in url.lower()  # Scene7 без расширения: фото по суффиксу кропа, не png-графика
+    return bool(IMAGE.search(url))
+
+
+def _dedupe_crops(urls: list[str]) -> list[str]:
+    """Кропы одного снимка Scene7 («-2x1», «-4x3», «-original») — одна фотография, не шесть."""
+    best: dict[str, str] = {}
+    for u in urls:
+        base = S7_CROP.sub("", u.split("?")[0])
+        if base == u.split("?")[0] or not S7.match(u.split("?")[0]):
+            best.setdefault(u, u)
+            continue
+        if base not in best or u.endswith("-original"):
+            best[base] = u
+    return list(best.values())
+
+
 def _clean(found: list[str], base: str, *, skip_small: bool = False) -> list[str]:
     out: list[str] = []
     for raw in found:
         url = urljoin(base, html.unescape(raw.strip()))
-        photo = url.startswith("http") and IMAGE.search(url) and not NOT_PHOTO.search(url)
+        photo = url.startswith("http") and _photo_url(url) and not NOT_PHOTO.search(url)
         if photo and not (skip_small and SMALL.search(url)) and url not in out:
             out.append(url)
-    return out
+    return _dedupe_crops(out)
 
 
 def page_images(text: str, base: str) -> list[str]:

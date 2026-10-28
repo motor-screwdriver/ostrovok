@@ -23,6 +23,9 @@ tool_hints:
   - tool: route.walk_route
     args: {unit_id: "{unit_id}", to_nearest: {layer: osm, kind: beach}}
     value_path: result.minutes
+    # пляжа нет в радиусе 5 км маршрутизатора — это «дальше», а не «нет данных»:
+    # ≈60 минут пешком, «у моря» (≤15 мин) честно не выполняется
+    if_none: {value: 60, details: {beyond_radius: true}}
     details_paths:
       distance_m: result.distance_m
       ascend_m: result.ascend_m

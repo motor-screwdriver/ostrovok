@@ -79,16 +79,15 @@ async def test_walk_route_needs_exactly_one_target(server, args):
     assert err.value.code == "invalid_input"
 
 
-async def test_walk_route_no_candidates_is_not_found(server):
-    with pytest.raises(ToolFailure) as err:
-        await run(
-            with_http(server.deps, _gh()),
-            "route.walk_route",
-            unit_id=FAR_UNIT,
-            to_nearest={"layer": "osm", "kind": "beach"},
-        )
+async def test_walk_route_no_candidates_is_beyond_radius_not_error(server):
+    """Цели нет в радиусе 5 км — это «дальше», а не отказ: признак решает через if_none."""
+    env = await run(with_http(server.deps, _gh()), "route.walk_route", unit_id=FAR_UNIT,
+                    to_nearest={"layer": "osm", "kind": "beach"})  # fmt: skip
 
-    assert err.value.code == "not_found"
+    r = env["result"]
+    assert (r["minutes"], r["target_name"]) == (None, None)
+    assert r["beyond_radius_m"] == 5000 and r["distance_m"] == 5000
+    assert r["crosses_major_road"] is False and r["major_roads"] == []
 
 
 async def test_walk_route_graphhopper_down_is_source_unavailable_without_made_up_values(server):

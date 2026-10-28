@@ -7,7 +7,7 @@ from typing import Any
 from odin_api.application.batch_explanation import BatchExplainer, explain_batch
 from odin_api.application.explanation import Explainer, FactExplainer, fallback, to_facts
 from odin_api.application.metrics import EXPLAIN_LATENCY
-from odin_api.domain.models import CatalogEntry, Ranked
+from odin_api.domain.models import CatalogEntry, District, Ranked
 
 EXPLAIN_TIMEOUT_S = 5.0
 
@@ -22,6 +22,7 @@ async def explain_results(
     unmapped: list[str],
     refresh: bool,
     timeout_s: float = EXPLAIN_TIMEOUT_S,
+    note: tuple[str | None, str | None] | None = None,
 ) -> list[dict[str, Any]]:
     started = time.perf_counter()
     explanations = await _make_explanations(
@@ -37,8 +38,39 @@ async def explain_results(
     if unmapped and isinstance(explainer, FactExplainer):
         for explanation in explanations:
             explanation["text"] += " Пока не проверено: " + "; ".join(unmapped) + "."
+    if note:
+        for explanation in explanations:
+            _name_note(explanation, note)
     EXPLAIN_LATENCY.observe(time.perf_counter() - started)
     return explanations
+
+
+def _name_note(explanation: dict[str, Any], note: tuple[str | None, str | None]) -> None:
+    """Запрос только с районом или названием отеля: объясняем, за что отель попал в выдачу."""
+    if explanation.get("sentences"):
+        return  # уже есть проверенные факты
+    prefix, instead_empty = note
+    if instead_empty and explanation["text"] in _GENERIC:
+        explanation["text"] = instead_empty
+    elif prefix:
+        explanation["text"] = f"{prefix} {explanation['text']}"
+
+
+def district_title(code: str | None, districts: list[District]) -> str | None:
+    """Русское имя района для объяснения («Отель в районе Грасия»)."""
+    if not code:
+        return None
+    found = next((d for d in districts if d.code == code), None)
+    if found is None:
+        return None
+    name = found.aliases[0] if found.aliases else found.name
+    return name[:1].upper() + name[1:]
+
+
+_GENERIC = (
+    "В запросе не нашлось условий из каталога — отели показаны по алфавиту.",
+    "Пока нет подтверждённых данных по условиям запроса.",
+)
 
 
 async def _make_explanations(

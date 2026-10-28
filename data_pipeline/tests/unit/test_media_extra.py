@@ -1,5 +1,6 @@
 from odin_data.domain.media_match import Photo, pick, score
 from odin_data.infrastructure import flickr, openverse, ostrovok, site_images
+from odin_data.interface.stage_media_extra import _replace_where
 
 HOTEL, LAT, LON = "Hotel Arts Barcelona", 41.3869, 2.1964
 
@@ -77,6 +78,31 @@ def test_gallery_link_and_large_images_without_thumbnails() -> None:
         "https://hotel.example/img/terrace.jpeg",
         "https://hotel.example/img/room-1600.webp",
     ]
+
+
+def test_scene7_cdn_images_without_extension_are_photos_and_crops_dedupe() -> None:
+    """IHG/Marriott держат фото в Scene7 («/is/image/…-2x1») без расширения: кропы — одна фотография."""
+    page = """<img class="hero" src="https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114277382-16x5">
+    <img src="https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114276908-2x1?wid=1100">
+    <img src="https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114276908-4x3?wid=1100">
+    <img src="https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114276908-original">
+    <img src="https://digital.ihg.com/is/image/ihg/hotel-indigo-logo-1?fmt=png-alpha">
+    <img src="https://digital.ihg.com/is/image/ihg/ihg-bpg-lockup-footer-es-168x81?fmt=png-alpha">
+    <img src="https://digital.ihg.com/is/image/ihg/Stays?fmt=png-alpha">"""
+
+    assert site_images.gallery_images(page, "https://www.ihg.com/hotel/x") == [
+        "https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114277382-16x5",
+        "https://digital.ihg.com/is/image/ihg/hotel-indigo-barcelona-10114276908-original",
+    ]
+
+
+def test_replace_where_keeps_rows_of_hotels_without_new_photos() -> None:
+    """Transient-сбой или пустая страница (JS-оболочка) не должны стирать собранные фото отеля."""
+    where, params = _replace_where({"website": ["h1", "h2"], "openverse": []})
+
+    assert where == "source = ANY(%s) AND NOT ((source = %s AND hotel_id = ANY(%s)))"
+    assert params == ["hotel_website", ["h1", "h2"]]
+    assert _replace_where({"website": []}) == ("source = ANY(%s)", [])
 
 
 def test_ostrovok_gallery_keeps_order_sizes_and_is_trusted() -> None:

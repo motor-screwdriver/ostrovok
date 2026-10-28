@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:odin_api/odin_api.dart';
 import 'package:odin_app/api/errors.dart';
 import 'package:odin_app/api/retry.dart';
+import 'package:odin_app/core/details.dart';
 import 'package:odin_app/core/facade.dart';
 import 'package:odin_app/core/format.dart';
 import 'package:odin_app/core/labels.dart';
@@ -179,6 +180,15 @@ void _part4() {
     expect(lines, containsAll(['моря не видно', 'закат с 5-го этажа', 'шумно, 58 дБ']));
     expect(facadeLines(west, d.features).where((l) => l.accent), hasLength(1));
     expect(floorRange(west), 'этажи 1–8');
+  });
+
+  test('test_map_layer_absent_hides_zero_db_and_explains_in_words', () {
+    // «0 дБ» с map_layer_absent — не измерение, а отсутствие источника шума в слое карты.
+    final d = {'map_layer_absent': true};
+    expect(hidesQuantity(d), isTrue);
+    expect(hidesQuantity({'db': 45.0}), isFalse);
+    expect(detailParts(d), ['заведения досуга не шумят']);
+    expect(detailParts({'map_layer_absent': false, 'db': 45.0}), ['45 дБ']);
   });
 }
 

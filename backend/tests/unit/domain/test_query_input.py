@@ -15,6 +15,15 @@ def test_short_unit_word_is_not_rewritten_into_catalog_term() -> None:
     assert correct_catalog_typos("с собакой до 10 кг, рядом парк", [cafe], []) == "с собакой до 10 кг, рядом парк"
 
 
+def test_known_catalog_word_is_not_a_typo_of_another_term() -> None:
+    """«Порт» — слово из описания круизных толп: «рядом с портом» не становится «рядом с парком»."""
+    park = CatalogEntry("park_nearby", "Парк рядом", synonyms=("рядом с парком",))
+    cruises = CatalogEntry("cruise_crowds", "Толпы с круизных лайнеров", description="пассажиры через порт Барселоны")
+
+    text = "отель рядом с портом"
+    assert correct_catalog_typos(text, [park, cruises], []) == text
+
+
 def test_unsafe_query_catches_profanity_and_sql_syntax() -> None:
     assert unsafe_query("какой-то ебаный отель")
     assert unsafe_query("порно рядом")

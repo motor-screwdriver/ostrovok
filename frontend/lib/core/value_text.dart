@@ -9,10 +9,11 @@ String valueText(FeatureValueView v) {
   if ((v.status == FeatureValueStatusEnum.unknown && !isAttested(v)) || value == null) {
     return 'нет данных';
   }
-  final parts = detailParts(plain(v.details));
-  final head = formatValue(value, unit: v.valueUnit, code: v.featureCode);
+  final d = plain(v.details);
+  final parts = detailParts(d);
+  final head = hidesQuantity(d) ? null : formatValue(value, unit: v.valueUnit, code: v.featureCode);
   // Для «да/нет» подробности важнее, чем голое «да», но «нет» всегда оставляем.
-  return [head, ...parts].join(' · ');
+  return [?head, ...parts].join(' · ');
 }
 
 /// Уверенность 0 у «неизвестно» шкалой не рисуем.

@@ -78,6 +78,19 @@ def _rows(hotels: list[Hotel], found: dict[str, dict[Any, list[Photo]]]) -> list
     return rows
 
 
+def _replace_where(keep: dict[str, list[Any]]) -> tuple[str, list[Any]]:
+    """Отель, у которого источник не дал фото (сбой или пусто), сохраняет прежние строки источника:
+    transient-ответ сайта (429, JS-оболочка вместо страницы) не должен стирать уже собранные снимки."""
+    clauses, params = [], []
+    for name, ids in keep.items():
+        if ids:
+            clauses.append("(source = %s AND hotel_id = ANY(%s))")
+            params += [SOURCE[name], ids]
+    if not clauses:
+        return "source = ANY(%s)", []
+    return f"source = ANY(%s) AND NOT ({' OR '.join(clauses)})", params
+
+
 def _finders(s: Settings, shared: set[str]) -> dict[str, tuple[Finder, int]]:
     """Источники и число потоков; MEDIA_EXTRA_SOURCES сужает прогон (website — без 15 минут пауз Openverse)."""
     finders: dict[str, tuple[Finder, int]] = {
@@ -97,15 +110,20 @@ def media_extra(s: Settings) -> None:
         # фото источников, которые не перезаливаются (Commons и пр.), занимают место в лимите отеля
         hotels: list[Hotel] = conn.execute(HOTELS_SQL, ([SOURCE[n] for n in finders],)).fetchall()
         found: dict[str, dict[Any, list[Photo]]] = {}
+        keep: dict[str, list[Any]] = {}
         for name, (finder, workers) in finders.items():
-            photos, failed = _collect(name, finder, hotels, workers)
-            if failed > len(hotels) * MAX_FAILED_SHARE:  # источник лёг — старые строки лучше пустых
-                log.warning("media_extra_source_skipped", source=name, failed=failed, hotels=len(hotels))
+            photos, unavailable = _collect(name, finder, hotels, workers)
+            if unavailable > len(hotels) * MAX_FAILED_SHARE:  # источник лёг — старые строки лучше пустых
+                log.warning("media_extra_source_skipped", source=name, failed=unavailable, hotels=len(hotels))
                 continue
             found[name] = photos
+            # сбой или «нет фото» — старые строки источника у отеля не трогаем (JS-оболочку от пустой
+            # страницы не отличить, а снятые фото остаются правдой об этом отеле)
+            keep[name] = [h[0] for h in hotels if h[0] not in photos]
         rows = _rows(hotels, found)
         sources = [SOURCE[n] for n in found]
-        db.replace_rows(conn, "hotel_media", COLUMNS, rows, "source = ANY(%s)", (sources,))
+        where, params = _replace_where(keep)
+        db.replace_rows(conn, "hotel_media", COLUMNS, rows, where, (sources, *params))
         db.set_source_version(conn, "hotel_media_extra", datetime.date.today().isoformat(),
                               {"rows": len(rows), "sources": sources})  # fmt: skip
         conn.commit()

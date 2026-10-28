@@ -1,7 +1,8 @@
 import shapely
 
+from odin_data.domain.chain_pages import hotel_page
 from odin_data.domain.city_stats import BeachReport, beach_summary, daily_pollen_months, severity, visitor_tariff
-from odin_data.domain.websites import chain_root, pick_website, root_page, shared_domains
+from odin_data.domain.websites import _named, chain_root, pick_website, root_page, shared_domains
 from odin_data.infrastructure import city_extra, city_seasonal
 
 PERSONES = """Numero_expedient,Nom_carrer,Descripcio_tipus_persona,Descripcio_victimitzacio,Longitud_WGS84,Latitud_WGS84
@@ -102,6 +103,35 @@ def test_chain_root_without_hotel_page_stays_and_is_detected() -> None:
         "https://nh-hotels.com/hotel/x", shared
     )
     assert root_page("https://x.com/en/") and not root_page("https://x.com/en/rooms")
+
+
+def test_camel_case_name_matches_dashed_path() -> None:
+    """«ByPillow House» — имя одной суммой, в пути сайта оно через дефис: без сплита страница терялась."""
+
+    assert _named("http://www.bypillow.com/alojamientos/barcelona/house-by-pillow", {"pillow", "house"}) is True
+    assert _named("http://www.bypillow.com/alojamientos/barcelona/twenty-by-pillow", {"pillow", "house"}) is False
+
+
+def test_chain_page_builders_make_hotel_url_from_name() -> None:
+    """Реестр дал главную сети: для сетей с прямым шаблоном строим страницу отеля; промах даст 404."""
+    shared = {"cataloniahotels.com", "bypillow.com", "nh-hotels.com"}
+
+    assert hotel_page("http://cataloniahotels.com", "Hotel Catalonia Park Putxet", shared) == (
+        "https://www.cataloniahotels.com/es/hotel/catalonia-park-putxet"
+    )
+    assert hotel_page("http://cataloniahotels.com", "Hotel Catalonia Barcelona Plaza", shared) == (
+        "https://www.cataloniahotels.com/es/hotel/catalonia-barcelona-plaza"  # «barcelona» в слаге нужен
+    )
+    assert hotel_page("https://www.bypillow.com/", "Hotel ByPillow Twenty", shared) == (
+        "https://www.bypillow.com/alojamientos/hoteles-en-barcelona/twenty-by-pillow"
+    )
+    assert hotel_page("https://www.nh-hotels.com", "Hotel NH Les Corts", shared) is None  # шаблона нет
+    assert hotel_page("https://www.cataloniahotels.com/es/hotel/catalonia-rigoletto", "X", shared) is None
+    # старый домен Catalonia со сломанным SSL: страницу отеля строим и с глубокой ссылки
+    deep = "http://www.hoteles-catalonia.com/es/nuestros_hoteles/europa/espanya/catalunya/barcelona/x.jsp"
+    assert hotel_page(deep, "Hotel Catalonia Park Güell", {"hoteles-catalonia.com"}) == (
+        "https://www.cataloniahotels.com/es/hotel/catalonia-park-guell"
+    )
 
 
 def test_premises_keep_active_24h_and_nightlife_only() -> None:

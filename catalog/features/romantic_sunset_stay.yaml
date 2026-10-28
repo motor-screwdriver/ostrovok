@@ -9,6 +9,6 @@ tool_hints: []
 ask_hotelier: null
 composite_of: [sunset_view, sea_view, quiet_side]
 query:
-  synonyms_ru: [романтичный, романтическая поездка, для двоих, медовый месяц, закат и море, романтика]
+  synonyms_ru: [романтичный, романтическая поездка, для двоих, медовый месяц, молодоженам, молодожены, закат и море, романтика]
   default_op: eq
   default_value: true

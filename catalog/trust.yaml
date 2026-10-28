@@ -31,7 +31,10 @@ source_reliability:
   commons: 0.7
   mapillary: 0.7
   graphhopper: 0.85
-  open_meteo: 0.8
+  # CAMS через Open-Meteo — модель с ячейкой ~11 км против станции XVPCA: расхождение 15–25 EAQI —
+  # разрешение модели, а не спор о факте. 0.5 × official_dataset 0.95 = 0.475: ниже порога конфликта (0.5),
+  # станцию не оспаривает (как osm_noise_proxy с картой), но выше known (0.4) — работает без станции.
+  open_meteo: 0.5
   openaq: 0.8
   wikidata: 0.8
   osm: 0.75

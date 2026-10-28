@@ -11,24 +11,17 @@ from odin_api.domain.models import CatalogEntry, Condition, District, ParsedQuer
 from odin_api.domain.qu_colloquial import colloquial_hits
 from odin_api.domain.qu_conditions import assemble, base_condition
 from odin_api.domain.qu_latin import latin_unmapped
+from odin_api.domain.qu_negation import away_inversion, negation_before
 from odin_api.domain.qu_numbers import apply_numbers
 from odin_api.domain.qu_or import group_hit_conditions
 from odin_api.domain.qu_rest import leftover_fragments
 from odin_api.domain.qu_semantic import consume_semantic_context, equivalent_clauses, semantic_hits
-from odin_api.domain.qu_text import (
-    LATIN,
-    Hit,
-    Token,
-    stem,
-    tokenize,
-    translit,
-    within_one_substitution,
-)
+from odin_api.domain.qu_text import LATIN, NEGATIONS, Hit, Token, stem, tokenize, translit, within_one_substitution
 from odin_api.domain.qu_unit import extract_unit_filter
 from odin_api.domain.query_intent import HARD_MARKERS, attach_hard, inclusion_qualifiers
 
 STOP = frozenset(
-    [
+    (
         "в",
         "во",
         "на",
@@ -66,9 +59,9 @@ STOP = frozenset(
         "at",
         "for",
         "and",
-    ]
+    )
 )
-NEGATIONS = frozenset(["не", "без", "нет", "no", "not", "without"])
+
 NICE_STEMS = frozenset(
     stem(w)
     for w in ["желательно", "необязательно", "неплохо", "идеале", "возможности", "лучше", "nice", "prefer", "ideally"]
@@ -132,16 +125,6 @@ def _window_ok(tokens: list[Token], window: list[int], pattern: Pattern, consume
     )
 
 
-def _negation_before(tokens: list[Token], content: list[int], k: int, consumed: set[int]) -> int | None:
-    if k == 0:
-        return None
-    prev = content[k - 1]
-    between_sep = any(tokens[j].kind == "sep" for j in range(prev, content[k]))
-    if tokens[prev].text in NEGATIONS and prev not in consumed and not between_sep:
-        return prev
-    return None
-
-
 def find_hits(tokens: list[Token], patterns: list[Pattern], consumed: set[int]) -> list[Hit]:
     content = [i for i, t in enumerate(tokens) if t.kind == "word" and t.text not in STOP]
     clauses, hits = _clauses(tokens), []
@@ -151,7 +134,11 @@ def find_hits(tokens: list[Token], patterns: list[Pattern], consumed: set[int]) 
             window = content[k : k + size]
             if not _window_ok(tokens, window, pattern, consumed):
                 continue
-            neg = None if pattern.has_negation else _negation_before(tokens, content, k, consumed)
+            neg = (
+                None
+                if pattern.has_negation
+                else negation_before(tokens, content, k, consumed, away_ok=away_inversion(pattern.target))
+            )
             positions = ([neg] if neg is not None else []) + window
             consumed.update(positions)
             hits.append(Hit(pattern.target, positions, neg is not None, clauses[window[0]]))

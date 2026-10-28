@@ -10,11 +10,12 @@ from odin_api.application.attention_warnings import attention_codes, attention_w
 from odin_api.application.catalog import CatalogService
 from odin_api.application.errors import NotFound
 from odin_api.application.explanation import Explainer
+from odin_api.application.hotel_name_search import by_hotel_name
 from odin_api.application.metrics import SEARCH_LATENCY, SEARCH_REQUESTS, SEARCH_UNMAPPED
 from odin_api.application.ports import EventsPort, HotelStore, Json, SearchStore
 from odin_api.application.query_understanding import QueryUnderstanding
 from odin_api.application.scenario_parts import part_codes, scenario_index
-from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, explain_results
+from odin_api.application.search_explanations import EXPLAIN_TIMEOUT_S, district_title, explain_results
 from odin_api.application.search_views import result_views
 from odin_api.domain.entries import to_entry
 from odin_api.domain.models import CatalogEntry, ParsedQuery, Ranked
@@ -42,16 +43,12 @@ class SearchService:
         self.events, self.clock = events, clock or SystemClock()
 
     async def search(
-        self,
-        query: str,
-        limit: int,
-        create_missing: bool,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        self, query: str, limit: int, create_missing: bool, date_from: str | None = None, date_to: str | None = None
     ) -> Json:
         started = time.perf_counter()
         entries = {code: to_entry(code, spec) for code, spec in await self.store.feature_specs()}
         query, parsed, degraded, decision = await self._parse(query, list(entries.values()))
+        hotel_ids, note = await by_hotel_name(self.store, parsed, query, decision)
         body = await self._evaluate(
             query,
             limit,
@@ -61,6 +58,8 @@ class SearchService:
             date_from=date_from,
             date_to=date_to,
             decision=decision,
+            hotel_ids=hotel_ids,
+            note=note,
         )
         elapsed = time.perf_counter() - started
         saved = {
@@ -111,7 +110,6 @@ class SearchService:
             date_from=context.get("date_from"),
             date_to=context.get("date_to"),
             refresh=True,
-            hotel_ids=None,
         )
         return {**body, "query_id": query_id, "degraded": []}
 
@@ -128,6 +126,7 @@ class SearchService:
         refresh: bool = False,
         hotel_ids: list[str] | None = None,
         decision: str | None = None,
+        note: str | None = None,
     ) -> Json:
         decision = decision or search_request_decision(query)
         codes = sorted({c.feature_code for c, _ in parsed.conditions()})
@@ -136,16 +135,28 @@ class SearchService:
             candidates = await self.store.candidates(codes, parsed.location, hotel_ids=hotel_ids)
         trip = make_trip(date_from, date_to) or trip_in_text(query, self.clock.now().date())
         ranked, uncertain = partition_rank(candidates, parsed, limit, trip)
+        found_note = (note, note) if note else await self._district_note(parsed)
         pending = await self._pending_for(
             decision, refresh=refresh, parsed=parsed, ranked=ranked + uncertain, create=create, query=query
         )
         return {
             "query": query,
             "parsed": parsed.model_dump(mode="json", exclude_none=True),
-            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh),
-            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, refresh=True),
+            "results": await self._results(query, ranked, entries, parsed.unmapped, refresh=refresh, note=found_note),
+            "needs_verification": await self._results(query, uncertain, entries, parsed.unmapped, note=found_note),
             "pending_features": pending,
         }
+
+    async def _district_note(self, parsed: ParsedQuery) -> tuple[str, str] | None:
+        """Запрос только с районом («отель в Грасии»): объясняем, за что отель попал в выдачу."""
+        if not parsed.location:
+            return None
+        name = district_title(parsed.location, await self.store.districts())
+        if not name:
+            return None
+        prefix = f"Отель в районе {name}."
+        instead = f"{prefix[:-1]} — других условий в запросе не было, показаны по алфавиту."
+        return prefix, instead
 
     async def _pending_for(
         self,
@@ -185,12 +196,7 @@ class SearchService:
         return pending
 
     async def reels(
-        self,
-        query: str,
-        limit: int,
-        create_missing: bool,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        self, query: str, limit: int, create_missing: bool, date_from: str | None = None, date_to: str | None = None
     ) -> Json:
         """Тот же поиск, но каждый результат несёт медиа: видео или до 10 фото для слайдшоу."""
         response = await self.search(query, limit, create_missing, date_from, date_to)
@@ -209,6 +215,7 @@ class SearchService:
         unmapped: list[str] | None = None,
         *,
         refresh: bool = False,
+        note: tuple[str | None, str | None] | None = None,
     ) -> list[Json]:
         if not ranked:
             return []
@@ -227,19 +234,13 @@ class SearchService:
             unmapped=unmapped or [],
             refresh=refresh,
             timeout_s=EXPLAIN_TIMEOUT_S,
+            note=note,
         )
         codes = part_codes(ranked, entries)
         wanted = sorted(set(codes) | set(attention_codes(entries)))
         views = await self.hotels.feature_views([r.hotel_id for r in ranked], codes=wanted) if wanted else []
-        return result_views(
-            ranked,
-            summaries,
-            entries,
-            states,
-            explanations,
-            parts=scenario_index(views, ranked, entries),
-            attention=attention_warnings(views, ranked, entries),
-        )
+        parts, attention = scenario_index(views, ranked, entries), attention_warnings(views, ranked, entries)
+        return result_views(ranked, summaries, entries, states, explanations, parts=parts, attention=attention)
 
 
 def _observe(parsed: ParsedQuery, elapsed: float) -> None:

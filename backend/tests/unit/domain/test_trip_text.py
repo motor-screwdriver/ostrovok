@@ -58,6 +58,15 @@ def test_english_months_and_seasons() -> None:
     assert without_trip_words(["in may", "trip in the summer"]) == []
 
 
+def test_english_for_month_is_trip_and_bare_month_leaves_unmapped() -> None:
+    """«for august» — даты поездки; голый месяц в остатке — тоже даты, но «улица 1 мая» — название."""
+    aug = trip_in_text("romantic hotel with sunset view for august", TODAY)
+
+    assert aug is not None and aug.months() == (8,)
+    assert without_trip_words(["august low", "for august", "august"]) == []
+    assert without_trip_words(["улица 1 мая"]) == ["улица 1 мая"]  # месяц с цифрой — часть названия
+
+
 def test_hotel_word_left_after_trip_words_is_not_unmapped():
     assert without_trip_words(["отель летом", "отель в августе", "номер в июле"]) == []
     assert without_trip_words(["тихий отель летом"]) == ["тихий отель"]

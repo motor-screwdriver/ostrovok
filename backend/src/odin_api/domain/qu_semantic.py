@@ -9,41 +9,19 @@ from collections.abc import Iterable
 from math import log
 
 from odin_api.domain.models import CatalogEntry
+from odin_api.domain.qu_negation import negated_context, negation_stems
 from odin_api.domain.qu_text import Hit, Token, tokenize
 
 _BOILER = frozenset(
-    [
-        "есть",
-        "ли",
-        "в",
-        "во",
-        "на",
-        "отеле",
-        "отель",
-        "отеля",
-        "гостинице",
-        "хочу",
-        "нужен",
-        "можно",
-        "для",
-        "с",
-        "со",
-        "наличие",
-        "указывает",
-        "не",
-        "без",
-        "выше",
-        "ниже",
-        "больше",
-        "меньше",
-        # Связки задают отношение между объектами, но не называют сам объект.
-        # Они не должны в одиночку тянуть к ближайшему признаку каталога.
-        "рядом",
-        "недалеко",
-        "поблизости",
-        "близко",
-    ]
-)
+    (
+        "есть", "ли", "в", "во", "на", "отеле", "отель", "отеля", "гостинице", "хочу",
+        "нужен", "можно", "для", "с", "со", "наличие", "указывает", "не", "без",
+        # Связки задают отношение между объектами, но не называют сам объект — и не должны
+        # считаться совпадением («у» из описания круизов + «у порта» = мнимые две опоры).
+        "выше", "ниже", "больше", "меньше", "рядом", "недалеко", "поблизости", "близко",
+        "у", "около", "возле", "к", "по", "за", "от", "до", "из", "при",
+    )
+)  # fmt: skip
 _BREAK = frozenset(["и", "или", "либо", "но", "а", "and", "or"])
 
 
@@ -99,6 +77,7 @@ def semantic_hits(
     docs = {entry.code: _vector(_document(entry)) for entry in candidates}
     if not docs:
         return []
+    baked_negations = {entry.code: negation_stems(entry) for entry in candidates}
     out: list[Hit] = []
     for clause_id, positions in clauses.items():
         if clause_id in existing_clauses:
@@ -107,7 +86,13 @@ def semantic_hits(
             i for i in positions if i not in consumed and tokens[i].kind == "word" and tokens[i].text not in _BOILER
         ]
         hit = _semantic_hit(
-            tokens, words, candidates=candidates, docs=docs, existing_codes=existing_codes, clause=clause_id
+            tokens,
+            words,
+            candidates=candidates,
+            docs=docs,
+            existing_codes=existing_codes,
+            clause=clause_id,
+            negation_stems=baked_negations,
         )
         if hit is not None:
             consumed.update(hit.positions)
@@ -124,6 +109,7 @@ def _semantic_hit(
     docs: dict[str, Counter[str]],
     existing_codes: set[str],
     clause: int,
+    negation_stems: dict[str, frozenset[str]] | None = None,
 ) -> Hit | None:
     if not words:
         return None
@@ -140,7 +126,9 @@ def _semantic_hit(
     rare_match = any(sum(tokens[i].stem in vector for vector in docs.values()) <= 2 for i in matched)
     if not _semantic_confident(known, rare_match, coverage, score, len(matched)):
         return None
-    return None if known else Hit(entry, matched, False, clause)
+    baked = bool(negation_stems) and any(tokens[i].stem in (negation_stems or {}).get(entry.code, ()) for i in matched)
+    negated = negated_context(tokens, min(matched)) and not baked  # «нет шума от баров» уже содержит отрицание
+    return None if known else Hit(entry, matched, negated, clause)
 
 
 def _semantic_confident(known: bool, rare_match: bool, coverage: float, score: float, matched: int) -> bool:
