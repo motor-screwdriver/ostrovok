@@ -6,7 +6,7 @@
 """
 
 from odin_api.domain.models import CatalogEntry, District
-from odin_api.domain.qu_text import NEGATIONS, Token
+from odin_api.domain.qu_text import NEGATIONS, Token, tokenize
 
 WISH_WORDS = frozenset(
     [
@@ -64,6 +64,17 @@ def negation_before(
     if text in AWAY_WORDS and away_ok:
         return None if back in NEGATIONS | HOW_FAR_WORDS else prev
     return None
+
+
+def negation_stems(entry: CatalogEntry) -> frozenset[str]:
+    """Основы синонимов-отрицаний («без ночных баров»): признак уже кодирует «нет плохого»,
+    и внешнее «не хочу шума от баров» не должно инвертировать его в «шумно»."""
+    out: set[str] = set()
+    for phrase in entry.synonyms:
+        words = [t for t in tokenize(phrase) if t.kind == "word"]
+        if words and words[0].text in NEGATIONS:
+            out.update(t.stem for t in words[1:])
+    return frozenset(out)
 
 
 def negated_context(tokens: list[Token], first: int) -> bool:
