@@ -69,13 +69,22 @@ def matches(name: str, address: str | None, hit: dict[str, Any]) -> bool:
     if hit.get("region_name_en") != REGION:
         return False
     share, at = name_share(name, hit["hotel_name"]), same_address(address, hit.get("hotel_address") or "")
-    return (share == 1 and (len(name_tokens(name)) >= 2 or at)) or (share >= 0.5 and at)
+    # тот же дом (улица и номер) — тот же отель, даже переименованный: NH Barcelona del Mar → Catalonia Barcelona Beach
+    # ponytail: два отеля в одном доме спутаются; понадобится — сверять ещё и координаты из карточки
+    return (share == 1 and len(name_tokens(name)) >= 2) or at
 
 
 def find(name: str, address: str | None) -> dict[str, Any] | None:
-    query = name if "barcelona" in name.lower() else f"{name} Barcelona"
-    hits = _get(f"{SITE}/api/site/multicomplete.json", query=query, locale="ru").json().get("hotels") or []
-    return next((h for h in hits if matches(name, address, h)), None)
+    """Сначала по названию, затем по адресу: «Plaça Glories» у нас и «Pza Glories» на Островке по имени не находятся."""
+    queries = [name if "barcelona" in name.lower() else f"{name} Barcelona"]
+    if address:
+        queries.append(f"{address} Barcelona")
+    for query in queries:
+        found = _get(f"{SITE}/api/site/multicomplete.json", query=query, locale="ru").json()
+        hits: list[dict[str, Any]] = found.get("hotels") or []
+        if hit := next((h for h in hits if matches(name, address, h)), None):
+            return hit
+    return None
 
 
 def parse_gallery(page: str, hotel: str) -> list[Photo]:
