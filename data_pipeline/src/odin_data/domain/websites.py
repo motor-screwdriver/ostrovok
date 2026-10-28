@@ -4,12 +4,14 @@
 страницы всей сети. Страницу отеля берём из других источников (OSM, Overture).
 """
 
+import re
 from collections.abc import Iterable
 from urllib.parse import urlsplit
 
 from odin_data.domain.matching import normalize_name
 
 LANG = frozenset({"es", "en", "ca", "fr", "de", "it", "ru", "es-es", "en-gb", "en-us", "es-ww", "index.html"})
+_CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def domain(url: str) -> str:
@@ -36,9 +38,14 @@ def chain_root(url: str | None, shared: set[str]) -> bool:
 
 
 def _named(url: str, name: set[str]) -> bool:
-    """В пути все значимые слова имени отеля: «/es/hotel/catalonia-atenas» для «Hotel Catalonia Atenas»."""
-    path = set(normalize_name(urlsplit(url).path.replace("-", " ").replace("_", " ")).split())
-    return bool(name) and name <= path
+    """В пути все значимые слова имени отеля: «/es/hotel/catalonia-atenas» для «Hotel Catalonia Atenas».
+
+    CamelCase режем («ByPillow» → «by pillow»), иначе имя одной суммой не совпадает с путём через дефис."""
+
+    def tokens(text: str) -> set[str]:
+        return set(normalize_name(_CAMEL.sub(" ", text)).split())
+
+    return bool(name) and name <= tokens(urlsplit(url).path.replace("-", " ").replace("_", " "))
 
 
 def pick_website(candidates: Iterable[str | None], hotel_name: str, shared: set[str]) -> str | None:
