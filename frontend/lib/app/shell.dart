@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/status/status_indicator.dart';
+import 'package:odin_app/features/tour/tour_controller.dart';
+import 'package:odin_app/features/tour/tour_layer.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 
 const _tabs = [
   ('/', 'Поиск', Icons.search_rounded),
@@ -28,26 +31,48 @@ class AppShell extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width >= 720;
     // Лента на телефоне — на весь экран, как Shorts: шапка съедала бы кадр, «назад» есть в самой ленте.
     final immersive = !wide && location.startsWith('/reels');
-    return Scaffold(
-      appBar: immersive
-          ? null
-          : AppBar(
-              toolbarHeight: 56,
-              titleSpacing: 16,
-              automaticallyImplyLeading: false,
-              title: const _Logo(),
-              actions: [
-                if (wide)
-                  for (final (i, t) in _tabs.indexed)
-                    _NavLink(path: t.$1, label: t.$2, icon: t.$3, active: i == _index),
-                const StatusIndicator(),
-                const SizedBox(width: 8),
-              ],
-            ),
+    final scaffold = Scaffold(
+      appBar: immersive ? null : _appBar(wide: wide),
       body: SafeArea(top: false, bottom: wide, child: child),
-      bottomNavigationBar: wide ? null : _nav(context, dark: immersive),
+      bottomNavigationBar: wide
+          ? null
+          : TourTarget(
+              id: 'nav',
+              child: _nav(context, dark: immersive),
+            ),
+    );
+    // гайд — поверх всего, включая шапку и нижнюю навигацию: их он тоже показывает
+    return Stack(
+      children: [
+        scaffold,
+        Positioned.fill(child: TourLayer(location: location)),
+      ],
     );
   }
+
+  AppBar _appBar({required bool wide}) => AppBar(
+    toolbarHeight: 56,
+    titleSpacing: 16,
+    automaticallyImplyLeading: false,
+    title: const _Logo(),
+    actions: [
+      if (wide) ...[
+        _NavLink(path: _tabs[0].$1, label: _tabs[0].$2, icon: _tabs[0].$3, active: _index == 0),
+        TourTarget(
+          id: 'nav',
+          child: Row(
+            children: [
+              for (final (i, t) in _tabs.indexed.skip(1))
+                _NavLink(path: t.$1, label: t.$2, icon: t.$3, active: i == _index),
+            ],
+          ),
+        ),
+      ],
+      const TourTarget(id: 'help', child: _HelpButton()),
+      const StatusIndicator(),
+      const SizedBox(width: 8),
+    ],
+  );
 
   /// Нижняя навигация; в ленте тёмная, как у Shorts: белая полоса под чёрным кадром режет глаз.
   Widget _nav(BuildContext context, {required bool dark}) {
@@ -72,6 +97,21 @@ class AppShell extends StatelessWidget {
       child: bar,
     );
   }
+}
+
+/// «Как это работает»: гайд заново, с главной и чистого поиска.
+class _HelpButton extends ConsumerWidget {
+  const _HelpButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: 'Как это работает',
+    icon: const Icon(Icons.help_outline_rounded, color: Palette.ink2),
+    onPressed: () {
+      context.go('/');
+      ref.read(tourProvider.notifier).start();
+    },
+  );
 }
 
 /// Логотип — кнопка «на главную», как на любом сайте: сбрасывает запрос и возвращает приветствие.

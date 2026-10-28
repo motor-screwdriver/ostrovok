@@ -10,6 +10,7 @@ import 'package:odin_app/features/search/result_title.dart';
 import 'package:odin_app/features/search/rooms_line.dart';
 import 'package:odin_app/features/search/scenario_parts.dart';
 import 'package:odin_app/features/search/search_providers.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/hotel_photo.dart';
 
 /// Карточка выдачи: фото, название, оценка совпадения, 3–4 плашки признаков, одна строка объяснения.
@@ -22,10 +23,14 @@ class ResultCard extends ConsumerWidget {
     this.showUnit = false,
     this.unmappedCount = 0,
     this.contrast,
+    this.tour = false,
   });
 
   final SearchResult result;
   final int index;
+
+  /// Первая карточка выдачи: её «Сравнить» показывает гайд.
+  final bool tour;
 
   /// Подписывать плашки юнитом («западный фасад, с 5-го этажа»), когда запрос с этажом/стороной.
   final bool showUnit;
@@ -96,6 +101,7 @@ class ResultCard extends ConsumerWidget {
     unmappedCount: unmappedCount,
     contrast: contrast,
     part: part,
+    tour: tour,
   );
 }
 
@@ -111,9 +117,11 @@ class _Body extends ConsumerWidget {
     required this.unmappedCount,
     this.contrast,
     this.part,
+    this.tour = false,
   });
 
   final _Part? part;
+  final bool tour;
   final SearchResult result;
   final int index;
   final List<FeatureMatch> matches;
@@ -126,7 +134,7 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hotel = result.hotel;
     final selected = ref.watch(compareSelectionProvider).contains(hotel.id);
-    final toggle = _CompareToggle(
+    final Widget toggle = _CompareToggle(
       selected: selected,
       onToggle: () => _toggle(context, ref, hotel.id),
     );
@@ -134,7 +142,8 @@ class _Body extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (part != _Part.details) ..._head(context),
-        if (part != _Part.head) ..._details(context, hotel, toggle),
+        if (part != _Part.head)
+          ..._details(context, hotel, tour ? TourTarget(id: 'compare', child: toggle) : toggle),
       ],
     );
   }

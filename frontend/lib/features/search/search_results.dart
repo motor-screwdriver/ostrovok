@@ -12,6 +12,7 @@ import 'package:odin_app/features/search/results_header.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/search/view_switch.dart';
 import 'package:odin_app/features/search/welcome.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 import 'package:odin_app/widgets/states.dart';
 
 export 'package:odin_app/features/search/compare_tray.dart';
@@ -133,11 +134,17 @@ class _ListState extends ConsumerState<_List> {
   }
 
   /// «Нашли N отелей» с разобранными условиями и переключателем «Список/Лента».
-  Widget _header(SearchResponse r) => ResultsHeader(
-    response: r,
-    trailing: r.results.isNotEmpty && queryUnderstood(r.parsed)
-        ? ViewSwitch(reels: false, query: ref.watch(queryProvider))
-        : null,
+  Widget _header(SearchResponse r) => TourTarget(
+    id: 'conditions',
+    child: ResultsHeader(
+      response: r,
+      trailing: r.results.isNotEmpty && queryUnderstood(r.parsed)
+          ? TourTarget(
+              id: 'reels',
+              child: ViewSwitch(reels: false, query: ref.watch(queryProvider)),
+            )
+          : null,
+    ),
   );
 
   /// «Не поняли запрос»: примеры и сценарии под рукой, чтобы не оставлять пользователя с пустотой.
@@ -175,19 +182,27 @@ class _ListState extends ConsumerState<_List> {
           child: Text('Подтверждённых совпадений: 0'),
         ),
       for (final (i, x) in r.results.indexed) ...[
-        ResultCard(
-          key: _keys.putIfAbsent(x.hotel.id, GlobalKey.new),
-          result: x,
-          index: i + 1,
-          showUnit: r.parsed.unitFilter != null,
-          unmappedCount: r.parsed.unmapped.length,
-          contrast: i == 0 ? null : contrastReasons(r.results.first, x),
+        _tourFirst(
+          i,
+          ResultCard(
+            key: _keys.putIfAbsent(x.hotel.id, GlobalKey.new),
+            result: x,
+            index: i + 1,
+            showUnit: r.parsed.unitFilter != null,
+            unmappedCount: r.parsed.unmapped.length,
+            contrast: i == 0 ? null : contrastReasons(r.results.first, x),
+            tour: i == 0,
+          ),
         ),
         const SizedBox(height: 12),
       ],
       if (r.needsVerification?.isNotEmpty ?? false) ..._unknownResults(r),
     ];
   }
+
+  /// Первая карточка — её показывает гайд.
+  static Widget _tourFirst(int i, Widget card) =>
+      i == 0 ? TourTarget(id: 'card', child: card) : card;
 
   List<Widget> _unknownResults(SearchResponse r) => [
     Text(

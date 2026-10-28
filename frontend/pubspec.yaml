@@ -23,6 +23,7 @@ dependencies:
   latlong2: ^0.9.1
   odin_api:
     path: packages/api_client
+  shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   video_player: ^2.9.5
 

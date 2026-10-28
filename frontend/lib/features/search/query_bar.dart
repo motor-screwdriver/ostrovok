@@ -4,6 +4,7 @@ import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/search/example_chips.dart';
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/search/trip_dates.dart';
+import 'package:odin_app/features/tour/tour_target.dart';
 
 /// Поле запроса, кнопка «Найти» и чипы-примеры.
 /// [band] — зелёная полоса поиска на широком экране; иначе плавающая панель над картой.
@@ -47,7 +48,7 @@ class _QueryBarState extends ConsumerState<QueryBar> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _field(),
+        TourTarget(id: 'search', child: _field()),
         // на телефоне примеры — только до первого поиска: дальше они спорят с картой и выдачей за место
         if (widget.band || ref.watch(queryProvider) == null) ...[
           const SizedBox(height: 10),
