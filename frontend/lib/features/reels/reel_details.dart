@@ -65,7 +65,12 @@ class ReelDetails extends ConsumerWidget {
     return Material(
       color: Palette.surface,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 8, 16),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          onClose == null ? 0 : 16,
+          8,
+          16,
+        ), // у шторки сверху уже ручка
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

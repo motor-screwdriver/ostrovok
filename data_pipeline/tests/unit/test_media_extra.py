@@ -124,6 +124,8 @@ def test_ostrovok_match_needs_full_name_or_address() -> None:
     assert ostrovok.matches("Catalonia Barcelona Beach", None, hit("Отель Сatalonia Barcelona Beach"))  # кириллица
     assert ostrovok.matches("Hotel Brummel", "C Nou de la Rambla 174", hit("Hotel Brummell", "Nou de la Rambla 174"))
     assert not ostrovok.matches("Hotel Brummel", None, hit("Hotel Brummell"))  # одно слово — только с адресом
+    renamed = hit("Отель Сatalonia Barcelona Beach", "Espronceda, 6, Барселона")  # тот же дом
+    assert ostrovok.matches("Hotel NH Barcelona del Mar", "Carrer d'Espronceda 6", renamed)
     assert not ostrovok.matches("Hotel NH Diagonal Center", "C Àlaba 94*96", hit("NH Barcelona Diagonal Poblenou",
                                                                                   "Avinguda Diagonal 205"))  # fmt: skip
     assert not ostrovok.matches("Hotel Arts Barcelona", None, hit("Hotel Arts Barcelona", region="Sitges"))

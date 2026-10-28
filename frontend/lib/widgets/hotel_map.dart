@@ -68,6 +68,8 @@ class _HotelMapState extends ConsumerState<HotelMap> {
                 )
               : null,
           backgroundColor: Palette.page,
+          minZoom: regionMinZoom,
+          cameraConstraint: regionCamera,
           onMapReady: () => _ready = true,
         ),
         children: [

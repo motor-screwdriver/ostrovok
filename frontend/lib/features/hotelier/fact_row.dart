@@ -12,10 +12,13 @@ import 'package:odin_app/widgets/status_mark.dart';
 /// Одна строка «что система знает»: значок, название, значение, уверенность, два действия.
 /// Нажатие раскрывает доказательства.
 class FactRow extends StatefulWidget {
-  const FactRow({required this.hotelId, required this.view, super.key});
+  const FactRow({required this.hotelId, required this.view, super.key, this.unitTitle = false});
 
   final String hotelId;
   final FeatureValueView view;
+
+  /// Внутри группы по сторонам: заголовок — сторона («северный фасад»), признак уже назван выше.
+  final bool unitTitle;
 
   @override
   State<FactRow> createState() => _FactRowState();
@@ -46,29 +49,15 @@ class _FactRowState extends State<FactRow> {
   }
 
   Widget _line(BuildContext context, FeatureValueView v, {required bool wide}) {
-    final title = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Flexible(child: Text(v.title, style: Theme.of(context).textTheme.titleSmall)),
-            if (v.hasConflict) ...[
-              const SizedBox(width: 6),
-              const StatusMark(MatchStatus.conflict, size: 16),
-            ],
-          ],
-        ),
-        TrustLabel(view: v),
-        if (v.unitLabel.isNotEmpty) Text(v.unitLabel, style: Theme.of(context).textTheme.bodySmall),
-        if (!wide) Text(valueText(v), style: numeric(color: Palette.ink2)),
-      ],
-    );
+    final title = _title(context, v, wide: wide);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Icon(featureIcon(v.featureCode, group: v.group), size: 22, color: Palette.ink2),
-          const SizedBox(width: 12),
+          if (!widget.unitTitle) ...[
+            Icon(featureIcon(v.featureCode, group: v.group), size: 22, color: Palette.ink2),
+            const SizedBox(width: 12),
+          ],
           Expanded(child: title),
           if (wide)
             SizedBox(
@@ -83,4 +72,29 @@ class _FactRowState extends State<FactRow> {
       ),
     );
   }
+
+  /// Название (или сторона в группе), доверие к значению; на узком экране значение — тоже здесь.
+  Widget _title(BuildContext context, FeatureValueView v, {required bool wide}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Flexible(
+            child: Text(
+              widget.unitTitle ? v.unitLabel : v.title,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          if (v.hasConflict) ...[
+            const SizedBox(width: 6),
+            const StatusMark(MatchStatus.conflict, size: 16),
+          ],
+        ],
+      ),
+      TrustLabel(view: v),
+      if (!widget.unitTitle && v.unitLabel.isNotEmpty)
+        Text(v.unitLabel, style: Theme.of(context).textTheme.bodySmall),
+      if (!wide) Text(valueText(v), style: numeric(color: Palette.ink2)),
+    ],
+  );
 }

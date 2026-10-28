@@ -15,9 +15,13 @@ bool searchRejected(SearchResponse response) => response.pendingFeatures.any(
 
 /// «Нашли N отелей» + разобранные условия маленькими неинтерактивными чипами.
 class ResultsHeader extends StatelessWidget {
-  const ResultsHeader({required this.response, super.key});
+  const ResultsHeader({required this.response, super.key, this.trailing});
 
   final SearchResponse response;
+
+  /// Справа от заголовка (переключатель «Список/Лента»): чипы условий идут ниже на всю ширину,
+  /// а не сжимаются в столбик рядом с переключателем.
+  final Widget? trailing;
 
   static String title(int n) {
     final tail = n % 100;
@@ -37,15 +41,7 @@ class ResultsHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (queryUnderstood(p))
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              title(response.results.length),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
+        if (queryUnderstood(p)) _titleRow(context),
         if (queryUnderstood(p) || p.unmapped.isNotEmpty) ...[
           if (queryUnderstood(p)) const SizedBox(height: 8),
           Wrap(
@@ -69,6 +65,22 @@ class ResultsHeader extends StatelessWidget {
       ],
     );
   }
+
+  Widget _titleRow(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          liveRegion: true,
+          child: Text(
+            title(response.results.length),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
 
   /// Фильтр по этажу и стороне света («с 5 этажа», «запад») — чипами с иконками.
   static List<Widget> _unitChips(UnitFilter? f) {

@@ -5,16 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:odin_api/odin_api.dart';
-import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/reels/agent_sheet.dart';
+import 'package:odin_app/features/reels/reel_actions.dart';
 import 'package:odin_app/features/reels/reel_controls.dart';
 import 'package:odin_app/features/reels/reel_details.dart';
 import 'package:odin_app/features/reels/reel_page.dart';
 import 'package:odin_app/features/reels/reel_share.dart';
+import 'package:odin_app/features/reels/reel_states.dart';
 import 'package:odin_app/features/reels/reels_providers.dart';
 import 'package:odin_app/features/search/compare_tray.dart';
-import 'package:odin_app/features/search/example_chips.dart';
-import 'package:odin_app/features/search/results_header.dart' show queryUnderstood;
 import 'package:odin_app/features/search/search_providers.dart';
 import 'package:odin_app/features/search/view_switch.dart';
 import 'package:odin_app/widgets/states.dart';
@@ -43,6 +42,9 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 
   /// Ширина, с которой справа от ленты помещается панель справки (мобилка — шторка).
   static const _wideDetails = 1024.0;
+
+  /// Фон ленты как у Shorts: почти чёрный, кадр и тёмные кнопки на нём различимы.
+  static const _shortsBlack = Color(0xFF0F0F0F);
 
   @override
   void initState() {
@@ -94,80 +96,82 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     );
   }
 
-  Widget _feed(ReelsResponse? reels) {
-    if (reels == null) {
-      return const EmptyView(
-        icon: Icons.travel_explore_rounded,
-        title: 'Что важно в отеле?',
-        text: 'Опишите отель в поиске — и листайте ответы лентой',
-      );
-    }
-    if (!queryUnderstood(reels.parsed)) {
-      return EmptyView(
-        icon: Icons.help_outline_rounded,
-        title: 'Не поняли запрос',
-        text: 'Назовите вид, тишину, пляж или добавьте своё условие',
-        action: ExampleChips(onPick: ref.read(queryProvider.notifier).submit),
-      );
-    }
-    if (reels.results.isEmpty && (reels.needsVerification?.isEmpty ?? true)) {
-      return const EmptyView(title: 'Ничего не нашлось', text: 'Уберите одно из условий');
-    }
-    if (reels.results.isEmpty) {
-      // Совпадений нет, но API подобрал кандидатов «требуют проверки» — как в списке,
-      // не оставляем ленту мёртвым концом.
-      return EmptyView(
-        title: 'Требуют проверки: ${reels.needsVerification!.length}',
-        text: 'Совпадений пока нет, но эти отели могут подойти',
-        action: FilledButton.tonal(
-          onPressed: () => context.go('/?q=${Uri.encodeComponent(reels.query)}'),
-          child: const Text('Открыть списком'),
-        ),
-      );
-    }
-    return _pages(reels);
-  }
+  Widget _feed(ReelsResponse? reels) =>
+      reelsEmptyState(context, reels, ref.read(queryProvider.notifier).submit) ?? _pages(reels!);
 
-  /// Тёмный экран, лента на весь экран; сверху хром и подсказка «листайте», справа
-  /// панель справки (на широком экране), снизу лоток сравнения.
+  /// Тёмный экран. Широкий: слева лента с плеером по центру, у правого края стрелки «пред./след.»,
+  /// справка открывается колонкой справа (лента сдвигается, а не прячется). Узкий: лента на весь экран.
   Widget _pages(ReelsResponse reels) {
     final n = reels.results.length;
     _controller ??= PageController(initialPage: n * _loops ~/ 2);
-    final wide = MediaQuery.sizeOf(context).width >= _wideDetails;
+    final width = MediaQuery.sizeOf(context).width;
+    final framed = width >= shortsFramed;
     return ColoredBox(
-      color: Palette.ink,
-      child: Stack(
+      color: _shortsBlack,
+      child: Row(
         children: [
-          PageView.builder(
-            controller: _controller,
-            scrollDirection: Axis.vertical, // лента листается вверх-вниз, как шортсы
-            allowImplicitScrolling:
-                true, // соседние страницы живы — переход без провала в штриховку
-            itemCount: n * _loops,
-            onPageChanged: (i) => _onPage(reels, i),
-            itemBuilder: (context, i) => _item(reels, i % n),
-          ),
-          Positioned(left: 12, right: 12, top: 8, child: _topBar(reels)),
-          if (!_swiped && n > 1)
-            Positioned(
-              top: 70,
-              left: 0,
-              right: 0,
-              child: Center(child: SwipeHint(more: n - 1)),
-            ),
-          if (wide && _detailsOpen)
-            Positioned(top: 0, bottom: 0, right: 0, width: 400, child: _detailsPanel(reels)),
-          // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: CompareTray(autoHide: Duration(seconds: 2)),
-          ),
+          Expanded(child: _feedStack(reels, framed: framed)),
+          if (width >= _wideDetails && _detailsOpen)
+            SizedBox(width: 400, child: _detailsPanel(reels)),
         ],
       ),
     );
   }
+
+  Widget _feedStack(ReelsResponse reels, {required bool framed}) {
+    final n = reels.results.length;
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _controller,
+          scrollDirection: Axis.vertical, // лента листается вверх-вниз, как шортсы
+          allowImplicitScrolling: true, // соседние страницы живы — переход без провала в штриховку
+          itemCount: n * _loops,
+          onPageChanged: (i) => _onPage(reels, i),
+          itemBuilder: (context, i) => _item(reels, i % n),
+        ),
+        Positioned(left: 0, right: 0, top: 0, child: SafeArea(child: _topBar(reels))),
+        if (framed && n > 1)
+          Positioned(right: 16, top: 0, bottom: 0, child: Center(child: _arrows())),
+        if (!framed && !_swiped && n > 1)
+          Positioned(
+            top: 72,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Center(child: SwipeHint(more: n - 1)),
+            ),
+          ),
+        // панель сравнения в ленте не висит: через 2 с уходит, вернётся при новом выборе
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: CompareTray(autoHide: Duration(seconds: 2)),
+        ),
+      ],
+    );
+  }
+
+  /// Стрелки у правого края, как в Shorts на компьютере: мышью листать удобнее, чем колесом.
+  Widget _arrows() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CircleButton(
+        icon: Icons.arrow_upward_rounded,
+        tooltip: 'Предыдущий отель',
+        onTap: () => _page(-1),
+        dark: true,
+      ),
+      const SizedBox(height: 16),
+      CircleButton(
+        icon: Icons.arrow_downward_rounded,
+        tooltip: 'Следующий отель',
+        onTap: () => _page(1),
+        dark: true,
+      ),
+    ],
+  );
 
   void _onPage(ReelsResponse reels, int i) {
     setState(() {
@@ -193,8 +197,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     );
   }
 
-  Widget _detailsPanel(ReelsResponse reels) => DecoratedBox(
-    decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 32)]),
+  Widget _detailsPanel(ReelsResponse reels) => ClipRRect(
+    borderRadius: const BorderRadius.horizontal(left: Radius.circular(20)),
     child: ReelDetails(
       key: ValueKey(reels.results[_current].hotel.id), // панель следует за свайпами
       reel: reels.results[_current],
@@ -227,7 +231,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 
   /// Назад к списку и переключатель «Список/Лента».
   Widget _topBar(ReelsResponse reels) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
     child: Row(
       children: [
         CircleButton(

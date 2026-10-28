@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:odin_api/odin_api.dart';
+import 'package:odin_app/app/theme.dart';
 import 'package:odin_app/features/catalog/catalog_providers.dart';
 
-/// Поля берутся из FeatureSpec: новый признак не требует нового виджета.
+/// Быстрый ответ по полям FeatureSpec: новый признак не требует нового виджета.
+/// Главный вопрос — кнопками «Да / Нет» (или вариантами), уточнения появляются после выбора:
+/// сначала одно решение, потом детали — так форма не пугает пятью полями сразу.
 class HotelierAnswerForm extends ConsumerStatefulWidget {
   const HotelierAnswerForm({required this.featureCode, required this.onSubmit, super.key});
 
@@ -40,55 +43,71 @@ class _HotelierAnswerFormState extends ConsumerState<HotelierAnswerForm> {
 
   Widget _form(FeatureSpec spec) {
     final primary = spec.askHotelier?.valueField ?? 'value';
-    final fields = {...?spec.askHotelier?.fields?.toMap(), primary: spec.valueSchema.type.name};
+    final extra = {...?spec.askHotelier?.fields?.toMap()}..remove(primary);
+    final kind = spec.valueSchema.type.name;
+    final chosen = _values[primary] != null;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final field in fields.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _field(field.key, field.value, primary, spec),
+        _primary(primary, kind, spec),
+        if (chosen) ...[
+          for (final field in extra.entries)
+            Padding(padding: const EdgeInsets.only(top: 12), child: _input(field.key, field.value)),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _errors.isNotEmpty ? null : () => _submit(primary, extra.keys),
+            icon: const Icon(Icons.check_rounded),
+            label: const Text('Сохранить ответ'),
           ),
-        OutlinedButton(
-          onPressed: _values[primary] == null || _errors.isNotEmpty
-              ? null
-              : () => widget.onSubmit(
-                  jsonEncode({
-                    'hotelier_fields': {for (final name in fields.keys) name: _values[name]},
-                  }),
-                ),
-          child: const Text('Сохранить ответ из формы'),
-        ),
-        const SizedBox(height: 12),
-        const Text('Или ответьте своими словами:'),
-        const SizedBox(height: 8),
+        ],
       ],
     );
   }
 
-  Widget _field(String name, String kind, String primary, FeatureSpec spec) {
-    final label = name == primary ? 'Ответ' : (_labels[name] ?? name.replaceAll('_', ' '));
+  void _submit(String primary, Iterable<String> extra) => widget.onSubmit(
+    jsonEncode({
+      'hotelier_fields': {
+        for (final name in [primary, ...extra]) name: _values[name],
+      },
+    }),
+  );
+
+  /// Главный ответ: да/нет и варианты — кнопками в один тап, остальное — полем.
+  Widget _primary(String name, String kind, FeatureSpec spec) {
+    final choices = <(Object, String)>[
+      if (kind == 'boolean') ...[(true, 'Да'), (false, 'Нет')],
+      if (kind != 'boolean') ...[for (final v in spec.valueSchema.enumValues ?? <String>[]) (v, v)],
+    ];
+    if (choices.isEmpty) return _input(name, kind, label: 'Ответ');
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (value, label) in choices)
+          ChoiceChip(
+            label: Text(label),
+            selected: _values[name] == value,
+            showCheckmark: false,
+            labelStyle: sans(size: 15, weight: FontWeight.w600),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            onSelected: (on) => setState(() => _values[name] = on ? value : null),
+          ),
+      ],
+    );
+  }
+
+  Widget _input(String name, String kind, {String? label}) {
     if (kind == 'boolean') {
-      return DropdownButtonFormField<String>(
-        decoration: InputDecoration(labelText: label),
-        items: const [
-          DropdownMenuItem(value: 'yes', child: Text('Да')),
-          DropdownMenuItem(value: 'no', child: Text('Нет')),
-        ],
-        onChanged: (v) => setState(() => _values[name] = v == null ? null : v == 'yes'),
-      );
-    }
-    final choices = spec.valueSchema.enumValues;
-    if (name == primary && choices != null && choices.isNotEmpty) {
-      return DropdownButtonFormField<String>(
-        decoration: InputDecoration(labelText: label),
-        items: [for (final v in choices) DropdownMenuItem(value: v, child: Text(v))],
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(_labels[name] ?? name.replaceAll('_', ' ')),
+        value: _values[name] == true,
         onChanged: (v) => setState(() => _values[name] = v),
       );
     }
     return TextField(
       decoration: InputDecoration(
-        labelText: label,
+        labelText: label ?? _labels[name] ?? name.replaceAll('_', ' '),
         errorText: _errors.contains(name) ? 'Введите корректное число' : null,
       ),
       keyboardType: kind == 'number' || kind == 'integer'
@@ -126,7 +145,7 @@ Object? _typed(String raw, String kind) {
 }
 
 const _labels = {
-  'note': 'Комментарий',
+  'note': 'Комментарий, если нужно',
   'from_floor': 'С какого этажа',
   'months': 'Месяцы через запятую',
   'max_weight_kg': 'Максимальный вес, кг',

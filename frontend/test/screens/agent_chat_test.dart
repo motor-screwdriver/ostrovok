@@ -97,7 +97,7 @@ Future<void> _fallbackFlow(WidgetTester tester) async {
 Future<FakeApi> _openChatWithApi(WidgetTester tester, Map<String, Object> routes) async {
   final api = await pumpApp(tester, location: '/reels?q=тихий номер', size: const Size(1280, 900));
   routes.forEach(api.add);
-  await tester.tap(find.byTooltip('Комментарий'));
+  await tester.tap(find.byTooltip('Спросить'));
   await tester.pumpAndSettle();
   expect(find.text('Агент по отелю'), findsOneWidget);
   return api;

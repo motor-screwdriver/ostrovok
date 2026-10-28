@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:odin_app/app/theme.dart';
+
+/// Подложка — только регион (PMTiles Барселоны, bounds из tilejson): дальше отдалять нечего, а на мелких
+/// зумах мир повторяется копиями и метки отелей двоятся. Зум ≥ 12 (весь город) и центр внутри региона.
+const regionMinZoom = 12.0;
+final regionCamera = CameraConstraint.containCenter(
+  bounds: LatLngBounds(const LatLng(41.30, 2.03), const LatLng(41.49, 2.25)),
+);
 
 /// Метка отеля: белая «таблетка» с номером; выбранная — синяя и крупнее.
 class MapPin extends StatelessWidget {

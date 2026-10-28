@@ -38,7 +38,7 @@ class _QueryBarState extends ConsumerState<QueryBar> {
   @override
   Widget build(BuildContext context) {
     ref.listen(queryProvider, (_, q) {
-      if (q != null && q != _controller.text) _controller.text = q;
+      if (q != _controller.text) _controller.text = q ?? ''; // null — сброс на главную (логотип)
     });
     ref.listen(queryDisplayProvider, (_, q) {
       if (q != null && q != _controller.text) _controller.text = q;
@@ -48,8 +48,11 @@ class _QueryBarState extends ConsumerState<QueryBar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _field(),
-        const SizedBox(height: 12),
-        ExampleChips(onPick: _submit, scroll: !widget.band, onBand: widget.band),
+        // на телефоне примеры — только до первого поиска: дальше они спорят с картой и выдачей за место
+        if (widget.band || ref.watch(queryProvider) == null) ...[
+          const SizedBox(height: 10),
+          ExampleChips(onPick: _submit, scroll: !widget.band, onBand: widget.band),
+        ],
       ],
     );
     return widget.band ? _band(content) : _floating(content);
@@ -86,13 +89,13 @@ class _QueryBarState extends ConsumerState<QueryBar> {
     ),
   );
 
+  /// Узкий экран: даты — иконка внутри поля, а не третья кнопка в ряд (меньше целей на одной строке).
   Widget _field() {
     final h = widget.band ? 52.0 : 48.0;
     return Row(
       children: [
         Expanded(child: _input(h)),
-        const SizedBox(width: 8),
-        TripDatesButton(height: h, compact: !widget.band),
+        if (widget.band) ...[const SizedBox(width: 8), TripDatesButton(height: h)],
         const SizedBox(width: 8),
         SizedBox(
           height: h,
@@ -119,6 +122,7 @@ class _QueryBarState extends ConsumerState<QueryBar> {
             hintText: widget.band ? 'Опишите отель своими словами' : 'Тишина, море, с собакой…',
             counterText: '',
             prefixIcon: const Icon(Icons.search_rounded, color: Palette.ink3, size: 24),
+            suffixIcon: widget.band ? null : TripDatesButton(height: h, compact: true),
             contentPadding: EdgeInsets.zero,
             border: flat,
             enabledBorder: flat,

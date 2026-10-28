@@ -40,6 +40,8 @@ class EvidenceLayers extends StatelessWidget {
       initialZoom: 15,
       initialCameraFit: _fit(),
       backgroundColor: Palette.page,
+      minZoom: regionMinZoom,
+      cameraConstraint: regionCamera,
     ),
     children: [
       TileLayer(

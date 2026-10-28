@@ -25,7 +25,7 @@ void _compare() {
     expect(find.byKey(const ValueKey('diff-quiet_side')), findsOneWidget);
     expect(find.byKey(const ValueKey('same-sea_view')), findsNothing);
 
-    await tester.tap(find.text('Только различия'));
+    await tester.tap(find.textContaining('Все ·'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('same-sea_view')), findsOneWidget);
@@ -194,7 +194,7 @@ void _newFeature() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('считаем'), findsOneWidget);
-    expect(find.text('158 из 412 отелей'), findsOneWidget);
+    expect(find.text('Проверено 158 из 412'), findsOneWidget);
     expect(find.text('Уже есть'), findsOneWidget);
     await disposeApp(tester);
   });

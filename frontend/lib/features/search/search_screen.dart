@@ -92,7 +92,7 @@ class _Wide extends StatelessWidget {
   }
 }
 
-class _Narrow extends StatelessWidget {
+class _Narrow extends StatefulWidget {
   const _Narrow({required this.map, required this.empty});
 
   final Widget map;
@@ -101,22 +101,54 @@ class _Narrow extends StatelessWidget {
   final bool empty;
 
   @override
+  State<_Narrow> createState() => _NarrowState();
+}
+
+class _NarrowState extends State<_Narrow> {
+  final _sheet = DraggableScrollableController();
+
+  double get _rest => widget.empty ? 0.62 : 0.5;
+
+  @override
+  void didUpdateWidget(_Narrow old) {
+    super.didUpdateWidget(old);
+    // Приветствие → выдача: шторка плавно опускается, а не пересоздаётся скачком.
+    if (old.empty != widget.empty && _sheet.isAttached) {
+      _sheet.animateTo(
+        _rest,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutQuart,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Positioned.fill(child: map),
+        Positioned.fill(child: widget.map),
         const Align(alignment: Alignment.topCenter, child: QueryBar(band: false)),
         DraggableScrollableSheet(
-          key: ValueKey(empty),
-          initialChildSize: empty ? 0.62 : 0.5,
+          controller: _sheet,
+          initialChildSize: _rest,
           minChildSize: 0.15,
           maxChildSize: 0.92,
           snap: true,
           snapSizes: const [0.15, 0.5, 0.92],
+          snapAnimationDuration: const Duration(milliseconds: 260),
           builder: (context, scroll) => DecoratedBox(
             decoration: const BoxDecoration(
               color: Palette.page, // белые карточки на сером, как на широком экране
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              boxShadow: [
+                BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, -2)),
+              ],
             ),
             child: SearchResults(controller: scroll, sheet: true),
           ),

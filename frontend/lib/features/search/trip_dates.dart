@@ -77,11 +77,12 @@ class TripDatesButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(tripDatesProvider);
     if (compact) {
-      return IconButton.outlined(
+      return IconButton(
         tooltip: range == null ? 'Даты поездки' : tripLabel(range),
         isSelected: range != null,
         onPressed: () => _pick(context, ref),
-        icon: const Icon(Icons.event_rounded),
+        icon: const Icon(Icons.event_rounded, color: Palette.ink2),
+        selectedIcon: const Icon(Icons.event_available_rounded, color: Palette.blue),
       );
     }
     return SizedBox(

@@ -36,7 +36,11 @@ class ViewSwitch extends StatelessWidget {
         },
         showSelectedIcon: false,
         // белый фон невыбранного: на тёмной ленте подпись «Список» иначе не видна
-        style: SegmentedButton.styleFrom(backgroundColor: Palette.surface),
+        style: SegmentedButton.styleFrom(
+          backgroundColor: Palette.surface,
+          visualDensity: VisualDensity.compact,
+          textStyle: sans(size: 14, weight: FontWeight.w500),
+        ),
       ),
     );
   }

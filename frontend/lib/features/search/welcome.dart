@@ -24,14 +24,17 @@ class Welcome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final phone = MediaQuery.sizeOf(context).width < 600; // в шторке над картой место дорого
     return Semantics(
       liveRegion: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        padding: phone
+            ? const EdgeInsets.fromLTRB(20, 8, 20, 24)
+            : const EdgeInsets.fromLTRB(24, 24, 24, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _headline(text),
+            _headline(text, size: phone ? 24 : 30),
             const SizedBox(height: 8),
             Text(
               'Не фильтры, а ваши слова. Каждое условие проверяем по открытым данным и показываем, откуда знаем.',
@@ -57,10 +60,11 @@ class Welcome extends ConsumerWidget {
   }
 
   /// Заголовок с синим акцентом на ключевых словах.
-  Widget _headline(TextTheme text) => Text.rich(
+  Widget _headline(TextTheme text, {required double size}) => Text.rich(
     TextSpan(
       style: text.titleLarge?.copyWith(
-        fontSize: 30,
+        fontSize: size,
+        height: 1.2,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
       ),

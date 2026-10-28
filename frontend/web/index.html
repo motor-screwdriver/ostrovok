@@ -26,8 +26,13 @@
   <meta name="apple-mobile-web-app-title" content="О!дин шаг">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon -->
+  <!-- Favicon: SVG чёткий на любом размере и в тёмной вкладке, PNG — для старых браузеров -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
   <link rel="icon" type="image/png" href="favicon.png"/>
+  <meta name="theme-color" content="#0A4FEC">
+  <meta property="og:title" content="О!дин шаг">
+  <meta property="og:description" content="Отели Барселоны по тому, что важно вам: тишина, вид на закат, пляж — с доказательствами">
+  <meta property="og:image" content="icons/Icon-512.png">
 
   <title>О!дин шаг</title>
   <link rel="manifest" href="manifest.json">
@@ -39,8 +44,26 @@
     if (!_ok(navigator.language)) Object.defineProperty(Navigator.prototype, 'language', { get: () => 'ru' });
     if (!navigator.languages || !navigator.languages.length || !navigator.languages.every(_ok)) Object.defineProperty(Navigator.prototype, 'languages', { get: () => ['ru'] });
   </script>
+  <style>
+    /* Заставка до первого кадра Flutter (CanvasKit грузится секунды): логотип вместо белого экрана */
+    html, body { margin: 0; height: 100%; background: #F6F8F4; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 16px; font: 500 15px system-ui, sans-serif; color: #464A4F;
+      transition: opacity .25s ease-out; }
+    #splash img { width: 72px; height: 72px; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { transform: scale(.92); opacity: .75; } }
+    @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="splash" aria-live="polite"><img src="favicon.svg" alt="">Загружаем О!дин шаг…</div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => {
+      const s = document.getElementById('splash');
+      s.style.opacity = '0';
+      setTimeout(() => s.remove(), 300);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
